@@ -970,7 +970,7 @@ const PU_COST = [0, 100, 200, 400, 700]; // Lv1→2:100 …
 const TRACK_LEN = 12.0;
 const AI_API_VERSION = 1; // 自動操作AIの観測・操作の形式の版（互換が崩れる変更で上げる）
 const SIM_NAME = 'AIRandomDicesim';
-const SIM_VERSION = '6.0.0τ';      // シミュレータ本体の版。エンジン・仕様を変えたら必ず上げる（REPLAY_GUIDE §6）
+const SIM_VERSION = '7.1.2';      // シミュレータ本体の版。エンジン・仕様を変えたら必ず上げる（REPLAY_GUIDE §6）
 const REPLAY_FORMAT_VERSION = 1;  // リプレイ（記録ファイル）の形式の版（練習 rd-replay）
 const BATTLE_REPLAY_FORMAT_VERSION = 1; // 対戦リプレイ（rd-replay-battle）の形式の版
 const LANE_X0 = 0, LANE_X1 = 5, LANE_Y = 3.5;
@@ -1012,11 +1012,19 @@ function plainCopy(v) {
 const VERSIONS = {};
 const VERSION_ORDER = [];
 const MIX = 'mix';
+const BASE_VERSION = '6.0.5'; // バージョンの指定がないとき（旧リプレイ・旧設定）に使うバージョン（7.0.0〜。それまでは最初のバージョン＝6.0.5）
 function defineVersion(id, def) {
   VERSIONS[id] = Object.assign({ id, label: 'v' + id, short: id }, def);
   if (!VERSION_ORDER.includes(id)) VERSION_ORDER.push(id);
   return VERSIONS[id];
 }
+// v5.0.0（7.0.0〜、ユーザー実測・指定）：HP増加は 6.0.5 と同じで、ウェーブ時間だけが長い（1W 120秒・2W 100秒・3W 80秒・4W以降 60秒）。
+//   waveT：ウェーブ時間（HPテーブルに付く。複合でHP増加を 5.0.0 にしたときも使う）
+//   fieldEffects:false：フィールド（スキン）は見た目だけで効果がない。legendMaxClass：伝説ダイスのクラスの上限（10）
+//   allBosses：ボスの抽選はボスの候補の設定・クラス帯を使わず、このバージョンにいるボスすべて（スネーク・サイレントも出る）
+//   （この3つは 5.0.0 を選んだときだけ。複合では使わない）
+defineVersion('5.0.0', { label: 'v5.0.0', dHP: w => w === 1 ? 100 : 100 * (w - 1) * (w + 6), waveT: w => Math.max(140 - 20 * w, 60),
+  fieldEffects: false, legendMaxClass: 10, allBosses: true });
 // v6.0.5：2021年5月時点のHP増加（1W 100、2W以降 100(W−1)(W+6)）
 defineVersion('6.0.5', { label: 'v6.0.5', dHP: w => w === 1 ? 100 : 100 * (w - 1) * (w + 6) });
 // v6.5.0（過熱シーズン）：増加幅が (W+4)/5 倍（1W 100、2W以降 20(W−1)(W+4)(W+6)）。ユーザー実測37点で一致（2026-11-10）
@@ -1044,7 +1052,7 @@ defineVersion('7.1.0', Object.assign({}, VERSIONS['6.7.2'], { id: '7.1.0', label
 function seasonOf(c) {
   const v = c && c.version;
   if (v === MIX) return Array.isArray(c.season) ? c.season.slice() : [];
-  return ((VERSIONS[v] || VERSIONS[VERSION_ORDER[0]]).season || []).slice();
+  return ((VERSIONS[v] || VERSIONS[BASE_VERSION]).season || []).slice();
 }
 const SEASON_CRIT = 0.05; // シーズンダイス1種あたりの基本クリティカル率
 function verIndex(v) { const k = VERSION_ORDER.indexOf(v); return k < 0 ? 0 : k; }
@@ -1053,19 +1061,19 @@ function verIndex(v) { const k = VERSION_ORDER.indexOf(v); return k < 0 ? 0 : k;
 function versionVal(c, key) {
   const v = c && c.version;
   if (v === MIX) { for (let k = VERSION_ORDER.length - 1; k >= 0; k--) if (VERSIONS[VERSION_ORDER[k]][key] !== undefined) return VERSIONS[VERSION_ORDER[k]][key]; return undefined; }
-  return (VERSIONS[v] || VERSIONS[VERSION_ORDER[0]])[key];
+  return (VERSIONS[v] || VERSIONS[BASE_VERSION])[key];
 }
 // バージョンの仕組みを使うか（key：'deathWave' など）。複合はどれかのバージョンが持っていれば使う
 function versionHas(c, key) {
   const v = c && c.version;
   if (v === MIX) return VERSION_ORDER.some(id => VERSIONS[id][key]);
-  return !!(VERSIONS[v] || VERSIONS[VERSION_ORDER[0]])[key];
+  return !!(VERSIONS[v] || VERSIONS[BASE_VERSION])[key];
 }
 function availableIn(def, v) {
   if (def && def.hidden) return false; // デッキに入れられないダイス（極限：超越で RD2コンボ から変わる。5.1.0〜）
   if (def && def.ex) return v === MIX; // EXダイス：総合環境（複合）だけ（3.14.0〜）
   if (!v || v === MIX) return true;
-  if (!VERSIONS[v]) v = VERSION_ORDER[0];
+  if (!VERSIONS[v]) v = BASE_VERSION;
   const s = verIndex(def.since || VERSION_ORDER[0]);
   if (verIndex(v) < s) return false;
   if (def.until && verIndex(v) >= verIndex(def.until)) return false;
@@ -1081,15 +1089,21 @@ function hpSpecOf(c) {
   const v = c && c.version;
   if (v && v !== MIX && VERSIONS[v]) return v;
   if (v === MIX && c.hpSpec && VERSIONS[c.hpSpec]) return c.hpSpec;
-  return VERSION_ORDER[0];
+  return BASE_VERSION;
 }
 // 表示名（複合では名前の隣に最初のバージョンを書く）
 function verName(def, v) { const nm = def.name || def.label || def.id; return v === MIX ? `${nm}（${def.since || VERSION_ORDER[0]}）` : nm; }
 function versionLabel(c) {
   const v = c && c.version;
   if (v === MIX) return `複合（HP：${VERSIONS[hpSpecOf(c)].label}）`;
-  return (VERSIONS[v] || VERSIONS[VERSION_ORDER[0]]).label;
+  return (VERSIONS[v] || VERSIONS[BASE_VERSION]).label;
 }
+// バージョンを選んだときだけの決まり（複合では undefined）：fieldEffects・legendMaxClass・allBosses（7.0.0〜）
+function versionOnly(c, key) { const v = c && c.version; return v && v !== MIX && VERSIONS[v] ? VERSIONS[v][key] : undefined; }
+// フィールドの効果があるか（v5.0.0 は見た目だけ。7.0.0〜）
+function fieldFxOn(c) { return versionOnly(c, 'fieldEffects') !== false; }
+// 種類 type のクラスの上限（v5.0.0 は伝説10。7.0.0〜）
+function classMaxIn(type, v) { const D = DICE[type]; if (!D) return 15; if (D.fixedClass) return D.fixedClass; const m = versionOnly({ version: v }, 'legendMaxClass'); return D.rar === 'L' && m ? m : 15; }
 
 // =====================================================================
 // レジストリ
@@ -1269,6 +1283,10 @@ defineParam('deathSpeedUp',   { def: 0.2, label: 'デスウェーブ：敵の速
 defineParam('deathBossFirst', { def: 1.5, label: 'デスウェーブ：ボスの1回目のスキルまで(秒)', step: 0.1, min: 0, ai: true });
 
 function diceClass(cfg, type) {
+  const c = diceClass0(cfg, type), m = DICE[type] && DICE[type].rar === 'L' ? versionOnly(cfg, 'legendMaxClass') : undefined;
+  return m && !(DICE[type].fixedClass) ? Math.min(m, c) : c; // v5.0.0：伝説はクラス10まで（7.0.0〜）
+}
+function diceClass0(cfg, type) {
   if (DICE[type] && DICE[type].fixedClass) return DICE[type].fixedClass; // クラス固定（EXの強化歯車はクラス15。3.14.0〜）
   if (cfg.cls[type] != null) return DICE[type].classMin ? Math.max(DICE[type].classMin, cfg.cls[type]) : cfg.cls[type]; // classMin：選べる最低クラス（EXのブラッドムーン・シリウスは10。4.3.0〜）
   if (DICE[type] && DICE[type].classDef) return DICE[type].classDef; // 既定のクラスを決めているダイス（RD2コンボは10。5.3.1〜）
@@ -1280,6 +1298,7 @@ function diceClass(cfg, type) {
 function bossPoolOf(c) {
   if (c.bossMode !== 'random') return [c.bossMode];
   const ok = b => BOSSES[b] && availableIn(BOSSES[b], c.version);
+  if (versionOnly(c, 'allBosses')) { const p = Object.keys(BOSSES).filter(ok); if (p.length) return p; } // v5.0.0：いるボスすべて（7.0.0〜）
   if (c.bossPoolList && c.bossPoolList.length) { const p = c.bossPoolList.filter(ok); if (p.length) return p; }
   const p = Object.keys(BOSSES).filter(b => ok(b) && c.pvpClass >= BOSSES[b].cls[0] && c.pvpClass <= BOSSES[b].cls[1]);
   return p.length ? p : ['knight'];
@@ -1290,24 +1309,24 @@ function bossesIn(c) { return Object.keys(BOSSES).filter(b => availableIn(BOSSES
 // ---------- HP表 ----------
 // 時間の仕組み（ウェーブ時間・更新周期・段数・前のウェーブの最終値を引き継ぐこと）は全バージョン共通。
 // 1段あたりの増加幅 dHP だけがHP増加の仕様（spec＝バージョンID）で変わる（2.0.0〜）
-function waveT(w) { return Math.max(100 - 10 * w, 60); }
+function waveT(w, spec) { const V = VERSIONS[spec]; return V && V.waveT ? V.waveT(w) : Math.max(100 - 10 * w, 60); } // spec：HP増加の仕様（v5.0.0 は長い。7.0.0〜）
 function waveDt(w) { return Math.max(12 - 2 * w, 2); }
-function dHP(w, spec) { const V = VERSIONS[spec] || VERSIONS[VERSION_ORDER[0]]; return V.dHP(w); }
-function waveK(w) { return Math.floor(waveT(w) / waveDt(w)) + 1; } // 0秒を含む更新回数
+function dHP(w, spec) { const V = VERSIONS[spec] || VERSIONS[BASE_VERSION]; return V.dHP(w); }
+function waveK(w, spec) { return Math.floor(waveT(w, spec) / waveDt(w)) + 1; } // 0秒を含む更新回数
 const baseCache = {};
 function baseHP(w, spec) { // B_w（前のウェーブの最終値）
-  spec = VERSIONS[spec] ? spec : VERSION_ORDER[0];
+  spec = VERSIONS[spec] ? spec : BASE_VERSION;
   const bc = baseCache[spec] || (baseCache[spec] = [0, 0]);
   while (bc.length <= w) {
     const pw = bc.length - 1;
-    bc.push(bc[pw] + waveK(pw) * dHP(pw, spec));
+    bc.push(bc[pw] + waveK(pw, spec) * dHP(pw, spec));
   }
   return bc[w];
 }
 function tableHP(w, k, spec) { return baseHP(w, spec) + k * dHP(w, spec); }
 // 自然湧きが起きるHP表の段 k の一覧（0秒は出ない）。HP表は waveDt ごとに更新し、湧きは max(waveDt, spawnMinDt) ごと
 function spawnKs(w, c) {
-  const T = waveT(w), dt = waveDt(w), sdt = Math.max(dt, (c && c.spawnMinDt) || 0), out = [];
+  const T = waveT(w, hpSpecOf(c)), dt = waveDt(w), sdt = Math.max(dt, (c && c.spawnMinDt) || 0), out = [];
   for (let k = 1; T - (k - 1) * dt > 0; k++) {
     const el = (k - 1) * dt;
     if (Math.abs(el / sdt - Math.round(el / sdt)) < 1e-9) out.push(k);
@@ -1327,13 +1346,13 @@ function spawnSlots(w, c, counter, kindOf) {
   const out = [], dt = waveDt(w), table = versionVal(c, 'midFastAt');
   if (table) {
     for (const k of spawnKs(w, c)) for (let j = 0; j < c.spawnPerEvent; j++) out.push({ k, j, kind: 'normal', off: (k - 1) * dt + j * c.spawnGap });
-    const T = waveT(w), from = versionVal(c, 'midFastFrom') || 1;
+    const T = waveT(w, hpSpecOf(c)), from = versionVal(c, 'midFastFrom') || 1;
     let row = null;
     if (w >= from) for (const key of Object.keys(table).map(Number).sort((a, b) => a - b)) if (key <= w) row = table[key];
     for (const r of row || []) {
       const off = T - r;
       if (!(off >= 0 && off < T)) continue;
-      const k = Math.min(waveK(w), Math.floor(off / dt + 1e-9) + 1); // その時刻のHP表の段
+      const k = Math.min(waveK(w, hpSpecOf(c)), Math.floor(off / dt + 1e-9) + 1); // その時刻のHP表の段
       out.push({ k, j: 0, kind: 'mid', off }, { k, j: 1, kind: 'fast', off: off + c.spawnGap });
     }
     return out.sort((a, b) => a.off - b.off); // 同じ時刻は並べた順（安定ソート）
@@ -1346,8 +1365,8 @@ function spawnSlots(w, c, counter, kindOf) {
   }
   return out;
 }
-function spawnSteps(w) { // HP表の更新のうち残り0秒より前の回数（＝最後の湧きの時点の段。ボス基礎HPに使う）
-  const T = waveT(w), dt = waveDt(w); let n = 0;
+function spawnSteps(w, spec) { // HP表の更新のうち残り0秒より前の回数（＝最後の湧きの時点の段。ボス基礎HPに使う）
+  const T = waveT(w, spec), dt = waveDt(w); let n = 0;
   for (let k = 1; T - (k - 1) * dt > 0; k++) n++;
   return n;
 }
@@ -1397,6 +1416,7 @@ class Game {
     this.oppLastIn = -99;
     this.oppTrack = [];    // 相手トラック上の敵（撃破予定時刻）［練習］
     this.releaseQ = [];    // 自陣へのテレポート放出（自分の事故・相手からの放出）
+    this.prismQ = [];      // 光のプリズムの2回目（相手からの効果・自分のプリズムの光。7.1.1〜）
     this.over = false; this.log = []; this.events = []; this.flog = []; this.tag = '';
     this.logOn = true;     // 全体ログ（flog）に書くか（3.15.0〜。false なら L() は何もしない。試合の進み方には影響しない）
     this.stepCount = 0;    // 終わったステップ数（リプレイで操作の時点を表す）
@@ -1407,6 +1427,7 @@ class Game {
     this.spawnEventCount = 0;
     this.vars = {};        // 登録物（フィールド・ダイス）が試合ごとに持つ状態。g.vars.xxx か g.slot(key, init) で使う
     // この試合で有効な登録物：デッキのダイス（デッキ順）→ フィールド。「試合ごとのフック」はこの順に呼ぶ
+    this.fieldFx = fieldFxOn(c); // フィールドの効果があるか（v5.0.0 は見た目だけ。7.0.0〜）
     const F = this.field();
     this.parts = c.deck.map(t => DICE[t]).concat([F]);
     this.hooks = {};
@@ -1416,7 +1437,7 @@ class Game {
     this.flog.push(`デッキ：${c.deck.map(t => `${DICE[t].name}(クラス${this.cls(t)}・PU${this.lv(t)})`).join(' ')}`);
     if (this.season.length) this.flog.push(`シーズンダイス：${this.season.map(f => { const t = Object.keys(DICE).find(k => aiType(k) === f); return t ? DICE[t].name : f; }).join('・')}（デッキに${this.seasonDice.length}種 → 基本クリティカル率 ${Math.round(this.baseCrit * 100)}%）`);
     const P = PATTERNS[c.pattern], kt = P.killTime(c);
-    this.flog.push(`CD${c.cd}% PvPクラス${c.pvpClass} ボス${c.bossMode === 'random' ? 'ランダム' : BOSSES[c.bossMode].name} フィールド${F.short}(Lv${c.fieldLv}) `
+    this.flog.push(`CD${c.cd}% PvPクラス${c.pvpClass} ボス${c.bossMode === 'random' ? 'ランダム' : BOSSES[c.bossMode].name} フィールド${this.fieldFx ? F.short : (FIELDS[c.field] || F).short + '（見た目のみ）'}(Lv${c.fieldLv}) `
       + (this.match ? `対戦（ホスト：${this.match.host === this.side ? 'この側' : '相手側'}）` : `湧き方${P.name}${kt != null ? kt + 's' : ''}`));
     this.flog.push(`仮定：ボスHP×${c.bossHpMul} 高速${c.fastRatio} 中ボス${c.midEvery}回ごと スキル間隔${c.bossCd}s` + Object.keys(PARAMS).map(k => PARAMS[k].log ? PARAMS[k].log(this) : '').join(''));
     if (F.logLine) this.flog.push(F.logLine(this));
@@ -1442,7 +1463,7 @@ class Game {
   addFilter(name, fn) { (this.filters[name] || (this.filters[name] = [])).push(fn); return () => { const a = this.filters[name]; const k = a.indexOf(fn); if (k >= 0) a.splice(k, 1); }; }
   filter(name, v, ctx) { const fs = this.filters[name]; if (!fs || !fs.length) return v; for (const f of fs) v = f(v, ctx, this); return v; }
 
-  field() { return FIELDS[this.cfg.field] || FIELDS.none; }
+  field() { return this.fieldFx === false ? FIELDS.none : FIELDS[this.cfg.field] || FIELDS.none; } // v5.0.0 はフィールドの効果なし（見た目だけ。7.0.0〜）
   // 試合ごとの状態の置き場（なければ init() で作る）
   slot(key, init) { const v = this.vars; return key in v ? v[key] : (v[key] = init()); }
   // 有効な登録物（デッキのダイス・フィールド）のうち、フック name を持つものの一覧
@@ -1501,9 +1522,9 @@ class Game {
   rollSendKind() { return this.midFastTable ? 'normal' : this.rng() < this.cfg.fastRatio ? 'fast' : 'normal'; } // 時刻表のあるバージョンでは送り込みは通常だけ
   startWave(w) {
     this.wave = w; this.phase = 'wave';
-    this.waveStart = this.t; this.T = waveT(w); this.bossAt = this.t + this.T;
+    this.waveStart = this.t; this.T = waveT(w, this.hpSpec); this.bossAt = this.t + this.T;
     this.spawnPlan = [];
-    const n = spawnSteps(w), dt = waveDt(w), c = this.cfg;
+    const n = spawnSteps(w, this.hpSpec), dt = waveDt(w), c = this.cfg;
     if (this.match) { // 対戦：自然湧きの種類と時刻は両者共通
       for (const p of this.match.plan(w)) this.spawnPlan.push({ at: this.t + p.off, k: p.k, kind: p.kind });
     } else {
@@ -1524,8 +1545,8 @@ class Game {
   }
   curK() { // 現在のHP表の段（経過時間から）
     const dt = waveDt(this.wave);
-    if (this.phase !== 'wave') return waveK(this.wave);
-    return Math.min(waveK(this.wave), Math.floor((this.t - this.waveStart) / dt + 1e-9) + 1);
+    if (this.phase !== 'wave') return waveK(this.wave, this.hpSpec);
+    return Math.min(waveK(this.wave, this.hpSpec), Math.floor((this.t - this.waveStart) / dt + 1e-9) + 1);
   }
   curHP() { return this.tableHP(this.wave, this.curK()); }
   killSP(kind) { return this.cfg.killSpMul * this.spWave() * ENEMY[kind].sp; } // 狂暴化以降は20W基準（4.1.0〜）
@@ -1603,13 +1624,39 @@ class Game {
 
   // ----- 相手に向けるスキル（対戦） -----
   // fn(o, k) を1回（光のプリズムが発動すればもう1回）呼ぶ。o は相手の Game。プラズマの判定は fn の側で行う
-  castOpp(name, fn) {
+  // rep（7.1.1〜）：プリズムの2回目を遅らせて出すときの中身 { die, f, a, block }。2回目は合成から F.repeatDelay 秒後に、
+  //   DICE[die][f](自分, 相手, ...a) として相手の盤面の時計で出す（block なら、そのときに相手のプラズマの判定）。rep がなければ従来どおり同時に2回
+  castOpp(name, fn, rep) {
     const o = this.opp; if (!o || o.over || this.over) return 0;
     const F = this.field();
     let n = 1;
     if (F.repeatOpp && F.repeatOpp(this)) { n = 2; this.note(`プリズム：${name}をもう1回`); }
-    for (let k = 0; k < n; k++) fn(o, k);
+    fn(o, 0);
+    if (n === 2) {
+      const dl = F.repeatDelay || 0;
+      if (rep && dl > 0) this.prismLater(o, dl, Object.assign({ name }, rep));
+      else fn(o, 1);
+    }
     return n;
+  }
+  // プリズムの2回目を予約する（7.1.1〜）：相手（o）の列に効果、自分の列に光る演出だけ（中身はデータだけ。盤面データの書き出しに乗る）
+  prismLater(o, dl, e) {
+    o.prismQ.push({ at: o.t + dl, name: e.name, die: e.die, f: e.f, a: (e.a || []).slice(), block: !!e.block });
+    this.prismQ.push({ at: this.t + dl, fx: true, name: e.name });
+  }
+  // プリズムの2回目を出す（7.1.1〜。段階 'release' の中）。fx：自分のフィールドのプリズムが光るだけ。それ以外：相手から自分への効果
+  stepPrism() {
+    const q = this.prismQ; if (!q.length) return;
+    let k = 0;
+    while (k < q.length) {
+      const e = q[k]; if (e.at > this.t + 1e-9) { k++; continue; }
+      q.splice(k, 1);
+      if (e.fx) { this.addFx('prismFlash', {}, 0.7); this.emit('prism', { name: e.name }); continue; }
+      const g = this.opp, D = DICE[e.die];
+      if (!g || this.over || !D || !D[e.f]) continue;
+      if (e.block && g.oppBlocked(this, e.name)) continue;
+      D[e.f](g, this, ...e.a);
+    }
   }
   // 相手（o）のプラズマシールドがこのスキルを防いだか（判定は相手の乱数）
   oppBlocked(o, name) {
@@ -1641,7 +1688,7 @@ class Game {
       phase: this.phaseName(),
       summonCount: this.summonCount, field: this.cfg.field,
       // 相手のフィールドの中身（自分の obs.field と同じ形：楽園の会心マス paradise、コロシアムの砂 sand など。画面に見えるもの。4.3.4〜）
-      fieldInfo: (F => Object.assign({ id: this.cfg.field, lv: this.cfg.fieldLv }, F && F.observe ? plainCopy(F.observe(this) || {}) : {}))(FIELDS[this.cfg.field]),
+      fieldInfo: (F => Object.assign({ id: this.cfg.field, lv: this.cfg.fieldLv }, this.fieldFx ? {} : { effects: false }, F && F.observe ? plainCopy(F.observe(this) || {}) : {}))(this.field()),
       deck: this.cfg.deck.map(type => ({ type: aiType(type), name: DICE[type].name, lv: this.lv(type) })),
       board: this.board.map((d, i) => {
         if (!d) return null;
@@ -2272,6 +2319,7 @@ class Game {
   }
   // テレポートの放出（自分の事故・相手からの放出）
   stepRelease() {
+    this.stepPrism(); // 光のプリズムの2回目（7.1.1〜）
     while (this.releaseQ.length && this.releaseQ[0].at <= this.t) {
       const r = this.releaseQ.shift(); this.spawnEnemy(r.s.kind, r.s.hp, { marked: true });
     }
@@ -2408,7 +2456,7 @@ class Game {
     return {
       v: AI_API_VERSION,
       mode: this.match ? 'battle' : 'practice',
-      version: c.version || VERSION_ORDER[0], hpSpec: this.hpSpec, // 本家バージョンと実際のHP増加の仕様（2.0.0〜）
+      version: c.version || BASE_VERSION, hpSpec: this.hpSpec, // 本家バージョンと実際のHP増加の仕様（2.0.0〜）
       t, wave: this.wave,
       phase: this.phaseName(),
       timeLeft: this.phase === 'wave' ? Math.max(0, this.bossAt - t) : null,
@@ -2437,7 +2485,7 @@ class Game {
       pending: this.pending.map(p => ({ kind: p.kind, label: PENDING[p.kind].label, cells: p.cells.slice(),
         in: Math.max(0, p.at - t), srcId: p.src ? p.src.id : null, from: p.src ? 'boss' : 'opponent' })),
       shields: this.shields.map(s => ({ pos: s.pos, left: s.until - t })),
-      field: Object.assign({ id: c.field, lv: c.fieldLv }, F.observe ? plainCopy(F.observe(this) || {}) : {}),
+      field: Object.assign({ id: c.field, lv: c.fieldLv }, this.fieldFx ? {} : { effects: false }, F.observe ? plainCopy(F.observe(this) || {}) : {}),
       incoming: { send: this.sendQueue.length, ghost: this.ghostQ.length, oppTrack: this.oppTrack.length, release: this.releaseQ.length },
       // 対戦のとき相手の要約（ライフ・SP・盤面・敵の数など）。練習では null
       opponent: this.opp ? this.opp.publicView() : null,
@@ -2962,7 +3010,7 @@ defineBoss('leon', { name: 'レオン', d: 1.27, cls: [8, 99], cd650: 5,
     g.note(`${nm}：咆哮で${n}個の出目−${down}`);
   },
   onEnragedDeath(g, b, nm) { this.roar(g, nm); } }); // 狂暴化：倒れたときも咆哮（4.1.0〜）
-defineBoss('hacker', { name: 'IIIIIIIIII', d: 1.16, cls: [10, 99],
+defineBoss('hacker', { name: 'IIIIIIIIII', since: '6.0.5', d: 1.16, cls: [10, 99],
   desc: '［ハッキング］ランダムなダイス2個をハッキング（予告から3秒後に効く。ボスを倒すと解ける）。ハッキングされたダイスの攻撃は対象を回復させる（v6.5.0〜：基礎攻撃力の分。v6.0.5：与えるはずのダメージの分）。2秒後に予告、10秒ごと。',
   params: { hackN: { def: 2, label: 'ハッキング数' }, hackFirst: { def: 5 }, hackCd: { def: 10 } },
   // ハッキングされたダイスの攻撃は敵の回復になる（d.hacked。ダメージ計算の本体が見る）
@@ -2980,7 +3028,7 @@ defineBoss('hacker', { name: 'IIIIIIIIII', d: 1.16, cls: [10, 99],
     const cells = g.shuffle(g.diceCells().filter(i => !g.board[i].hacked)).slice(0, c.hackN);
     g.addPending('hack', Math.max(0, c.hackFirst - c.bossFirst), cells, b, nm);
   } });
-defineBoss('basilisk', { name: 'バジリスク', d: 1.12, cls: [12, 99], cd650: 15,
+defineBoss('basilisk', { name: 'バジリスク', since: '6.0.5', d: 1.12, cls: [12, 99], cd650: 15,
   desc: '［召喚］ボスモンスター（バジリスク以外の全ボスから抽選。HP以外は通常のボスと同じで、そのボスのスキルを使う。ゴールでライフ−2）を召喚する。v6.5.0〜：現在HPの50%（2秒後から15秒ごと）。v6.0.5：基礎HPの25%（仮定値）。',
   params: { miniHpMul: { def: 0.25, label: 'バジリスクの小ボスのHP（基礎HP比。v6.0.5）' } },
   skill(g, b, nm) {
@@ -3041,10 +3089,10 @@ defineField('paradise', { label: '神々の楽園', short: '楽園',
 defineField('journal', { label: '五番目の航海日記', short: '航海日記',
   desc: '撃破・ボスのSPが確率で2倍（6%＋0.45%×Lv）。',
   modifySP(g, amount) { return g.rng() < 0.06 + 0.0045 * g.cfg.fieldLv ? amount * 2 : amount; } });
-defineField('plasma', { label: 'プラズマシールド', short: 'プラズマ',
+defineField('plasma', { since: '6.0.5', label: 'プラズマシールド', short: 'プラズマ',
   desc: 'ボススキルと相手の妨害スキルを確率で無効（10%＋0.5%×Lv）。',
   blockSkill(g) { return g.rng() < 0.10 + 0.005 * g.cfg.fieldLv; } });
-defineField('colosseum', { label: '最期のコロシアム', short: 'コロシアム', until: '7.1.0', // 7.1.0 からは colosseum_710（5.0.0〜）
+defineField('colosseum', { since: '6.0.5', label: '最期のコロシアム', short: 'コロシアム', until: '7.1.0', // 7.1.0 からは colosseum_710（5.0.0〜）
   desc: '通路のランダムな位置に砂（中の敵を 20%＋1.5%×Lv 減速）。',
   init(g) { g.vars.sand = { pos: g.rng() * TRACK_LEN, r: 0.7, slow: 0.20 + 0.015 * g.cfg.fieldLv }; }, // 砂（通路の設置物）
   speedMult(g, e, m) { const s = g.vars.sand; return (s && Math.abs(e.pos - s.pos) <= s.r) ? m * (1 - s.slow) : m; },
@@ -3061,7 +3109,7 @@ defineField('colosseum_710', { family: 'colosseum', label: '最期のコロシ�
   },
   speedMult(g, e, m) { const L = g.vars.sands; for (let k = 0; k < L.length; k++) { const s = L[k]; if (g.t < s.until && Math.abs(e.pos - s.pos) <= s.r) return m * (1 - s.slow); } return m; },
   observe(g) { const L = g.vars.sands.filter(s => s.until > g.t).map(s => ({ pos: s.pos, r: s.r, slow: s.slow, left: s.until - g.t })); return { sand: L[0] || null, sands: L, nextIn: Math.max(0, g.vars.sandNext - g.t) }; } });
-defineField('crystal', { label: '霜風の水晶渓谷', short: '水晶', until: '6.6.5', // 6.6.5 からは crystal_665（3.8.0〜）
+defineField('crystal', { since: '6.0.5', label: '霜風の水晶渓谷', short: '水晶', until: '6.6.5', // 6.6.5 からは crystal_665（3.8.0〜）
   desc: '20秒ごとに通路の敵すべてを凍結（2＋0.1×Lv 秒）。',
   init(g) { g.vars.crystalNext = 20; },
   observe(g) { return { freezeIn: Math.max(0, g.vars.crystalNext - g.t) }; },
@@ -3091,8 +3139,9 @@ defineField('blessing', { label: '祝福', short: '祝福', since: '6.6.5',
     const top = d[0]; g.addFilter('baseAtk', (v, c) => c && c.type === top ? v * 1.1 : v);
   },
   observe(g) { const d = g.cfg.deck; return { blessing: { up: aiType(d[0]), down: aiType(d[d.length - 1]), pct: this.pct(g), weights: (g.deckWeights || []).slice(), atkUp: 0.1 } }; } });
-defineField('prism', { label: '光のプリズム（対戦で効果）', short: 'プリズム',
-  desc: '相手に向けたスキルを確率でもう1回（15%＋0.5%×Lv）。対戦のみ。',
+defineField('prism', { since: '6.0.5', label: '光のプリズム（対戦で効果）', short: 'プリズム',
+  desc: '相手に向けたスキルを確率でもう1回（15%＋0.5%×Lv。2回目は1秒後、プリズムが光ったとき）。対戦のみ。',
+  repeatDelay: 1.0, // 2回目は合成から1秒後（7.1.1〜、ユーザー指定・本家の動画。7.1.0 までは同時）。テレポートの放出の2倍はそのまま
   repeatOpp(g) { return g.rng() < 0.15 + 0.005 * g.cfg.fieldLv; } });
 // 空虚（6.5.0〜。3.6.0〜、ユーザー指定・スクリーンショット Lv20）：7秒ごとに、先頭の敵の位置に空虚エリアが5秒間できる。
 //   エリアの広さは太陽の最大スプラッシュと同じ（通路の位置で中心±1.5、敵の大きさの半分まで）。
@@ -3239,20 +3288,24 @@ defineDice('sun', { name: '太陽', rar: 'L', color: '#f08a1c', atk: [35, 5, 11]
     for (const e of g.enemies) if (e.alive && e !== tgt && Math.abs(e.pos - tgt.pos) <= rad + e.d / 2) g.hit(e, sp, buf.crit, d);
   } });
 
-defineDice('combo', { name: 'コンボ', rar: 'L', until: '6.7.2', color: '#b23d9e', atk: [10, 10, 10], spd: [1.2, 0], D: [8, 2, 1],
+defineDice('combo', { name: 'コンボ', rar: 'L', since: '6.0.5', until: '6.7.2', color: '#b23d9e', atk: [10, 10, 10], spd: [1.2, 0], D: [8, 2, 1],
   desc: '前方。合成するたびにコンボ数が増え、コンボ数に応じた追加ダメージが乗る。',
   onFire(g, i, d, shot) { shot.comboN = g.combo; }, // コンボ数は発射時点の値
   modifyAtk(g, s, atk) { const Dv = g.stat('combo', 'D'), n = s.comboN; return atk + Dv * n * (n + 1) / 2; },
   onMerge(g) { g.combo++; g.addFx('comboPop', { fam: 'combo', text: 'Combo!!' }, 0.7); } }); // comboPop：コンボ数が増えたときの文字（表示だけ。5.3.2〜）
 
-defineDice('scope', { name: 'スコープ', rar: 'L', color: '#d6456c', buff: true, prob: [0.20, 0.03, 0.03],
+// コンボ（5.0.0）（7.0.0〜、ユーザー指定）：攻撃速度0.8秒。ほかは 6.0.5 のコンボと同じ（1.2秒になったのが 5.x のどこかは不明なので 6.0.5 からとする）
+defineDice('combo_500', Object.assign({}, DICE.combo, { id: 'combo_500', since: '5.0.0', until: '6.0.5', family: 'combo', spd: [0.8, 0],
+  modifyAtk(g, s, atk) { const Dv = g.stat('combo_500', 'D'), n = s.comboN; return atk + Dv * n * (n + 1) / 2; } }));
+
+defineDice('scope', { name: 'スコープ', since: '6.0.5', rar: 'L', color: '#d6456c', buff: true, prob: [0.20, 0.03, 0.03],
   desc: '攻撃しない。上下左右のダイスが確率で、ほかの敵にも追加弾を撃つ（スコープの出目の数まで。追加弾の会心率は50%以上）。',
   auraTo(g, n, j, i, acc) {
     if (!acc.scope || n.pips > acc.scope.pips) acc.scope = { pips: n.pips, p: g.stat('scope', 'prob') };
   } });
 
 // 陰陽（6.0.5）。6.5.0 で極の調和の式が変わったので、6.5.0 からは下の 'yinyang_650'（3.3.0〜）
-defineDice('yinyang', { name: '陰陽', rar: 'L', color: '#d8443c', atk: [50, 10, 20], spd: [1.0, 0], V: [2.0, 0.25, 0.30], H: [1.2, 0.2, 0.2], until: '6.5.0',
+defineDice('yinyang', { name: '陰陽', rar: 'L', since: '6.0.5', color: '#d8443c', atk: [50, 10, 20], spd: [1.0, 0], V: [2.0, 0.25, 0.30], H: [1.2, 0.2, 0.2], until: '6.5.0',
   desc: '前方。縦一列が陰陽でそろうと攻撃力、横一列がそろうと攻撃速度が上がる。両方（極の調和）で攻撃力×出目×10。',
   onFire(g, i, d, shot) { shot.ln = g.lineStatus(i, 'yinyang'); }, // 列の状態は発射時点の値
   modifyAtk(g, s, atk) {
@@ -3413,7 +3466,7 @@ defineDice('assassin', { name: '暗殺', rar: 'L', color: '#4a4a55', atk: [10, 5
   // 予告：合成した瞬間に対象が決まり、到達時間の後に着弾する。着弾前に対象が変わっていれば回避
   pendings: { assassin: { label: '暗殺', done: '暗殺で出目−1', mark: '暗殺', color: '#c04bff', fill: 'rgba(192,75,255,.22)',
     apply(g, d, i) { DICE.assassin.land(g, i); } } },
-  onMerge(g) { g.castOpp('暗殺', o => this.send(g, o)); },
+  onMerge(g) { g.castOpp('暗殺', o => this.send(g, o), { die: this.id, f: 'send' }); },
   // 対象は合成した瞬間に決まり、相手（o）の盤面に予告（到達時間の後に着弾）
   send(g, o) {
     const cells = o.diceCells();
@@ -3430,9 +3483,9 @@ defineDice('assassin', { name: '暗殺', rar: 'L', color: '#4a4a55', atk: [10, 5
     g.emit('assassinated', { cell: i, die: d });
   } });
 // ロイヤル：合成した出目nに対し、相手のダイス n〜2n 個（重複なし）の種類を即時に変える（回避不可）
-defineDice('royal',    { name: 'ロイヤル', rar: 'L', color: '#c79a2a', atk: [50, 20, 20], spd: [1.0, 0], opp: true,
+defineDice('royal',    { name: 'ロイヤル', since: '6.0.5', rar: 'L', color: '#c79a2a', atk: [50, 20, 20], spd: [1.0, 0], opp: true,
   desc: '前方。合成すると、相手のダイス n〜2n 個（n＝合成前の出目）の種類を即時に変える。対戦のみ。',
-  onMerge(g, m) { g.castOpp('ロイヤル', o => { if (!g.oppBlocked(o, 'ロイヤル')) this.strike(g, o, m.pips); }); },
+  onMerge(g, m) { g.castOpp('ロイヤル', o => { if (!g.oppBlocked(o, 'ロイヤル')) this.strike(g, o, m.pips); }, { die: this.id, f: 'strike', a: [m.pips], block: true }); },
   // 合成した出目nに対し n〜2n 個（重複なし、盤面より多ければ全部）を、同じ出目・相手デッキからランダムな種類に即時変換
   strike(g, o, n) {
     const k = n + Math.floor(g.rng() * (n + 1));
@@ -3442,12 +3495,12 @@ defineDice('royal',    { name: 'ロイヤル', rar: 'L', color: '#c79a2a', atk: 
     o.note(`相手のロイヤル：${vs.length}個の種類が変わった`);
   } });
 // 沈黙：合成した出目nの数だけ相手のダイスを沈黙（攻撃・合成不可）。時間 10＋0.25×(クラス−7)＋1×(Lv−1) 秒、重ねると延びる
-defineDice('silence',  { name: '沈黙', rar: 'L', color: '#454a55', atk: [100, 20, 30], spd: [1.0, 0], silT: [10, 0.25, 1], opp: true,
+defineDice('silence',  { name: '沈黙', since: '6.0.5', rar: 'L', color: '#454a55', atk: [100, 20, 30], spd: [1.0, 0], silT: [10, 0.25, 1], opp: true,
   desc: '前方。合成すると、相手のダイスを出目の数だけ沈黙させる（10秒＋α。重ねると延びる）。対戦のみ。',
   // 沈黙（d.silUntil まで封印扱い。時間で解ける）
   effects: { silence: { init(d) { d.silUntil = 0; }, seals: (g, d) => (d.silUntil || 0) > g.t + 1e-9, timed: d => !!d.silUntil,
     observe(g, d, o) { o.silenceLeft = Math.max(0, (d.silUntil || 0) - g.t); } } },
-  onMerge(g, m) { g.castOpp('沈黙', o => { if (!g.oppBlocked(o, '沈黙')) this.strike(g, o, m.pips); }); },
+  onMerge(g, m) { g.castOpp('沈黙', o => { if (!g.oppBlocked(o, '沈黙')) this.strike(g, o, m.pips); }, { die: this.id, f: 'strike', a: [m.pips], block: true }); },
   // 出目nの数だけ相手のダイスを沈黙（1回の合成の中では重複なし）。沈黙中に重ねると残り時間に加算
   strike(g, o, n) {
     const T = g.stat('silence', 'silT');
@@ -3479,7 +3532,7 @@ defineDice('transfer_650', { name: '転移', rar: 'L', color: '#7a6ad0', atk: [2
     const mul = m.pips * ts.length, boss = ts.some(x => x.bossT);
     if (!(mul > 0)) return;
     if (!g.opp) { g.note(`転移：相手側に${boss ? 'ボス' : '中ボス'}（通常モンスターHP×${mul}）`); return; }
-    g.castOpp(boss ? 'ボス転移' : '転移', o => this.send(g, o, mul, boss));
+    g.castOpp(boss ? 'ボス転移' : '転移', o => this.send(g, o, mul, boss), { die: this.id, f: 'send', a: [mul, boss] });
   },
   send(g, o, mul, boss) {
     const hp = o.curHP() * mul;
@@ -3528,7 +3581,7 @@ defineDice('ix10', { name: 'ix10', rar: 'L', color: '#c4303e', atk: [50, 10, 20]
   effects: { ixHack: {
     str: d => d.ixHack ? 'ix' : '', digest: d => d.ixHack ? 'x' + Math.round(d.ixHack * 1000) : '',
     observe(g, d, o) { if (d.ixHack) o.ixHack = d.ixHack; }, publicObserve(d, o) { if (d.ixHack) o.ixHack = d.ixHack; } } },
-  onMerge(g) { g.castOpp('ix10', o => { if (!g.oppBlocked(o, 'ix10のハッキング')) this.strike(g, o); }); },
+  onMerge(g) { g.castOpp('ix10', o => { if (!g.oppBlocked(o, 'ix10のハッキング')) this.strike(g, o); }, { die: this.id, f: 'strike', block: true, name: 'ix10のハッキング' }); },
   strike(g, o) {
     const all = o.diceCells();
     if (!all.length) { g.note('ix10：相手の盤面が空'); return; }
@@ -3557,7 +3610,7 @@ defineDice('shield', { name: '盾', rar: 'L', color: '#c4a050', atk: [20, 5, 20]
   tick(g, i, d) {
     if (g.t >= d.shieldNext) {
       d.shieldNext = g.t + g.stat('shield', 'every');
-      g.shields.push({ pos: g.rng() * TRACK_LEN, until: g.t + g.stat('shield', 'dur') });
+      g.shields.push({ pos: g.rng() * TRACK_LEN, until: g.t + g.stat('shield', 'dur'), born: g.t, from: i }); // born・from：投げる演出用（表示だけ。7.0.0〜）
     }
   } });
 
@@ -4014,7 +4067,7 @@ defineDice('blessdice', { name: '祝福のダイス', rar: 'L', ex: true, color:
   onMerge(g, m) { // 合成：出目の分だけゲージ。伝説のロイヤル効果を持っていれば（この合成で出たときも）、合成前の出目×2個の相手のダイスを変化（6.0.0ο〜）
     this.gain(g, m.to, m.pips, m.pips);
     const B = this.state(g);
-    if (B.royal) { const k = Math.max(1, Math.min(7, m.pips)) * 2; B.lastRoyal = k; g.castOpp('祝福のロイヤル', o => { if (!g.oppBlocked(o, '祝福のロイヤル')) this.royalStrike(g, o, k); }); }
+    if (B.royal) { const k = Math.max(1, Math.min(7, m.pips)) * 2; B.lastRoyal = k; g.castOpp('祝福のロイヤル', o => { if (!g.oppBlocked(o, '祝福のロイヤル')) this.royalStrike(g, o, k); }, { die: 'blessdice', f: 'royalStrike', a: [k], block: true }); }
   },
   // 祝福ホール（6.0.0ο〜）：持っていて、クールダウンが終わっていれば、封印されていない自分のダイスを重ねて消せる。消えた扱いは合成と同じ（生贄のSP・懸賞金など）
   holeReady(g) { const B = g.vars.bless; return !!(B && B.hole) && g.t >= B.hole.readyAt - 1e-9; },
@@ -4212,13 +4265,13 @@ defineDice('adaptive', { name: '適応', rar: 'H', color: '#9a5ad8', atk: [20, 5
     run(g, from, to) { g.merge(from, to); } }] });
 
 // 懸賞金：合成した出目nの数だけ、相手のランダムなダイスに印（最大3段）。印付きのダイスが合成・変化・消滅すると懸賞金側にSP
-defineDice('bounty', { name: '懸賞金', rar: 'H', color: '#4a6fd8', atk: [30, 0, 0], spd: [1.0, 0], bsp: [100, 20, 20], opp: true,
+defineDice('bounty', { name: '懸賞金', since: '6.0.5', rar: 'H', color: '#4a6fd8', atk: [30, 0, 0], spd: [1.0, 0], bsp: [100, 20, 20], opp: true,
   desc: '前方。合成すると相手のダイスに印（最大3段）。印付きが合成・変化・消滅すると懸賞金側にSP。対戦のみ。',
   // 懸賞金の印（d.bounty：0〜3段）。印付きのダイスが消える・変わると、印を付けた側にSP
   effects: { bounty: { init(d) { d.bounty = 0; }, onRemoved(g, d) { if (d.bounty > 0) DICE.bounty.pay(g, d); },
     str: d => d.bounty ? '賞' + d.bounty : '', digest: d => d.bounty ? 'b' + d.bounty : '',
     observe(g, d, o) { o.bounty = d.bounty || 0; }, publicObserve(d, o) { o.bounty = d.bounty || 0; } } },
-  onMerge(g, m) { g.castOpp('懸賞金', o => { if (!g.oppBlocked(o, '懸賞金')) this.strike(g, o, m.pips); }); },
+  onMerge(g, m) { g.castOpp('懸賞金', o => { if (!g.oppBlocked(o, '懸賞金')) this.strike(g, o, m.pips); }, { die: this.id, f: 'strike', a: [m.pips], block: true }); },
   // 出目nの回数だけ、相手のランダムなダイスに印を1段（最大3段。3段のダイスに当たったら無駄）
   strike(g, o, n) {
     const cells = o.diceCells(); if (!cells.length) return;
@@ -4237,7 +4290,7 @@ defineDice('bounty', { name: '懸賞金', rar: 'H', color: '#4a6fd8', atk: [30, 
     g.emit('bountyPaid', { die: d, to: ow, sp: gain });
   } });
 
-defineDice('teleport', { name: 'テレポート', rar: 'H', color: '#a03fe0', random: true,
+defineDice('teleport', { name: 'テレポート', since: '6.0.5', rar: 'H', color: '#a03fe0', random: true,
   desc: 'ランダム。確率で敵を倒さずに格納する（SPは入る）。合成で格納した敵を相手へ、事故（変換・破壊）で自陣へ放出。',
   init(g, d) { d.store = []; },
   observe(g, d) { return { stored: d.store.length, cap: d.pips * 5 }; },
@@ -4288,12 +4341,35 @@ defineDice('fire', { name: '炎', rar: 'H', color: '#e8743a', atk: [500, 50, 100
     match: (g, a, b) => a.type === 'fire' && b.type === 'fire',
     run(g, from, to, a, b) { a.firePow = 1; b.firePow = 1; } } });
 
-defineDice('speedgun', { name: 'スピードガン', rar: 'H', color: '#c75f8a', atk: [100, 10, 10], spd: [1.0, 0], rate: [0.03, 0.005, 0],
+defineDice('speedgun', { name: 'スピードガン', since: '6.0.5', rar: 'H', color: '#c75f8a', atk: [100, 10, 10], spd: [1.0, 0], rate: [0.03, 0.005, 0],
   desc: '前方。対象の速度の変化（減速・加速）が大きいほどダメージが上がる。',
   modifyAtk(g, s, atk) {
     const ch = Math.abs(1 - g.speedMult(s.tgt)) * 100;
     return atk * (1 + g.stat('speedgun', 'rate') * s.d.pips * ch);
   } });
+
+// 複製（7.1.2〜、ユーザー指定・スクリーンショット クラス15）：英雄。6.6.5〜。HPがいちばん少ない敵を攻撃。
+//   攻撃（弾1発）ごとに数え、複製までの回数（40、PU−5）に届くたびに、周囲8方向の空いているマスにランダムで出目1の複製のダイスを1つ置く（ユーザー指定）。
+//   空きマスがなければ置かず、数はそのまま（次の攻撃で再び試す）。回数の上限はなし（本家の「出目×3回まで」は後の修正なので入れない）。
+//   △ 数値はクラスによらずクラス15の値（攻撃力70・PU+10、1.5秒、40回・PU−5）。置かれた複製は数0から
+defineDice('replicate', { name: '複製', since: '6.6.5', rar: 'H', color: '#c23a6a', atk: [70, 0, 10], spd: [1.5, 0], need: [40, 0, -5],
+  desc: 'HPがいちばん少ない敵を攻撃。一定回数攻撃するたびに、周囲8方向の空いているマスに出目1の複製のダイスを置く（40回、PU−5）。',
+  init(g, d) { d.repN = 0; },
+  selectTarget(g) { let best = null; for (const e of g.enemies) if (e.alive && (!best || e.hp < best.hp)) best = e; return best; },
+  onFire(g, i, d) {
+    d.repN = (d.repN || 0) + 1;
+    const need = Math.max(1, Math.round(g.stat(d.type, 'need')));
+    if (d.repN < need) return;
+    const [r, c] = g.rc(i), free = [];
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { if (!dr && !dc) continue; const rr = r + dr, cc = c + dc;
+      if (rr >= 0 && rr < 3 && cc >= 0 && cc < 5 && !g.board[rr * 5 + cc]) free.push(rr * 5 + cc); }
+    if (!free.length) return;
+    const j = g.pick(free); d.repN = 0;
+    g.placeDie(j, d.type, 1);
+    g.addFx('replicate', { from: i, cell: j }, 0.5);
+    g.note(`複製：${g.cellName(i)} → ${g.cellName(j)}（出目1）`);
+  },
+  observe(g, d) { return { count: d.repN || 0, need: Math.max(1, Math.round(g.stat(d.type, 'need'))) }; } });
 
 defineDice('ice', { name: '氷', rar: 'N', color: '#7fc8e8', atk: [30, 3, 30], spd: [1.5, -0.02], slow: [0.05, 0.005, 0.02],
   desc: '前方。当たった敵を減速（3段まで）。',
@@ -4305,6 +4381,99 @@ defineDice('iron', { name: '鉄', rar: 'N', color: '#7d7d7d', atk: [100, 10, 100
   desc: 'HPが最大の敵を狙う。ボス扱いには2倍。',
   selectTarget(g) { let tgt = null; for (const e of g.enemies) if (e.alive && (!tgt || e.hp > tgt.hp)) tgt = e; return tgt; },
   modifyAtk(g, s, atk) { return g.isBossLike(s.tgt) ? atk * 2 : atk; } });
+
+// =====================================================================
+// 本家 v5.0.0 の時点であったダイス（7.0.0〜、ユーザーのスクリーンショット〔本家 v9.5.5〕と回答。仕様書「ダイス追加_トゲ・ロック・亀裂・クリティカル・改造電気・歯車」）
+//   すべての本家バージョンで使える。クラス15の画面しかないダイス（ロック・亀裂・クリティカル・歯車）は、クラスで値を変えない（分かったら足す）
+// =====================================================================
+// トゲ（レア）：基本攻撃の代わりに、攻撃速度の間隔ごとに出目の数だけ通路のランダムな位置へ［トゲ］。
+//   トゲは持続のあいだ1秒に1回、範囲（中心±モンスター1体分）の敵すべてに 基本攻撃力＋出目1つあたりの追加×(出目−1) のダメージ（会心あり）。
+//   トゲどうしは重なればそれぞれ当たる。攻撃力・会心率・攻撃力バフは置いた時点の値
+//   △ 1回目は置いた瞬間、以後1秒ごと（持続2秒なら0秒・1秒の2回）。敵がいないときは置かない（ほかのダイスが撃たないのと同じ）
+function thornState(g) { return g.vars.thorn || (g.vars.thorn = []); }
+defineDice('thorn', { name: 'トゲ', rar: 'R', color: '#3f9a46', atk: [110, 10, 100], pip: [10, 10, 0], spd: [5.0, -0.02], dur: [2, 0, 0.75],
+  every: 1, thornR: 0.75,
+  desc: '基本攻撃の代わりに、出目の数だけ通路のランダムな位置へトゲを置く。トゲは持続のあいだ1秒に1回、範囲（モンスター2体分）の敵に 攻撃力＋出目1つあたりの追加×(出目−1) のダメージ（会心あり）。',
+  baseInterval(g, d) { return g.defaultBaseInterval(d.type) * d.pips; }, // 出目で回数は増えない（数が増える）
+  onFire(g, i, d, shot) {
+    const L = thornState(g), atk = (g.baseAtk(d.type, d) + g.stat(d.type, 'pip') * (d.pips - 1)) * (1 + shot.buf.atk), until = g.t + g.stat(d.type, 'dur');
+    for (let k = 0; k < d.pips; k++) L.push({ pos: g.rng() * TRACK_LEN, r: this.thornR, born: g.t, next: g.t, until, atk, crate: shot.crate, d, src: d.id, from: i });
+    return 'noShot';
+  },
+  deckTick(g) {
+    const L = g.vars.thorn; if (!L || !L.length) return;
+    for (const q of L) {
+      while (q.next < q.until - 1e-9 && q.next <= g.t + 1e-9) {
+        q.next += this.every;
+        for (const e of g.enemies.slice()) if (e.alive && Math.abs(e.pos - q.pos) <= q.r) { g.hit(e, q.atk, q.crate, q.d); if (g.over) return; }
+      }
+    }
+    if (L.some(q => g.t >= q.until)) g.vars.thorn = L.filter(q => g.t < q.until);
+  },
+  observe(g, d) { const L = g.vars.thorn || []; return { thorns: L.filter(q => q.src === d.id && g.t < q.until).length }; },
+  deckObserve(g) { const L = g.vars.thorn || []; return { thorns: L.filter(q => g.t < q.until).map(q => ({ pos: q.pos, r: q.r, left: q.until - g.t, atk: q.atk })) }; } });
+
+// ロック（ノーマル）：当たった弾ごとに確率で敵を［ロック］（その場で止まる。ボスのスキルは止まらない）。一度ロックされた敵には二度とかからない
+defineDice('lock', { name: 'ロック', rar: 'N', color: '#3b414c', atk: [30, 0, 10], spd: [0.66, 0], prob: [0.18, 0, 0.02], dur: [5.8, 0, 0.5],
+  desc: '前方。当たるたびに確率で敵をロック（その場で止まる。ボスのスキルは止まらない）。一度ロックされた敵にはもうかからない。',
+  enemyInit(g, e) { e.lockUntil = -1; e.lockDone = false; },
+  enemyStop(g, e) { return e.lockUntil > g.t; },
+  afterHit(g, s) {
+    const e = s.tgt; if (!e.alive || e.lockDone) return;
+    if (g.rng() < g.stat(s.d.type, 'prob')) { e.lockDone = true; e.lockUntil = g.t + g.stat(s.d.type, 'dur'); g.addFx('lockOn', { id: e.id }, 0.4); }
+  },
+  enemyObserve(g, e, o) { o.locked = e.lockUntil > g.t; o.lockLeft = Math.max(0, e.lockUntil - g.t); o.lockDone = !!e.lockDone; } });
+
+// 亀裂（レア）：当たった敵に［亀裂］を1段（最大3段。ずっと残る）。受けるダメージが（1＋段数×追加ダメージ×亀裂の出目）倍（すべてのダイスのダメージ）。
+//   敵は段数と亀裂の出目を1つずつ持つ。高い出目の亀裂が当たると全段の出目が上書き。狙いは亀裂が3段でない敵の先頭（全員3段なら先頭）
+defineDice('crack', { name: '亀裂', rar: 'R', color: '#d23fae', atk: [68, 0, 20], spd: [1.5, 0], pct: [0.044, 0, 0.05], maxStack: 3,
+  desc: '亀裂が3段でない敵の先頭を狙う。当たった敵に亀裂（最大3段・ずっと残る）。1段ごとに 追加ダメージ×出目 だけ、受けるダメージが増える（すべてのダイスのダメージ）。高い出目の亀裂で全段の出目が上書き。',
+  enemyInit(g, e) { e.crackN = 0; e.crackPips = 0; },
+  setup(g) { const type = g.cfg.deck.find(t => DICE[t] === this);
+    g.addFilter('damage', (v, c) => { const e = c && c.enemy; if (!e || !(e.crackN > 0) || (c.die && (c.die.hacked || c.die.ixHack))) return v;
+      return v * (1 + e.crackN * g.stat(type, 'pct') * e.crackPips); }); },
+  selectTarget(g) {
+    let best = null, any = null; const es = g.enemies;
+    for (let k = 0; k < es.length; k++) { const e = es[k]; if (!e.alive) continue;
+      if (!any || e.pos > any.pos) any = e;
+      if (e.crackN < this.maxStack && (!best || e.pos > best.pos)) best = e; }
+    return best || any;
+  },
+  afterHit(g, s) {
+    const e = s.tgt; if (!e.alive) return;
+    e.crackN = Math.min(this.maxStack, (e.crackN || 0) + 1);
+    if (s.d.pips > (e.crackPips || 0)) e.crackPips = s.d.pips;
+  },
+  enemyObserve(g, e, o) { o.crack = e.crackN || 0; o.crackPips = e.crackPips || 0; } });
+
+// クリティカル（レア）：攻撃しない。上下左右のダイスの会心率 +（増加量×出目）。月・楽園マスなどの会心率アップと同じく、いちばん高いものだけ
+defineDice('critical', { name: 'クリティカル', rar: 'R', color: '#e5562a', buff: true, crit: [0.104, 0, 0.01],
+  desc: '攻撃しない。上下左右のダイスの会心率を 増加量×出目 上げる（月・楽園マスなどの会心率アップとは大きいほう）。',
+  auraTo(g, n, j, i, acc) { acc.crit = Math.max(acc.crit, g.stat(n.type, 'crit') * n.pips); } });
+
+// 改造された電気（英雄）：弾が当たると、当たった敵を1体目として、その後ろの敵へ前から順に計 出目の数 の敵に電気ダメージ。
+//   k体目＝電気ダメージ×(1＋0.5×(k−1))（会心あり。攻撃力バフは掛かる）。本体の弾で倒れた敵も1体目に数える（電気は当たらない）
+defineDice('elec', { name: '改造された電気', rar: 'H', color: '#cc3440', atk: [20, 5, 10], spd: [0.8, 0], elec: [50, 4, 50], chainUp: 0.5,
+  desc: '前方。当たると、当たった敵とその後ろの敵（計 出目の数）に電気ダメージ。弾くたびに+50%（1体目×1、2体目×1.5、3体目×2…）。',
+  afterHit(g, s) {
+    const t = s.tgt, n = s.d.pips, base = g.stat(s.d.type, 'elec') * (1 + s.buf.atk);
+    const chain = [t].concat(g.enemies.filter(e => e.alive && e !== t && e.pos <= t.pos).sort((a, b) => b.pos - a.pos)).slice(0, n);
+    const pts = [];
+    for (let k = 0; k < chain.length; k++) { const e = chain[k]; if (!e.alive) continue; pts.push(e.pos); g.hit(e, base * (1 + this.chainUp * k), s.crate, s.d); if (g.over) return; }
+    if (pts.length) g.addFx('elecChain', { pts, die: s.d.id }, 0.25);
+  } });
+
+// 歯車（英雄）：上下左右でつながった歯車の塊の数（自分を除く）n で、基本攻撃力×(1＋増加量×n)。EXの強化歯車・RD2歯車とは別のダイスで、同じ塊に数えない
+defineDice('cog', { name: '歯車', rar: 'H', color: '#8b919b', atk: [300, 0, 50], spd: [1.0, 0], inc: [0.07, 0, 0.05],
+  desc: '前方。上下左右でつながった歯車のダイスの数（自分を除く）×増加量 だけ基本攻撃力が上がる。',
+  linked(g, i) { // 自分を含まない、つながった歯車の数
+    const b = g.board; if (i < 0 || !b[i]) return 0;
+    const seen = new Set([i]), st = [i];
+    while (st.length) { const j = st.pop(); for (const q of (CELL_NB[j] || g.neighbors(j))) if (!seen.has(q) && b[q] && b[q].type === b[i].type) { seen.add(q); st.push(q); } }
+    return seen.size - 1;
+  },
+  baseAtk(g, d) { return g.stat(d.type, 'atk') * (1 + g.stat(d.type, 'inc') * this.linked(g, g.board.indexOf(d))); },
+  observe(g, d, i) { return { linked: this.linked(g, i) }; } });
 
 // =====================================================================
 // v6.5.0 で加わったダイス（2.0.0〜）
@@ -4457,7 +4626,7 @@ defineDice('death', { name: '死', rar: 'H', since: '6.5.0', until: '6.7.2', col
   instaP(g) { return g.stat('death', 'kill'); } });
 // 死（v6.0.5）：v6.5.0 の死と同じ性能で、即死させても亡霊を送らない（撃破と同じ送り込みだけ）（3.2.1〜、ユーザー指定）。
 //   6.5.0 で仕様が変わったので、6.5.0 からは使えない（until）。複合では「死（6.0.5）」「死（6.5.0）」の2つが選べる
-defineDice('death_605', { name: '死', rar: 'H', since: '6.0.5', until: '6.5.0', family: 'death', color: '#2e2e34', atk: [20, 4, 20], spd: [1.2, 0], random: true, opp: true,
+defineDice('death_605', { name: '死', rar: 'H', since: '5.0.0', until: '6.5.0', family: 'death', color: '#2e2e34', atk: [20, 4, 20], spd: [1.2, 0], random: true, opp: true,
   desc: 'ランダム。弾が当たるたび 5.0%（クラス+0.2%、PU+0.5%）で即死（通常・高速など。中ボス・ボスは対象外）。即死は撃破と同じく相手に送り込むが、亡霊は送らない（v6.0.5）。',
   kill: [0.05, 0.002, 0.005], instaGhost: false,
   instaP(g) { return g.stat('death_605', 'kill'); } });
@@ -4605,7 +4774,7 @@ function agentInfo(g) {
   return {
     v: AI_API_VERSION,
     mode: g.match ? 'battle' : 'practice', side: g.side,
-    version: c.version || VERSION_ORDER[0], hpSpec: g.hpSpec, // 本家バージョン（2.0.0〜）
+    version: c.version || BASE_VERSION, hpSpec: g.hpSpec, // 本家バージョン（2.0.0〜）
     // type：AIに見せるID（family。陰陽は6.0.5・6.5.0とも 'yinyang'）。id：中身のID、spec：その仕様が入った本家バージョン、trait：選んだ特性（3.3.0〜）
     deck: c.deck.map(type => { const D = DICE[type], ac = g.activeCounts(type);
       return Object.assign({ type: aiType(type), name: D.name, rar: D.rar, cls: g.cls(type), attacks: !D.buff, random: !!D.random, since: D.since, puMax: g.puMax(type),
@@ -4950,7 +5119,7 @@ function canonSrc(o) { return JSON.stringify(o, (k, v) => FP_SKIP.has(k) ? undef
 // エンジンの指紋：試合の進み方に関わるコードと登録内容（プラグインを含む）から作る。1文字でも変われば変わる
 function engineFingerprint() {
   const parts = {
-    core: [Game, Match, makeRng, sv, diceClass, bossPoolOf, coreConfig, defaultConfig, waveT, waveDt, dHP, waveK, baseHP, tableHP, spawnSteps, spawnKs, spawnKind, spawnSlots, hpSpecOf, availableIn, versionVal, versionHas, bossesIn].map(f => f.toString()).join('\n')
+    core: [Game, Match, makeRng, sv, diceClass, bossPoolOf, coreConfig, defaultConfig, waveT, waveDt, dHP, waveK, baseHP, tableHP, spawnSteps, spawnKs, spawnKind, spawnSlots, hpSpecOf, availableIn, versionVal, versionHas, bossesIn, versionOnly, fieldFxOn, diceClass0].map(f => f.toString()).join('\n')
       + canonSrc({ INIT_CLASS, PU_COST, TRACK_LEN, COL_X, ROW_Y, LANE: [LANE_X0, LANE_X1, LANE_Y], COMPAT }),
     phases: canonSrc(STEP_PHASES), effects: canonSrc(DIE_EFFECT_LIST), buffs: canonSrc(BUFFS), params: canonSrc(Object.keys(PARAMS).map(k => [k, PARAMS[k].def, PARAMS[k].log, PARAMS[k].ai])), // 設定項目は既定値とログだけ（表示は含めない）
     versions: canonSrc(VERSIONS) + VERSION_ORDER.join(','),
@@ -5156,7 +5325,7 @@ return { Game, Match, DICE, BOSSES, ENEMY, FIELDS, PATTERNS, PENDING, ACTION_RUL
   VERSIONS, VERSION_ORDER, MIX, defineVersion, seasonOf, fieldFor, availableIn, hpSpecOf, verName, versionLabel,
   defineDice, defineEnemy, defineBoss, defineField, definePattern, definePending, defineAction, use, actionLabel,
   defineParam, defineDieEffect, defineBuff, defineStepPhase, defineView,
-  defaultConfig, coreConfig, versionHas, versionVal, bossesIn, diceClass, bossPoolOf, tableHP, dHP, waveT, waveDt, spawnSteps, spawnKs, waveK, fmt, batch, makeRng,
+  defaultConfig, coreConfig, versionHas, versionVal, versionOnly, fieldFxOn, classMaxIn, BASE_VERSION, bossesIn, diceClass, bossPoolOf, tableHP, dHP, waveT, waveDt, spawnSteps, spawnKs, waveK, fmt, batch, makeRng,
   COL_X, ROW_Y, TRACK_LEN, PU_COST, sv, INIT_CLASS,
   AGENTS, defineAgent, AgentController, agentInfo, AI_API_VERSION, MEMORY_LIMIT, aiType, diceFor,
   LIBS, LIB_MISSING, defineLib, lib, hasLib,
@@ -5349,7 +5518,48 @@ V('field', 'void', { theme: { bg: ['#5d4a78', '#2c2240'], track: '#e7ddf2', pane
       ctx.save(); ctx.globalAlpha = 0.8 * k; ctx.fillStyle = '#e6d6ff';
       for (let j = 0; j < 10; j++) { const ang = j * 2.4 + (now || 0) / 700, rr = R * (0.15 + ((j * 37) % 10) / 13); ctx.beginPath(); ctx.arc(X(x) + Math.cos(ang) * rr, Y(y) + Math.sin(ang) * rr, Math.max(1, 0.025 * S), 0, 7); ctx.fill(); }
       ctx.restore(); } } });
-V('field', 'prism', { theme: { bg: ['#e3dcfb', '#a9b6ee'], track: '#f6f4ff', panel: 'rgba(160,140,240,.35)', cell: '#eeeaff', stroke: '#a99be6', label: '#5b4fa8', panelBorder: '#8fd0ff' } });
+// 光のプリズム（7.1.1〜）：通路の上の辺の中央にプリズム（三角の水晶）と、そこから出る虹の光。四隅に虹のかけら。
+//   プリズムの2回目が出たとき（fx 'prismFlash'）は、プリズムが白く光って虹の光が広がる
+function prismGem(p, x, y, R, glow) {
+  const { ctx } = p, rb = ['#ff6b6b', '#ffb44a', '#ffe95a', '#6fdc8c', '#5aa8ff', '#a678f0'];
+  ctx.save();
+  // 下へ広がる虹の帯（盤面に向かう光）
+  ctx.globalAlpha = 0.28 + 0.5 * glow;
+  rb.forEach((c, k) => { const a0 = Math.PI * (0.32 + 0.06 * k), a1 = a0 + 0.06 * Math.PI, L = R * (2.6 + 1.6 * glow);
+    ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x, y + R * 0.2); ctx.lineTo(x + Math.cos(a0) * L, y + R * 0.2 + Math.sin(a0) * L); ctx.lineTo(x + Math.cos(a1) * L, y + R * 0.2 + Math.sin(a1) * L); ctx.closePath(); ctx.fill(); });
+  ctx.globalAlpha = 1;
+  if (glow > 0) { const gr = ctx.createRadialGradient(x, y, 0, x, y, R * (1.6 + 1.4 * glow)); gr.addColorStop(0, `rgba(255,255,255,${0.95 * glow})`); gr.addColorStop(0.5, `rgba(200,180,255,${0.55 * glow})`); gr.addColorStop(1, 'rgba(160,200,255,0)');
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, R * (1.6 + 1.4 * glow), 0, 7); ctx.fill(); }
+  // 三角の水晶（左右で明るさを変えて立体に）
+  const top = [x, y - R], l = [x - R * 0.9, y + R * 0.62], r = [x + R * 0.9, y + R * 0.62], m = [x + R * 0.05, y + R * 0.62];
+  const face = (a, b, c, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.lineTo(...c); ctx.closePath(); ctx.fill(); };
+  face(top, l, m, glow > 0.5 ? '#ffffff' : '#e9e2ff'); face(top, m, r, glow > 0.5 ? '#f4f0ff' : '#b7a6f2');
+  ctx.strokeStyle = '#7b66d6'; ctx.lineWidth = Math.max(1.5, R * 0.09); ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(...top); ctx.lineTo(...l); ctx.lineTo(...r); ctx.closePath(); ctx.stroke();
+  ctx.lineWidth = Math.max(1, R * 0.05); ctx.beginPath(); ctx.moveTo(...top); ctx.lineTo(...m); ctx.stroke();
+  // 左から入る白い光
+  ctx.strokeStyle = `rgba(255,255,255,${0.7 + 0.3 * glow})`; ctx.lineWidth = Math.max(1.5, R * 0.12); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x - R * 1.9, y - R * 0.35); ctx.lineTo(x - R * 0.42, y - R * 0.05); ctx.stroke();
+  ctx.restore();
+}
+V('field', 'prism', { theme: { bg: ['#e3dcfb', '#a9b6ee'], track: '#f6f4ff', panel: 'rgba(160,140,240,.35)', cell: '#eeeaff', stroke: '#a99be6', label: '#5b4fa8', panelBorder: '#8fd0ff' },
+  deco({ ctx, W, H, S }) { // 四隅の虹のかけら（小さな三角）
+    const rb = ['#ff8a8a', '#ffc46b', '#fff07a', '#8ee09a', '#7ab8ff', '#b98cf0'];
+    for (const [fx, fy, k] of [[0.05, 0.08, 0], [0.95, 0.1, 2], [0.06, 0.92, 4], [0.94, 0.9, 1]]) { const x = fx * W, y = fy * H, r = 0.16 * S;
+      for (let j = 0; j < 3; j++) { ctx.fillStyle = rb[(k + j * 2) % 6]; ctx.globalAlpha = 0.75; const ox = (j - 1) * r * 0.9, oy = (j % 2) * r * 0.5;
+        ctx.beginPath(); ctx.moveTo(x + ox, y + oy - r * 0.6); ctx.lineTo(x + ox + r * 0.5, y + oy + r * 0.4); ctx.lineTo(x + ox - r * 0.5, y + oy + r * 0.4); ctx.closePath(); ctx.fill(); } }
+    ctx.globalAlpha = 1; },
+  // 通路の上の辺の中央にプリズム（敵の下）。2回目が出た直後は光る
+  under(p, g) { const { X, Y, S } = p; let glow = 0;
+    for (const f of g.fx) if (f.k === 'prismFlash') { const a = 1 - (g.t - f.t) / f.life; if (a > glow) glow = a; }
+    prismGem(p, X(2.5), Y(3.5), 0.34 * S, Math.max(0, glow)); } });
+// プリズムの2回目（7.1.1〜）：盤面全体に虹の光が一瞬かかる（プリズム本体の光り方は field の under）
+V('fx', 'prismFlash', { top: true, draw({ ctx, X, Y, S }, g, f, a) {
+  const x = X(2.5), y = Y(3.5), R = (0.5 + 1.4 * (1 - a)) * S, // 最大範囲は 7.1.1 の約半分（7.1.2〜）
+    rb = ['255,107,107', '255,180,74', '255,233,90', '111,220,140', '90,168,255', '166,120,240'];
+  ctx.save(); ctx.lineWidth = Math.max(2, 0.05 * S);
+  rb.forEach((c, k) => { ctx.strokeStyle = `rgba(${c},${0.8 * a})`; ctx.beginPath(); ctx.arc(x, y, R + k * 0.06 * S, 0, 7); ctx.stroke(); });
+  ctx.restore(); } });
 // 祝福（3.8.0〜）：空色に雲（本家の配色。絵柄はオリジナル）
 V('field', 'blessing', { theme: { bg: ['#d9effc', '#a9d6f2'], track: '#ffffff', panel: '#cfe8f8', cell: '#f4fbff', stroke: '#8fc3e3', label: '#3f7aa3', panelBorder: '#ffd36e' },
   deco({ ctx, W, H, S }) { ctx.fillStyle = 'rgba(255,255,255,.85)';
@@ -5913,8 +6123,13 @@ V('dice', 'summon', { c2: '#9ee0b4',
 V('dice', 'assassin', { glyph(p, x, y, r, c, c2, bg) { const ctx = p.ctx; ctx.fillStyle=c; ctx.beginPath(); ctx.moveTo(x,y-r*0.95); ctx.lineTo(x+r*0.2,y+r*0.3); ctx.lineTo(x-r*0.2,y+r*0.3); ctx.fill(); ctx.fillRect(x-r*0.45,y+r*0.3,r*0.9,r*0.14); ctx.fillRect(x-r*0.08,y+r*0.44,r*0.16,r*0.45); } });
 V('dice', 'royal', { c2: '#f3dc8a',
   glyph(p, x, y, r, c, c2, bg) { const ctx = p.ctx; ctx.fillStyle=c; ctx.beginPath(); ctx.moveTo(x-r*0.8,y+r*0.45); ctx.lineTo(x-r*0.8,y-r*0.35); ctx.lineTo(x-r*0.4,y+r*0.05); ctx.lineTo(x,y-r*0.6); ctx.lineTo(x+r*0.4,y+r*0.05); ctx.lineTo(x+r*0.8,y-r*0.35); ctx.lineTo(x+r*0.8,y+r*0.45); ctx.closePath(); ctx.fill(); ctx.fillStyle=c2; ctx.fillRect(x-r*0.8,y+r*0.3,r*1.6,r*0.15); } });
-V('dice', 'silence', { c2: '#9aa0aa',
-  glyph(p, x, y, r, c, c2, bg) { const ctx = p.ctx; ctx.strokeStyle=c; ctx.lineWidth=r*0.15; ctx.beginPath(); ctx.arc(x,y,r*0.7,0,7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x-r*0.5,y+r*0.5); ctx.lineTo(x+r*0.5,y-r*0.5); ctx.stroke(); } });
+// 沈黙（7.1.1〜 黒い面に変更）：本家と同じく黒っぽいダイス。黒い面に白い「禁止」の印、出目の点は白
+V('dice', 'silence', { c2: '#f2f3f6', rim: ['#0e0f12', '#3a3d45'], nameColor: '#f2f3f6',
+  deco(p, g, d, b) { const { ctx, S } = p; ctx.save(); const m = 0.05 * S, gr = ctx.createLinearGradient(0, b.y, 0, b.y + b.fh);
+    gr.addColorStop(0, '#4a4d55'); gr.addColorStop(1, '#17181c'); ctx.fillStyle = gr; p.roundRect(b.x + m, b.y + m, b.w - 2 * m, b.fh - 2 * m, 0.08 * S); ctx.fill(); ctx.restore(); },
+  glyph(p, x, y, r, c, c2, bg) { const ctx = p.ctx; ctx.save(); ctx.globalAlpha = 1.6 * ctx.globalAlpha; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = r * 0.17; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(x, y, r * 0.72, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x - r * 0.5, y + r * 0.5); ctx.lineTo(x + r * 0.5, y - r * 0.5); ctx.stroke(); ctx.restore(); },
+  pipColor: () => '#ffffff' });
 V('dice', 'transfer', { glyph(p, x, y, r, c, c2, bg) { const ctx = p.ctx; ctx.fillStyle=c; ctx.beginPath(); ctx.arc(x-r*0.5,y+r*0.35,r*0.28,0,7); ctx.fill(); ctx.beginPath(); ctx.arc(x+r*0.5,y-r*0.35,r*0.28,0,7); ctx.fill(); ctx.strokeStyle=c; ctx.lineWidth=r*0.12; ctx.setLineDash([r*0.15,r*0.12]); ctx.beginPath(); ctx.moveTo(x-r*0.3,y+r*0.2); ctx.lineTo(x+r*0.3,y-r*0.2); ctx.stroke(); ctx.setLineDash([]); } });
 V('dice', 'transfer_650', RD.DICE.transfer.view); // 転移（6.5.0）も同じ見た目（3.4.0〜）
 // ボス転移：右上に赤い王冠のしるし、縁を赤紫に（3.4.0〜）
@@ -5962,7 +6177,82 @@ V('dice', 'teleport', { c2: '#e2b6ff',
   footer: (g, d) => d.store.length ? d.store.length + '/' + d.pips * 5 : null });
 V('dice', 'fire', { glyph(p, x, y, r, c, c2, bg) { const ctx = p.ctx; ctx.fillStyle=c; ctx.beginPath(); ctx.moveTo(x,y-r*0.95); ctx.bezierCurveTo(x+r*0.9,y-r*0.1,x+r*0.6,y+r*0.85,x,y+r*0.85); ctx.bezierCurveTo(x-r*0.6,y+r*0.85,x-r*0.9,y-r*0.1,x,y-r*0.95); ctx.fill(); ctx.fillStyle='#ffffff'; ctx.beginPath(); ctx.arc(x,y+r*0.35,r*0.28,0,7); ctx.fill(); }, /* 中の円は白（3.10.0〜） */
   bar: (g, d) => d.firePow });
+// 複製（7.1.2〜）：二重らせん（オリジナルの絵柄）。複製が近いほど点が強く光る
+V('dice', 'replicate', { c2: '#f4c6d6',
+  glyph(p, x, y, r, c, c2, bg) { const ctx = p.ctx; ctx.save(); ctx.lineWidth = r * 0.14; ctx.lineCap = 'round';
+    for (const [ph, col] of [[0, c], [Math.PI, kMix(c, '#ffffff', 0.35)]]) { ctx.strokeStyle = col; ctx.beginPath();
+      for (let k = 0; k <= 20; k++) { const t = k / 20, yy = y - r * 0.85 + t * r * 1.7, xx = x + Math.sin(t * Math.PI * 2 + ph) * r * 0.55; if (k) ctx.lineTo(xx, yy); else ctx.moveTo(xx, yy); } ctx.stroke(); }
+    ctx.strokeStyle = kMix(c, '#ffffff', 0.55); ctx.lineWidth = r * 0.08;
+    for (let k = 1; k < 6; k++) { const t = k / 6, yy = y - r * 0.85 + t * r * 1.7, dx = Math.sin(t * Math.PI * 2) * r * 0.55; ctx.beginPath(); ctx.moveTo(x - dx, yy); ctx.lineTo(x + dx, yy); ctx.stroke(); }
+    ctx.restore(); } });
+// 複製の演出：元のダイスから新しいマスへピンクの線と、新しいマスの輪
+V('fx', 'replicate', { top: true, draw({ ctx, X, Y, S }, g, f, a) {
+  const [x0, y0] = g.cellXY(f.from), [x1, y1] = g.cellXY(f.cell);
+  ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = '#e0457f'; ctx.lineWidth = Math.max(2, 0.05 * S); ctx.setLineDash([0.08 * S, 0.06 * S]);
+  ctx.beginPath(); ctx.moveTo(X(x0), Y(y0)); ctx.lineTo(X(x1), Y(y1)); ctx.stroke(); ctx.setLineDash([]);
+  ctx.beginPath(); ctx.arc(X(x1), Y(y1), (0.3 + 0.25 * (1 - a)) * S, 0, 7); ctx.stroke(); ctx.restore(); } });
 V('dice', 'speedgun', { glyph(p, x, y, r, c, c2, bg) { const ctx = p.ctx; ctx.strokeStyle=c; ctx.lineWidth=r*0.15; ctx.beginPath(); ctx.arc(x,y+r*0.3,r*0.75,Math.PI,0); ctx.stroke(); ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(x,y+r*0.3); ctx.lineTo(x+r*0.5,y-r*0.25); ctx.stroke(); } });
+// ---------- 本家 v5.0.0 の時点であったダイス（7.0.0〜。配色は本家のスクリーンショットを参考に、絵柄はオリジナル） ----------
+// トゲ：白い面に緑のいばらの輪。通路のトゲは緑のとげの輪（消える前に薄くなる）
+V('dice', 'thorn', { c2: '#eaf7e8',
+  glyph(p, x, y, r, c) { const ctx = p.ctx; ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = Math.max(1, r * 0.13); ctx.lineCap = 'round';
+    ctx.beginPath(); for (let k = 0; k <= 48; k++) { const a = k / 48 * Math.PI * 2, rr = r * (0.72 + 0.06 * Math.sin(a * 6)); ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.stroke();
+    ctx.fillStyle = c; for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, o = k % 2 ? 1 : -1, bx = x + Math.cos(a) * r * 0.74, by = y + Math.sin(a) * r * 0.74, nx = Math.cos(a), ny = Math.sin(a);
+      ctx.beginPath(); ctx.moveTo(bx - ny * r * 0.08, by + nx * r * 0.08); ctx.lineTo(bx + ny * r * 0.08, by - nx * r * 0.08); ctx.lineTo(bx + nx * r * 0.22 * o, by + ny * r * 0.22 * o); ctx.closePath(); ctx.fill(); }
+    ctx.restore(); },
+  under({ ctx, X, Y, S }, g) { const L = g.vars.thorn; if (!L) return;
+    for (const q of L) { if (g.t >= q.until) continue; const [x, y] = g.posXY(q.pos), a = Math.min(1, (q.until - g.t) / 0.3, (g.t - q.born) / 0.15 + 0.2), R = 0.28 * S;
+      ctx.save(); ctx.globalAlpha = Math.max(0, a); ctx.translate(X(x), Y(y));
+      ctx.fillStyle = 'rgba(60,150,70,.22)'; ctx.beginPath(); ctx.arc(0, 0, q.r * S * 0.55, 0, 7); ctx.fill(); // 範囲のめやす
+      ctx.fillStyle = '#2f7d36'; ctx.strokeStyle = '#174a1c'; ctx.lineWidth = Math.max(1, 0.015 * S);
+      ctx.beginPath(); for (let k = 0; k < 16; k++) { const ang = k / 16 * Math.PI * 2, rr = k % 2 ? R * 0.55 : R; ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr); } ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#7fd06a'; ctx.beginPath(); ctx.arc(0, 0, R * 0.35, 0, 7); ctx.fill(); ctx.restore(); } } });
+// ロック：黒い枠に南京錠。ロックされた敵には錠のしるし（ロック中は閉じた錠、解けた後は小さな印）
+function lockIcon(ctx, x, y, r, col, open) {
+  ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, r * 0.18); ctx.beginPath(); ctx.arc(x + (open ? r * 0.3 : 0), y - r * 0.15, r * 0.42, Math.PI, open ? Math.PI * 1.85 : 0); ctx.stroke();
+  ctx.fillStyle = col; ctx.fillRect(x - r * 0.62, y - r * 0.12, r * 1.24, r * 0.92); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(x, y + r * 0.3, r * 0.14, 0, 7); ctx.fill(); ctx.restore(); }
+V('dice', 'lock', { c2: '#f2f3f5',
+  glyph(p, x, y, r, c) { lockIcon(p.ctx, x, y + r * 0.1, r * 0.9, c, true); },
+  enemyMark({ ctx, S }, g, e, x, y, r) {
+    if (e.lockUntil > g.t) { ctx.save(); ctx.strokeStyle = '#ffd23a'; ctx.lineWidth = Math.max(1.5, 0.035 * S); ctx.setLineDash([3, 2]);
+      ctx.strokeRect(x - r * 1.12, y - r * 1.12, r * 2.24, r * 2.24); ctx.restore(); lockIcon(ctx, x + r * 0.95, y - r * 0.95, Math.max(4, 0.1 * S), '#ffd23a', false); }
+  } });
+// 亀裂：桃色の面にひびの入った盾。亀裂の付いた敵には段数だけの桃色のひび（出目が高いほど太い）
+V('dice', 'crack', { c2: '#fbe3f3',
+  glyph(p, x, y, r, c) { const ctx = p.ctx; ctx.save(); ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x, y - r * 0.85); ctx.lineTo(x + r * 0.72, y - r * 0.55); ctx.quadraticCurveTo(x + r * 0.66, y + r * 0.5, x, y + r * 0.9); ctx.quadraticCurveTo(x - r * 0.66, y + r * 0.5, x - r * 0.72, y - r * 0.55); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1, r * 0.12); ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x + r * 0.1, y - r * 0.8); ctx.lineTo(x - r * 0.15, y - r * 0.25); ctx.lineTo(x + r * 0.2, y + r * 0.05); ctx.lineTo(x - r * 0.1, y + r * 0.6); ctx.stroke(); ctx.restore(); },
+  enemyMark({ ctx, S }, g, e, x, y, r) {
+    const n = e.crackN || 0; if (!n) return;
+    ctx.save(); ctx.strokeStyle = '#ff5fcf'; ctx.lineWidth = Math.max(1.2, 0.02 * S * (1 + Math.min(7, e.crackPips || 1) / 4)); ctx.lineJoin = 'round';
+    const P = [[[-0.7, -0.75], [-0.2, -0.2], [-0.45, 0.15], [0.05, 0.7]], [[0.75, -0.6], [0.25, -0.15], [0.55, 0.2], [0.2, 0.75]], [[-0.8, 0.25], [-0.25, 0.05], [0.3, 0.35], [0.8, 0.05]]];
+    for (let k = 0; k < Math.min(3, n); k++) { ctx.beginPath(); P[k].forEach(([u, v], j) => j ? ctx.lineTo(x + u * r, y + v * r) : ctx.moveTo(x + u * r, y + v * r)); ctx.stroke(); }
+    ctx.restore(); } });
+// クリティカル：橙赤の面に、放射する光と剣
+V('dice', 'critical', { c2: '#ffe9c2',
+  glyph(p, x, y, r, c) { const ctx = p.ctx; ctx.save(); ctx.fillStyle = '#f7b23a';
+    ctx.beginPath(); for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2, rr = k % 2 ? r * 0.45 : r * 0.92; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fill();
+    ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x, y - r * 0.85); ctx.lineTo(x + r * 0.13, y - r * 0.6); ctx.lineTo(x + r * 0.13, y + r * 0.3); ctx.lineTo(x - r * 0.13, y + r * 0.3); ctx.lineTo(x - r * 0.13, y - r * 0.6); ctx.closePath(); ctx.fill();
+    ctx.fillRect(x - r * 0.38, y + r * 0.3, r * 0.76, r * 0.12); ctx.fillRect(x - r * 0.07, y + r * 0.42, r * 0.14, r * 0.38); ctx.restore(); } });
+// 改造された電気：赤い面にぎざぎざの稲妻。電気は、当たった敵から後ろの敵へ稲妻でつなぐ
+V('dice', 'elec', { c2: '#ffe3e3',
+  glyph(p, x, y, r, c) { const ctx = p.ctx; ctx.save(); ctx.strokeStyle = c; ctx.lineWidth = Math.max(1.5, r * 0.2); ctx.lineJoin = 'miter'; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x - r * 0.9, y - r * 0.55); ctx.lineTo(x - r * 0.35, y - r * 0.1); ctx.lineTo(x - r * 0.1, y - r * 0.55); ctx.lineTo(x + r * 0.3, y + r * 0.05); ctx.lineTo(x + r * 0.45, y - r * 0.3); ctx.lineTo(x + r * 0.9, y + r * 0.55); ctx.stroke(); ctx.restore(); } });
+V('fx', 'elecChain', { draw({ ctx, X, Y, S }, g, f, a) {
+  const P = f.pts.map(pos => { const [x, y] = g.posXY(pos); return [X(x), Y(y)]; }); if (!P.length) return;
+  ctx.save(); ctx.globalAlpha = a; ctx.lineJoin = 'round';
+  for (const [col, w] of [['rgba(255,90,90,.55)', 0.09 * S], ['#fff3f0', 0.03 * S]]) { ctx.strokeStyle = col; ctx.lineWidth = Math.max(1, w); ctx.beginPath();
+    for (let k = 0; k < P.length; k++) { const [x, y] = P[k]; if (!k) { ctx.moveTo(x, y); continue; } const [px, py] = P[k - 1];
+      for (let j = 1; j <= 4; j++) { const u = j / 4, jit = j < 4 ? ((k * 7 + j * 3) % 5 - 2) * 0.05 * S : 0; ctx.lineTo(px + (x - px) * u - (y - py) / (Math.hypot(x - px, y - py) || 1) * jit, py + (y - py) * u + (x - px) / (Math.hypot(x - px, y - py) || 1) * jit); } }
+    ctx.stroke(); }
+  for (const [x, y] of P) { ctx.fillStyle = 'rgba(255,120,120,.45)'; ctx.beginPath(); ctx.arc(x, y, 0.16 * S, 0, 7); ctx.fill(); }
+  ctx.restore(); } });
+// 歯車（英雄）：灰色の面に2つの歯車。つながっている歯車どうしの間に、かみ合う小さな歯車を出す
+function cogShape(ctx, x, y, R, n, col, hole) {
+  ctx.fillStyle = col; ctx.beginPath();
+  for (let k = 0; k < n * 2; k++) { const a = k / (n * 2) * Math.PI * 2, rr = k % 2 ? R * 0.78 : R; ctx.lineTo(x + Math.cos(a - 0.12) * rr, y + Math.sin(a - 0.12) * rr); ctx.lineTo(x + Math.cos(a + 0.12) * rr, y + Math.sin(a + 0.12) * rr); }
+  ctx.closePath(); ctx.fill(); if (hole) { ctx.fillStyle = hole; ctx.beginPath(); ctx.arc(x, y, R * 0.35, 0, 7); ctx.fill(); } }
+V('dice', 'cog', { c2: '#eef0f3',
+  glyph(p, x, y, r, c, c2, bg) { const ctx = p.ctx; ctx.save(); cogShape(ctx, x - r * 0.3, y - r * 0.25, r * 0.55, 8, c, bg); cogShape(ctx, x + r * 0.42, y + r * 0.38, r * 0.42, 7, c, bg); ctx.restore(); } });
 V('dice', 'ice', { glyph(p, x, y, r, c) { flake(p.ctx, x, y, r * 0.85, c); } });
 V('dice', 'iron', { glyph(p, x, y, r, c, c2, bg) { const ctx = p.ctx; ctx.fillStyle=c; ctx.fillRect(x-r*0.6,y-r*0.45,r*1.2,r*0.9); ctx.fillStyle='rgba(255,255,255,.35)'; ctx.fillRect(x-r*0.6,y-r*0.45,r*1.2,r*0.2); } });
 V('dice', 'overheat', { c2: '#e2412a',   // 白い面に橙の六角形と赤い点（本家の見た目に合わせた色）
@@ -5988,7 +6278,7 @@ V('dice', 'death', { c2: '#9aa0aa',   // 白い面に黒い鎌（本家の見た
 V('dice', 'death_605', RD.DICE.death.view); // v6.0.5 の死も同じ見た目（3.2.1〜）
 // v6.7.2 で仕様が変わったダイス（別ID）は同じ見た目（4.0.0〜）
 V('dice', 'death_672', RD.DICE.death.view); V('dice', 'hell_672', RD.DICE.hell.view);
-V('dice', 'combo_672', RD.DICE.combo.view); V('dice', 'flow_672', RD.DICE.flow.view);
+V('dice', 'combo_672', RD.DICE.combo.view); V('dice', 'combo_500', RD.DICE.combo.view); V('dice', 'flow_672', RD.DICE.flow.view);
 // 地震（4.0.0〜。オリジナルの記号：金色の面に地割れ）。地震を出している間は赤橙に変わる
 V('dice', 'earthquake', { c2: '#7a4b12',
   palette(g, d) { return d.quakeUntil > g.t ? { c: '#e2572b', c2: '#7a1f0a' } : null; },
@@ -6238,6 +6528,9 @@ class Session {
     hide(mir, 'sendGhost', function () { if (S.standin) P.sendGhost.call(this); else this.ws.ghostOut++; });
     hide(mir, 'castOpp', function (name, fn) { if (!(S.standin || S.castLive)) return 0; S.gotCast = true; return P.castOpp.call(this, name, fn); });
     hide(mir, 'releaseToOpp', function (list) { if (!(S.standin || S.castLive)) return; S.gotCast = true; return P.releaseToOpp.call(this, list); });
+    // 写しのプリズムの2回目（7.1.1〜）：光る演出だけ出す。効果（自分から相手への2回目の予測）は出さずに捨てる（相手の実盤面が出し、盤面データで届く）。代行中はすべて出す
+    hide(mir, 'stepPrism', function () { if (S.standin) return P.stepPrism.call(this); const q = this.prismQ; if (!q || !q.length) return;
+      for (let k = q.length - 1; k >= 0; k--) if (q[k].at <= this.t + 1e-9 && !q[k].fx) q.splice(k, 1); return P.stepPrism.call(this); });
   }
 
   // ---- 自分の操作（画面から）：その場で実盤面に入れる ----
@@ -6403,8 +6696,10 @@ class Session {
     else if (k === 'g') { if (['wave', 'intro', 'boss'].includes(g.phase)) for (let i = 0; i < Math.min(60, v); i++) g.ghostQ.push(at); }
     else if (k === 'R') { // 相手の盤面の祝福（星）から出た伝説のロイヤル効果：自分の実盤面で、ロイヤルと同じ変化を v 個（プラズマ・プリズムも自分の側で判定）
       const mir = this.mir, D = RD.DICE.blessdice; if (!D || !mir) return;
-      const F = mir.field(), n = F.repeatOpp && F.repeatOpp(mir) ? 2 : 1;
-      for (let i = 0; i < n; i++) if (!mir.oppBlocked(g, '祝福のロイヤル')) D.royalStrike(mir, g, Math.min(14, v));
+      const F = mir.field(), n = F.repeatOpp && F.repeatOpp(mir) ? 2 : 1, k = Math.min(14, v);
+      if (!mir.oppBlocked(g, '祝福のロイヤル')) D.royalStrike(mir, g, k);
+      if (n === 2) { if (F.repeatDelay > 0) mir.prismLater(g, F.repeatDelay, { name: '祝福のロイヤル', die: 'blessdice', f: 'royalStrike', a: [k], block: true }); // 2回目は1秒後（7.1.1〜）
+        else if (!mir.oppBlocked(g, '祝福のロイヤル')) D.royalStrike(mir, g, k); }
     }
     else if (k === 'b') { const sp = Math.min(1e6, v); g.sp += sp; if (g.ws) g.ws.spOther += sp; g.note(`懸賞金の回収：+${sp}SP`); }
   }
@@ -6739,7 +7034,10 @@ function syncVersionUI(){
   const n=Object.keys(DICE).filter(t=>RD.availableIn(DICE[t],v)).length;
   $('verNote').textContent = mix
     ? `すべてのバージョンのダイス（${n}種）・フィールドから選べます。名前の隣は、その仕様が最初に入ったバージョンです。HP増加の仕様は上で選びます。`
-    : `${RD.VERSIONS[v].label}：選べるダイス ${n}種。HP増加は${RD.VERSIONS[v].label}の式。`;
+    : `${RD.VERSIONS[v].label}：選べるダイス ${n}種。HP増加は${RD.VERSIONS[v].label}の式。`
+      + (RD.versionOnly({version:v},'legendMaxClass') ? `伝説ダイスはクラス${RD.versionOnly({version:v},'legendMaxClass')}まで。` : '')
+      + (RD.fieldFxOn({version:v}) ? '' : 'フィールドは見た目だけで効果なし。')
+      + (RD.versionOnly({version:v},'allBosses') ? 'ボスはいるボスすべてから抽選。' : '');
   try{ localStorage.setItem('rd_ver',v); localStorage.setItem('rd_hpSpec',$('cHp').value); }catch(e){}
 }
 
@@ -6769,7 +7067,7 @@ function buildDeckRows(boxId, prefix, deck, note, prev){
       Object.keys(T).filter(id=>RD.availableIn(T[id],v)).forEach(id=>{ const o=document.createElement('option'); o.value=id; o.textContent=T[id].name+(T[id].minClass?`（クラス${T[id].minClass}〜）`:''); o.title=(T[id].desc||'')+(T[id].minClass?` クラス${T[id].minClass}未満では効かない。`:''); tr.appendChild(o); });
       tr.value=[...tr.options].some(o=>o.value===keep)?keep:''; tr.disabled=tr.options.length<2; };
     const paint=()=>{ chip.style.setProperty('--dc', DICE[s.value].color); s.title = DICE[s.value].desc||''; };
-    const sync=()=>{ c.value = RD.diceClass(tmp, s.value); c.disabled=!!DICE[s.value].fixedClass; c.min=DICE[s.value].classMin||1; c.title=DICE[s.value].fixedClass?`クラス${DICE[s.value].fixedClass}限定`:'クラス'; l.max = DICE[s.value].puMax||5; if(+l.value>+l.max) l.value=l.max; fillTraits(); paint(); };
+    const sync=()=>{ c.value = RD.diceClass(tmp, s.value); c.disabled=!!DICE[s.value].fixedClass; c.min=DICE[s.value].classMin||1; c.max=RD.classMaxIn(s.value,v); if(+c.value>+c.max) c.value=c.max; c.title=DICE[s.value].fixedClass?`クラス${DICE[s.value].fixedClass}限定`:'クラス'; l.max = DICE[s.value].puMax||5; if(+l.value>+l.max) l.value=l.max; fillTraits(); paint(); };
     s.onchange=sync;
     sync();
     if (prev && prev[k] && (prev[k].t===want || RD.aiType(prev[k].t)===RD.aiType(want))){ c.value=prev[k].c; l.value=prev[k].l; if(prev[k].tr){ tr.value=prev[k].tr; if(tr.value!==prev[k].tr) tr.value=''; } }
@@ -6812,15 +7110,17 @@ function buildDeckUI(){
 function buildBossUI(keep){
   const v=curVer(), list=RD.bossesIn({version:v});
   const shown=new Set([...document.querySelectorAll('.bpc')].map(x=>x.value));
-  const prevChk=keep?new Set([...document.querySelectorAll('.bpc')].filter(x=>x.checked).map(x=>x.value)):null;
+  const prevChk=keep?new Set([...document.querySelectorAll('.bpc')].filter(x=>x.disabled?x.dataset.keep==='1':x.checked).map(x=>x.value)):null;
   const def=RD.defaultConfig().bossPoolList||[], prevSel=$('cBoss').value;
-  const bp=$('bossPool'); bp.innerHTML='';
+  const bp=$('bossPool'); bp.innerHTML=''; const allB=!!RD.versionOnly({version:v},'allBosses');
   list.forEach(b=>{const l=document.createElement('label');l.style.cssText='display:inline-flex;gap:4px;padding:0';
     const cb=document.createElement('input');cb.type='checkbox';cb.value=b;cb.className='bpc';
     // 前から出ていたボスはチェックを引き継ぐ。バージョンを変えて新しく出たボスは既定の候補どおり
     cb.checked = prevChk && shown.has(b) ? prevChk.has(b) : def.includes(b);
+    if(allB){ cb.disabled=true; cb.dataset.keep=cb.checked?'1':''; cb.checked=true; } // v5.0.0：いるボスすべてが出る（7.0.0〜）
     l.append(cb,document.createTextNode(v===RD.MIX&&BOSSES[b].since?`${BOSSES[b].name}（${BOSSES[b].since}）`:BOSSES[b].name));bp.appendChild(l);});
-  const bs=$('cBoss'); bs.innerHTML='<option value="random">クラス帯からランダム</option>';
+  if(allB){ const n=document.createElement('span'); n.className='note'; n.textContent='（'+RD.VERSIONS[v].label+'は、いるボスすべてから抽選）'; bp.appendChild(n); }
+  const bs=$('cBoss'); bs.innerHTML='<option value="random">'+(allB?'ランダム（いるボスすべて）':'クラス帯からランダム')+'</option>';
   list.forEach(b=>{const o=document.createElement('option');o.value=b;o.textContent=BOSSES[b].name+'に固定';bs.appendChild(o);});
   bs.value=[...bs.options].some(o=>o.value===prevSel)?prevSel:'random';
 }
@@ -6863,7 +7163,7 @@ function resetParams(){
   const defs=RD.defaultConfig();
   document.querySelectorAll('[data-param]').forEach(el=>{ const k=el.dataset.param; if(el.type==='checkbox') el.checked=!!defs[k]; else el.value=defs[k]; });
 }
-function syncPool(){const pc=+$('cPvp').value||15;document.querySelectorAll('.bpc').forEach(cb=>{const r=BOSSES[cb.value].cls;cb.checked=pc>=r[0]&&pc<=r[1];});}
+function syncPool(){const pc=+$('cPvp').value||15;document.querySelectorAll('.bpc').forEach(cb=>{const r=BOSSES[cb.value].cls,on=pc>=r[0]&&pc<=r[1];if(cb.disabled)cb.dataset.keep=on?'1':'';else cb.checked=on;});}
 function readCfg(){
   const c = RD.defaultConfig();
   Object.assign(c, readDeckRows('d'));
@@ -7026,10 +7326,49 @@ function render(g, v, main, agent){
   const sv=[ctx,S,W,H,FLIP]; ctx=v.ctx; S=v.S; W=v.W; H=v.H; FLIP=!main;
   try{ drawBoard(g, main, agent); } finally { TILES=null; [ctx,S,W,H,FLIP]=sv; }
 }
+// ---- 盾（7.0.0〜、本家の動画を参考に）----
+//   盾のダイスから黄黒しまの球を投げ、通路に落ちたところで、通路をふさぐ黄黒しまのバー（進む向きの先に茶色の板）が立つ。
+//   消える前の0.3秒で縮んで消える。演出は表示だけ（盾が敵を止めるのは置いた瞬間から。今までと同じ）
+const SHIELD_FLY=0.45, SHIELD_POP=0.18;
+function shieldDir(g,pos){ const a=Math.max(0,Math.min(TRACK_LEN-0.06,pos)); const [x1,y1]=g.posXY(a), [x2,y2]=g.posXY(a+0.05); return Math.atan2(Y(y2)-Y(y1), X(x2)-X(x1)); }
+function shieldStripes(w,h,k,ang){ // 原点中心の幅 w・高さ h の範囲に、黄黒のしま（k：しまの幅）
+  ctx.fillStyle='#f5c518'; ctx.fillRect(-w/2,-h/2,w,h);
+  ctx.save(); ctx.rotate(ang); ctx.fillStyle='#1d1d22'; const R=Math.hypot(w,h);
+  for(let x=-R;x<R;x+=2*k) ctx.fillRect(x,-R,k,2*R); ctx.restore();
+}
+function shieldRect(x,y,w,h,r){ ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(x,y,w,h,r); else ctx.rect(x,y,w,h); }
+function drawShieldBar(g,s){
+  const age=s.born!=null ? g.t-s.born : 99; if(age<SHIELD_FLY) return; // まだ飛んでいる
+  const a=age-SHIELD_FLY, left=s.until-g.t;
+  let k=a<SHIELD_POP ? 0.4+0.75*(a/SHIELD_POP) : a<SHIELD_POP*2 ? 1.15-0.15*((a-SHIELD_POP)/SHIELD_POP) : 1; // 立つときに少し弾む
+  if(left<0.3) k*=Math.max(0,left/0.3);
+  if(!(k>0)) return;
+  const [x,y]=g.posXY(s.pos); ctx.save(); ctx.translate(X(x),Y(y)); ctx.rotate(shieldDir(g,s.pos)); ctx.scale(k,k);
+  const L=0.46*S, T=0.075*S; // バーの長さの半分・太さの半分（+x が敵の進む向き）
+  // 茶色の板（進む向きの先）
+  ctx.fillStyle='#8a6232'; ctx.strokeStyle='#4f3518'; ctx.lineWidth=Math.max(1,0.02*S);
+  ctx.beginPath(); ctx.moveTo(T*0.6,-L*0.8); ctx.lineTo(T+0.13*S,-L*0.62); ctx.lineTo(T+0.13*S,L*0.62); ctx.lineTo(T*0.6,L*0.8); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle='rgba(255,230,170,.35)'; ctx.fillRect(T*0.8,-L*0.62,0.05*S,L*1.24);
+  // 黄黒しまのバー
+  ctx.save(); shieldRect(-T,-L,2*T,2*L,0.03*S); ctx.clip(); shieldStripes(2*T,2*L,0.07*S,-0.6); ctx.restore();
+  ctx.strokeStyle='#1d1d22'; ctx.lineWidth=Math.max(1,0.025*S); shieldRect(-T,-L,2*T,2*L,0.03*S); ctx.stroke();
+  ctx.restore();
+}
+function drawShieldBall(g,s){
+  if(s.born==null || s.from==null) return; const age=g.t-s.born; if(!(age>=0 && age<SHIELD_FLY)) return;
+  const u=age/SHIELD_FLY, [cx,cy]=g.cellXY(s.from), [tx,ty]=g.posXY(s.pos);
+  const sx=X(cx), sy=Y(cy), ex=X(tx), ey=Y(ty), gx=sx+(ex-sx)*u, gy=sy+(ey-sy)*u, py=gy-0.8*S*4*u*(1-u); // 山なりに飛ぶ
+  const r=0.16*S*(0.85+0.3*Math.sin(Math.PI*u));
+  ctx.save(); ctx.fillStyle='rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(gx, gy+0.1*S, r*0.8, r*0.3, 0, 0, 7); ctx.fill(); // 影
+  ctx.translate(gx,py); ctx.save(); ctx.beginPath(); ctx.arc(0,0,r,0,7); ctx.clip(); shieldStripes(2*r,2*r,r*0.45,age*14); // 回りながら飛ぶ
+  const hl=ctx.createRadialGradient(-r*0.35,-r*0.4,0,-r*0.35,-r*0.4,r*1.2); hl.addColorStop(0,'rgba(255,255,255,.55)'); hl.addColorStop(0.5,'rgba(255,255,255,0)'); hl.addColorStop(1,'rgba(0,0,0,.25)');
+  ctx.fillStyle=hl; ctx.fillRect(-r,-r,2*r,2*r); ctx.restore();
+  ctx.strokeStyle='#1d1d22'; ctx.lineWidth=Math.max(1,0.022*S); ctx.beginPath(); ctx.arc(0,0,r,0,7); ctx.stroke(); ctx.restore();
+}
 // フィールドの見た目：FIELDS[id].view（theme・deco・under・cell・top）。色を省略したら「なし」と同じ
 //   bg：背景のグラデーション、track：通路、panel：盤面の下地、cell／stroke：マス、label：文字
 const BASE_THEME={bg:['#eceef2','#d6dae2'], track:'#ffffff', panel:'#eef1f6', cell:'#ffffff', stroke:'#c6ccd7', label:'#6b7280'};
-function fieldView(g){ return (FIELDS[g.cfg.field]||{}).view||{}; }
+function fieldView(g){ const v=(FIELDS[g.cfg.field]||{}).view||{}; return g.fieldFx===false ? {theme:v.theme, deco:v.deco} : v; } // v5.0.0：効果の表示（楽園マス・砂など）は出さない（7.0.0〜）
 // 相手（o）がこちらのトラックを加速しているときの表示名（加速しているダイスの view.oppSpeedLabel。フローなど）
 function oppSpeedLabel(o){ for(const t of o.cfg.deck){ const D=DICE[t]; if(D.oppSpeed&&D.oppSpeed(o)>0) return (D.view&&D.view.oppSpeedLabel)||D.name; } return '加速'; }
 // ---- 動かない部分の作り置き（5.2.0〜） ----
@@ -7096,7 +7435,7 @@ function drawBoard(g, main, agent){
   // 通路の設置物（フィールドの砂など）・盾
   if(FV.under) FV.under(P,g);
   for(const t of g.cfg.deck){ const DV=DICE[t].view; if(DV&&DV.under) DV.under(P,g); } // ダイスの通路の設置物（地震の範囲。4.0.0〜）
-  for(const s of g.shields){const [x,y]=g.posXY(s.pos); ctx.fillStyle='rgba(70,110,170,.85)'; ctx.fillRect(X(x)-0.12*S,Y(y)-0.12*S,0.24*S,0.24*S);}
+  for(const s of g.shields) drawShieldBar(g,s); // 盾（7.0.0〜：本家の動画に合わせて、黄黒しまのバーと茶色の板）
   // 敵（種類ごとの色は ENEMY[kind].view）
   const labeled=[];
   const ens=g.enemies.filter(e=>e.alive).sort((a,b)=>a.pos-b.pos);
@@ -7111,6 +7450,7 @@ function drawBoard(g, main, agent){
       if(e.marked){ ctx.save(); ctx.setLineDash([4,3]); ring('#b07bff',Math.max(2,0.04*S),1.06); ctx.restore(); } // 相手の転移・テレポートの放出
       if(g.enemySlow(e)>0) ring('#8fd3ff',Math.max(1.2,0.025*S),1.1);
       if(e.frozenUntil>g.t) ring('#e0f7ff',Math.max(2,0.04*S),1.14);
+      for(const t of g.cfg.deck){ const DV=DICE[t].view; if(DV&&DV.enemyMark) DV.enemyMark(P,g,e,X(x),Y(y),sr); } // 敵に付くしるし（ロック・亀裂。7.0.0〜）
       continue;
     }
     ctx.globalAlpha = e.marked?0.6:EV.alpha!=null?EV.alpha:1;
@@ -7126,6 +7466,7 @@ function drawBoard(g, main, agent){
     if(e.snow>0){ ctx.fillStyle='#ffffff'; ctx.strokeStyle='#5aa9d6'; ctx.lineWidth=1; const dr=Math.max(1.8,0.045*S); // 雪玉の数（4.0.0〜）
       for(let k=0;k<e.snow;k++){ ctx.beginPath(); ctx.arc(X(x)-r+dr*1.3+k*dr*2.3,Y(y)+r-dr*1.3,dr,0,7); ctx.fill(); ctx.stroke(); } }
     ctx.globalAlpha=1;
+    for(const t of g.cfg.deck){ const DV=DICE[t].view; if(DV&&DV.enemyMark) DV.enemyMark(P,g,e,X(x),Y(y),r); } // 敵に付くしるし（ロック・亀裂。7.0.0〜）
   }
   for(const e of ens.slice().reverse()){
     if(e.kind!=='boss' && labeled.some(p=>Math.abs(p-e.pos)<0.55)) continue;
@@ -7172,6 +7513,7 @@ function drawBoard(g, main, agent){
     else if(main && d && sel>=0 && g.canAct(sel,i)){ctx.strokeStyle='rgba(123,216,143,.9)';ctx.lineWidth=2;roundRect(x0+1,y0+1,s-2,s-2,0.1*S);ctx.stroke();}
   }
   if(FV.top) FV.top(P,g); // ダイスの上に描くフィールドの演出
+  for(const s of g.shields) drawShieldBall(g,s); // 盾を投げる球（ダイスの上を飛ぶ。7.0.0〜）
   if(g.vars.dust && g.vars.dust.length){ // 相手の砂嵐の砂埃（かぶったダイスは与えるダメージが減る。5.0.0〜）
     for(const u of g.vars.dust){ if(g.t>=u.until) continue; const a=Math.min(1,(u.until-g.t)/0.6), R0=(u.r+0.12)*S, gx=X(u.x), gy=Y(u.y);
       const gr=ctx.createRadialGradient(gx,gy,0,gx,gy,R0); gr.addColorStop(0,`rgba(190,150,80,${0.6*a})`); gr.addColorStop(0.7,`rgba(200,165,100,${0.4*a})`); gr.addColorStop(1,'rgba(200,165,100,0)');
@@ -7587,7 +7929,7 @@ function drawDie(g,d,px,py,i){
   // 記号（出目の点の下のレイヤー）
   if(V.deco) V.deco(P,g,d,{px,cy,x,y,w,fh,s},C); // 面の飾り（極限の花形の面と宝石。5.1.0〜）
   P.die=d; P.now=now; ctx.save(); ctx.globalAlpha=badge!=null?0.25:0.55; (V.glyph||defaultGlyph)(P,px,cy,0.24*S,C,C2,face); ctx.restore(); P.die=null; ctx.textAlign='center'; // P.die：記号から今のダイスを見られる（強化歯車の回転。3.14.0〜）
-  if(badge==null && showName){ ctx.fillStyle=mixHex(C,'#0d0f14',0.55); ctx.font=`bold ${0.12*S}px sans-serif`; ctx.fillText(D.name.slice(0,4),px,y+rw+0.12*S); }
+  if(badge==null && showName){ ctx.fillStyle=V.nameColor||mixHex(C,'#0d0f14',0.55); ctx.font=`bold ${0.12*S}px sans-serif`; ctx.fillText(D.name.slice(0,4),px,y+rw+0.12*S); }
   const pfm=pipFlash.get(g), pf=pfm&&pfm.get(d.id); // 直前に弾を出した点（一瞬ふくらませる）
   const fk=pf?1-Math.min(1,(now-pf.t)/PIP_FLASH_MS):0;
   if(badge!=null){ // 名前の代わりに、ダイス全体に収まる大きさで強調表示（コンボ数など）。出目の点より下のレイヤー
@@ -8411,9 +8753,9 @@ function nLoad(){
 }
 function nSave(){ try{ localStorage.setItem(NUI_STORE, JSON.stringify(NS)); }catch(e){} }
 const nDeck=()=>NS.decks[NS.cur];
-const nMinCls=t=>DICE[t].fixedClass||DICE[t].classMin||1, nMaxCls=t=>DICE[t].fixedClass||15;
+const nMinCls=t=>DICE[t].fixedClass||DICE[t].classMin||1, nMaxCls=t=>RD.classMaxIn(t,curVer());
 const N_CLS0={moon:12}; // クラスの初期値（6.0.0γ〜）。ないダイスはエンジンの既定
-function nCls(t){ const D=DICE[t]; if(D.fixedClass) return D.fixedClass; const c=NS.cls[t]; return c!=null&&isFinite(c) ? Math.max(nMinCls(t),Math.min(nMaxCls(t),c)) : N_CLS0[t]!=null ? N_CLS0[t] : RD.diceClass({cls:{}},t); }
+function nCls(t){ const D=DICE[t]; if(D.fixedClass) return D.fixedClass; const c=NS.cls[t]; return c!=null&&isFinite(c) ? Math.max(nMinCls(t),Math.min(nMaxCls(t),c)) : N_CLS0[t]!=null ? Math.min(nMaxCls(t),N_CLS0[t]) : Math.min(nMaxCls(t),RD.diceClass({cls:{}},t)); }
 const nShown=t=>RD.diceFor(t,curVer());                                   // そのバージョンで実際に使うダイス（別バージョンがあれば読み替える）
 const nAvail=t=>{ const x=nShown(t); return !!DICE[x] && RD.availableIn(DICE[x],curVer()); };
 // 持ち物 → 入力欄（試合を始める前・管理者モードへ切り替える前）
@@ -8439,8 +8781,8 @@ const nFieldGames={};
 function nFieldThumb(c, f){
   const w=c.clientWidth; if(!w) return; const dpr=window.devicePixelRatio||1, v={ctx:c.getContext('2d')};
   v.S=w/(UX1-UX0); v.W=w; v.H=v.S*(UY1-UY0); c.width=w*dpr; c.height=v.H*dpr; c.style.height=v.H+'px'; v.ctx.setTransform(dpr,0,0,dpr,0,0);
-  const key=f+'|'+NS.fieldLv; let g=nFieldGames[key];
-  if(!g){ try{ g=nFieldGames[key]=new Game(Object.assign(RD.defaultConfig(),{version:RD.MIX, field:f, fieldLv:NS.fieldLv, seed:1})); }catch(e){ return; } }
+  const fx=RD.fieldFxOn({version:curVer()}), key=f+'|'+NS.fieldLv+'|'+fx; let g=nFieldGames[key]; // v5.0.0：効果の表示（楽園マスなど）なし（7.0.0〜）
+  if(!g){ try{ g=nFieldGames[key]=new Game(Object.assign(RD.defaultConfig(),{version:fx?RD.MIX:curVer(), field:f, fieldLv:NS.fieldLv, seed:1})); }catch(e){ return; } }
   try{ render(g, v, true, null); }catch(e){}
 }
 const nFieldName=f=>FIELDS[f] ? FIELDS[f].label.replace(/^なし（(.*)）$/,'$1').replace(/（.*$/,'') : f;
@@ -8514,7 +8856,7 @@ function nRenderBag(){
   } else {
     nDeckTabs($('nFldTabs'));
     const f=nDeck().field;
-    $('nFldName').textContent=FIELDS[f].label; $('nFldDesc').textContent=FIELDS[f].desc||'';
+    $('nFldName').textContent=FIELDS[f].label; $('nFldDesc').textContent=(FIELDS[f].desc||'')+(RD.fieldFxOn({version:curVer()})?'':`（${RD.VERSIONS[curVer()].label}では見た目だけで、効果はありません）`);
     if(document.activeElement!==$('nFLv')) $('nFLv').value=NS.fieldLv;
     nFieldThumb($('nFldBig'), f);
     const fs=Object.keys(FIELDS).filter(k=>mix || RD.availableIn(FIELDS[k],v) || !Object.keys(FIELDS).some(x=>x!==k&&RD.fieldFor(k,v)===x&&RD.availableIn(FIELDS[x],v)));
