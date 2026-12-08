@@ -1,5 +1,5 @@
 // ===== ランダムダイス リリース版：サービスワーカー（オフラインで起動できるように） =====
-// 版：0.4.0（make_release.py が書き換える。中身が1文字でも変わると、端末が新しい sw.js に入れ替える）
+// 版：0.5.0（make_release.py が書き換える。中身が1文字でも変わると、端末が新しい sw.js に入れ替える）
 //
 // 方針：
 //   - 同じサイトのファイル（index.html・manifest・アイコン・ai/ など）は「ネット優先、つながらなければ保存した分」。
@@ -8,7 +8,7 @@
 //   - ほかのサイトへの通信（オンライン対戦の仲介サーバー 0.peerjs.com など）には触らない。WebSocket・WebRTC はもともと通らない。
 //   - 進行状況のセーブ（localStorage の rdr_save）には触らない。キャッシュを消してもセーブは消えない。
 'use strict';
-const VERSION = '0.4.0';
+const VERSION = '0.5.0';
 const CACHE = 'rdr-app';            // 版ごとに分けない（版が変わってもオフライン用の分を残し、上書きしていく）
 const TIMEOUT_MS = 4000;
 const PRECACHE = [

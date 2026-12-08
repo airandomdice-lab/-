@@ -252,6 +252,7 @@ body.nui-on .side{display:none}
 .g-card .nm{font-size:10px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .g-card .rr,.g-card .pg{font-size:9.5px;color:#5a6290}
 .g-card .cl{font-size:10.5px;font-weight:900}
+.g-rw{margin-top:8px;font-size:15px;font-weight:900;color:#1f5ea8}.g-rw b{font-size:20px;color:#1f8fd8}.g-rw small{font-size:11px;font-weight:700;color:#5a6290}
 /* リリース版：管理者モードの画面（右の欄・帯）は出さない */
 .side,.admbar{display:none!important}
 body.nui-on .stage{position:static;max-height:none;overflow:visible}
@@ -7424,7 +7425,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = RD; // nod
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.4.0';
+RD.RELEASE_VERSION = '0.5.0';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
 </script>
 <script>
@@ -7774,6 +7775,12 @@ const CONFIG = {
       { from: 0, ids: null, weights: {} },
     ],
   },
+  // ガチャ石の報酬（0.5.0〜。仕様書 2.6）
+  reward: {
+    // 協力：越えたウェーブ1つごと（ウェーブの種類はエンジンの CoopMatch.waveKind）。normal・mid＝雑魚ウェーブ、boss＝ボスウェーブ、
+    //       rushFast＝ボスラッシュの雑魚（スピード＋中ボス）、rushBoss＝ボスラッシュのボスウェーブ
+    coop: { normal: 10, mid: 10, boss: 20, rushFast: 10, rushBoss: 40 },
+  },
 };
 const RARS = ['N', 'R', 'H', 'L'];
 const RAR_NAME = { N: 'ノーマル', R: 'レア', H: '英雄', L: '伝説' };
@@ -7950,11 +7957,31 @@ function bagList(sortK) {
   return list;
 }
 
+// ######################## ガチャ石の報酬（0.5.0〜） ########################
+// 協力：越えたウェーブ（クリアしたウェーブ）を種類ごとに数えて石にする。負けたウェーブは数えない。上限で終わったときは最後のウェーブも数える。
+// g は自分の盤面（Game）。g.waveStats の ws.coop にウェーブの種類が入っている
+function coopReward(g) {
+  const R = CONFIG.reward.coop, ws = (g && g.waveStats || []).filter(x => x && x.coop), cnt = {};
+  const last = ws[ws.length - 1], capped = !!(last && /上限/.test(last.result || ''));
+  const done = capped ? ws : ws.slice(0, -1);
+  let gems = 0;
+  for (const x of done) { const v = +R[x.coop] || 0; gems += v; cnt[x.coop] = (cnt[x.coop] || 0) + 1; }
+  return { gems, cnt, waves: done.length };
+}
+// 協力の結果で1回だけ払う（同じ試合では2回払わない）。セーブ：石・遊んだ回数・最高ウェーブ
+function payCoop(match, g) {
+  if (!match || !match.coop || !match.over || match._rdrPaid) return null;
+  match._rdrPaid = true;
+  const r = coopReward(g || match.games[0]);
+  SAVE.update(d => { d.gems += r.gems; d.coop.plays++; d.coop.best = Math.max(d.coop.best, match.wave | 0); });
+  return r;
+}
+
 // SAVE を作り直すとき（初期化・新しく作る）にも同じ最初の状態にする
 if (typeof SAVE !== 'undefined' && SAVE.setStarter) SAVE.setStarter(starterDice);
 
 return { CONFIG, RARS, RAR_NAME, pools, rarityOf, obtainable, allIds, owned, cls, unlockCls, needFor, progress, isMax, give, crit, critOf,
-  starterIds, starterDice, ensureStarter, legendPool, effRates, canPull, pull, summarize, simulate, drawsFor, fixDeck, deckOk, bagList };
+  starterIds, starterDice, ensureStarter, legendPool, effRates, canPull, pull, summarize, simulate, drawsFor, fixDeck, deckOk, bagList, coopReward, payCoop };
 })();
 if (typeof module !== 'undefined' && module.exports && typeof document === 'undefined' && typeof window === 'undefined') module.exports = RDR; // node での検証用
 if (typeof RD !== 'undefined') RD.RDR = RDR;
@@ -8030,6 +8057,13 @@ function init() {
   render();
 }
 window.RDR_GACHA = { render, showResult };
+// 協力の結果の窓に出す1行（0.5.0〜）。払ったときだけ HTML を返す
+const KIND_NAME = { normal: '雑魚', mid: '中ボス', boss: 'ボス', rushFast: 'ボスラッシュの雑魚', rushBoss: 'ボスラッシュのボス' };
+window.RDR_REWARD = { coop(match, g) {
+  const r = RDR.payCoop(match, g); if (!r) return '';
+  const R = RDR.CONFIG.reward.coop, parts = Object.keys(r.cnt).map(k => `${KIND_NAME[k] || k} ${r.cnt[k]}×${R[k]}`);
+  return `<div class="g-rw">💎 ガチャ石 <b>+${r.gems}</b>${parts.length ? `<small>（${esc(parts.join('・'))}）</small>` : '<small>（越えたウェーブなし）</small>'}<br><small>のこり ${SAVE.get().gems}</small></div>`;
+} };
 init();
 })();
 </script>
@@ -12347,7 +12381,8 @@ function nShowResult(){
   if(m&&m.coop){ t.textContent='協力 終了'; t.className=''; } // 協力（8.0.0〜）：勝ち負けはなく、到達ウェーブ
   else if(m){ const w=m.winner; t.textContent = w==null?'試合終了':w===0?'勝利':'敗北'; t.className = w===0?'':'lose'; } else { t.textContent='練習 終了'; t.className='lose'; }
   const nm = selfEntry&&curEntry ? `${esc(selfEntry.entry.name)} 対 ${esc(curEntry.entry.name)}` : curEntry ? '相手：'+esc(curEntry.entry.name) : oppGame ? '相手：'+esc((RD.AGENTS[oppAgentId()]||{}).name||'AI') : '';
-  $('nResSub').innerHTML = m&&m.coop ? `<b>${m.wave} ウェーブまで到達</b><br>相方：${esc(curEntry?curEntry.entry.name:(RD.AGENTS[oppAgentId()]||{}).name||'AI')}` : `<b>${game.wave} ウェーブ</b>${nm?'<br>'+nm:''}`;
+  $('nResSub').innerHTML = (m&&m.coop ? `<b>${m.wave} ウェーブまで到達</b><br>相方：${esc(curEntry?curEntry.entry.name:(RD.AGENTS[oppAgentId()]||{}).name||'AI')}` : `<b>${game.wave} ウェーブ</b>${nm?'<br>'+nm:''}`)
+    + (m&&m.coop&&window.RDR_REWARD ? window.RDR_REWARD.coop(m, game) : ''); // リリース版 0.5.0〜：協力のガチャ石
   $('nResDeck').innerHTML = oppGame ? oppGame.cfg.deck.map(x=>`<canvas data-t="${x}"></canvas>`).join('') : '';
   $('nResAgain').textContent = !m ? 'もう一度' : m.coop ? (isRandom(mode())?'もう一度（次の相方）':'もう一度') : bothPool(mode()) ? '再戦（次の組み合わせ）' : isRandom(mode()) ? '再戦（次の相手）' : '再戦';
   nOpen('mResult');
