@@ -11,3 +11,10 @@ GitHub Pages ではフォルダの一覧が取れないため、AIやプール�
 ## アナザーランダムダイス（another/）
 
 - `another/index.html` … アナザーランダムダイス（AnotherRD 0.12.1）。`https://airandomdice-lab.github.io/-/another/` で開く
+
+## ランダムダイス リリース版（release/）
+
+- `release/index.html` … リリース版（友人と遊ぶ用。PWA）。`https://airandomdice-lab.github.io/-/release/` で開く
+- `release/manifest.json`・`release/sw.js`・`release/icons/` … ホーム画面に追加して使うための部品
+- **このURL（リポジトリ名とフォルダ名）は変えない**。変えると遊んでいる人のセーブとホーム画面のアプリが別物になる
+- 版を上げるときは、同じ `release/` に上書きする
