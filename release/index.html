@@ -212,6 +212,14 @@ body.nui-on.nui-ev #ev{display:block!important}
 body.nui-on .app{display:none}
 body.nui-on[data-scr="battle"] .app{display:block;max-width:560px;padding:8px}
 body.nui-on .side{display:none}
+/* リリース版 0.9.0〜：ルールはリリース版が決める（ルールの窓は出さない。オンラインの部屋でも）。クイックマッチの相手の候補も出さない */
+#nRuleBtn,#nRuleBox,#nQuickSub,#nCoQuickSub{display:none!important}
+/* 詳細設定は出さない。#rdrtest のときだけ、オンラインの接続設定（仲介サーバー・TURN）を開ける */
+#mAdv #nAdvHost,#mAdv .n-wb>p.note:first-child{display:none!important}
+/* フィールドスキン（購入制） */
+.n-fcard .sk-tag{display:block;font-size:10px;font-weight:900;color:#1f5ea8}.n-fcard.na{opacity:.6}.n-fcard.na .sk-tag{color:#b5650a}
+.sk-row{display:flex;align-items:center;gap:8px;justify-content:center;font-weight:900;margin-top:6px}.sk-row b{font-size:18px}
+.sk-row button{font-size:13px;padding:6px 10px}.sk-row select{font-size:14px}.sk-note{font-size:11px;color:#6a7090;margin-top:4px;text-align:center}
 /* リリース版 0.3.0〜：ガチャ・カバンの集めた個数 */
 .n-nav{grid-template-columns:1fr 1.25fr 1fr}
 .n-card .pg{position:relative;margin:3px 4px 0;height:14px;border-radius:7px;background:#8f98b5;overflow:hidden}
@@ -465,8 +473,8 @@ body.nui-on[data-scr="battle"] .n-shell{display:none}
         <div id="nBagField" style="display:none">
           <div class="n-dtabs" id="nFldTabs"></div>
           <div class="n-fbig"><canvas id="nFldBig"></canvas><b id="nFldName"></b><p id="nFldDesc"></p>
-            <label>フィールドLv　<input type="number" id="nFLv" min="0" max="20"></label></div>
-          <div class="n-h">所持中のバトルフィールド</div>
+            <input type="hidden" id="nFLv"><div id="nSkShop"></div></div>
+          <div class="n-h">フィールドスキン（タップで選ぶ・解放する）</div>
           <div class="n-fcards" id="nFldCards"></div>
         </div>
       </section>
@@ -546,7 +554,6 @@ body.nui-on[data-scr="battle"] .n-shell{display:none}
         <div class="n-two" style="margin-top:8px">
           <button class="n-pill" disabled>オンライン<br><small>準備中</small></button>
         </div>
-        <p class="note" style="color:#6a7090;text-align:center;margin:10px 0 0">ルール（ボス・限界突破など）は対戦モードの窓の「ルール」と同じものを使います。</p>
       </div>
     </div>
   </div>
@@ -617,7 +624,7 @@ body.nui-on[data-scr="battle"] .n-shell{display:none}
         <label class="n-row">名前（オンライン対戦で相手に表示）<input type="text" id="nName" maxlength="16" placeholder="プレイヤー" style="width:140px"></label>
         <div class="n-list" style="margin-top:10px">
           <button id="nSetFull">全画面</button>
-          <button id="nSetAdv">詳細設定（プール・湧き方・開始状態・仮定値）</button>
+          <button id="nSetAdv" style="display:none">オンラインの接続設定（テスト用）</button>
           <button id="nSetSave">セーブデータ（引き継ぎ）</button>
           <button id="nSetHelp">ヘルプ（前提・仕様）</button>
         </div>
@@ -7961,7 +7968,7 @@ RD.defineAgent('rdr_pool2', {
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.8.0';
+RD.RELEASE_VERSION = '0.9.0';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
 </script>
 <script>
@@ -7980,7 +7987,7 @@ RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョン
 const SAVE = (function () {
 'use strict';
 const KEY = 'rdr_save', KEY_BROKEN = 'rdr_save_broken', KEY_PREV = 'rdr_save_prev';
-const FORMAT = 2;                 // 保存の形の版（中身の形を変えたら上げて、MIGRATIONS に直し方を足す）。2：連勝数 streak（リリース版 0.7.0）
+const FORMAT = 3;                 // 保存の形の版（中身の形を変えたら上げて、MIGRATIONS に直し方を足す）。2：連勝数 streak（0.7.0）。3：フィールドスキン skins（0.9.0）
 const CODE_FORMAT = 1;            // セーブコードの形式の版
 const CODE_PREFIX = 'RDR-';
 const SECRET = 'rdr•another-random-dice•release•save';   // 検査値の鍵（変えると今までのコードが読めなくなる）
@@ -7994,6 +8001,7 @@ const ID_MAP = {
 // 古い形 → 今の形。MIGRATIONS[n] は 版n → 版n+1。1つずつ順に当てる。
 const MIGRATIONS = {
   1: d => { d.streak = 0; return d; },   // 版1 → 版2：連勝数を足す（0.7.0）
+  2: d => { d.skins = freshSkins(); return d; },   // 版2 → 版3：フィールドスキンを足す（0.9.0。基本スキンだけ持っている）
 };
 
 const now = () => Date.now();
@@ -8012,6 +8020,18 @@ function starterDice() {
   } catch (e) {}
   return out;
 }
+// フィールドスキン（0.9.0〜）：own＝{ スキンID: レベル }（基本 none は0で最初から持っている）、sel＝デッキ1〜5で選んでいるスキン、blessLv＝祝福で使うレベル（0＝持っているレベルのまま）
+const DECKS_N = 5;
+function freshSkins() { return { own: { none: 0 }, sel: Array(DECKS_N).fill('none'), blessLv: 0 }; }
+function normSkins(o) {
+  const f = freshSkins(); o = isObj(o) ? o : {};
+  const own = {}; const src = isObj(o.own) ? o.own : {};
+  for (const k of Object.keys(src)) own[String(k)] = int(src[k], 1, 0, 20);   // 知らないスキンIDも消さない
+  own.none = 0;
+  const sel = Array.isArray(o.sel) ? o.sel : [];
+  for (let i = 0; i < DECKS_N; i++) f.sel[i] = typeof sel[i] === 'string' && sel[i] ? sel[i] : 'none';
+  return { own, sel: f.sel, blessLv: int(o.blessLv, 0, 0, 20) };
+}
 function fresh() {
   const t = now();
   return {
@@ -8026,6 +8046,7 @@ function fresh() {
     first: { battle: {}, coop: {} }, // ウェーブ初達成の記録：{ ウェーブ: 達成した時刻 }
     claimed: {},                  // 報酬の受け取り：{ 報酬のID: 受け取った時刻 }
     tutorial: false,              // チュートリアル（対戦の1回目）を終えたか
+    skins: freshSkins(),          // フィールドスキン（0.9.0〜）
   };
 }
 // 欠けた所を埋め、型を直す。知らないダイスIDは消さない（エンジンを戻したときに失わないため）。
@@ -8052,6 +8073,7 @@ function normalize(d) {
   r.claimed = {}; const cl = isObj(o.claimed) ? o.claimed : {};
   for (const k of Object.keys(cl)) r.claimed[String(k)] = int(cl[k], 0, 0);
   r.tutorial = !!o.tutorial;
+  r.skins = normSkins(o.skins);
   return r;
 }
 // 版を見て今の形へ。新しすぎる版（この本体より後の版で保存したもの）は読まない（null）。
@@ -8372,6 +8394,24 @@ const CONFIG = {
         { deck: ['thorn', 'iron', 'lock', 'randomgrowth', 'joker'], cd: 500, field: 'journal' },
       ] },
   },
+  // フィールドスキン（0.9.0〜。仕様書 2.12）：購入制。石で解放（レベル1）・レベル上げ。レベルの上限は最高トロフィーのトロフィークラス
+  //   基本（none）は最初から持っている（レベルなし）。楽園は買えない（報酬だけ）。祝福だけ、持っているレベル以下で使うレベルを選べる
+  skins: {
+    list: ['none', 'paradise', 'journal', 'plasma', 'colosseum_710', 'crystal', 'blessing', 'prism', 'void', 'purple'], // 並び順。コロシアムは新しいほうだけ。水晶は版が未決なので仮に crystal
+    price: 500, levelUp: 50, maxLv: 20,
+    notForSale: ['paradise'],                     // 石では解放できない
+    rewards: { 20: 'paradise' },                  // { トロフィークラス: スキン }。上がったときにレベル1で解放（受け取りは claimed['skin_tc◯']）
+    pickLevel: ['blessing'],                      // 使うレベルを選べるスキン
+  },
+  // ボスの種類（0.9.0〜。対戦のクイックマッチとオンライン対戦。トロフィークラスの帯ごと。帯の中は同じ確率）
+  //   オンライン対戦は2人のうち低いほうのトロフィークラス（HPの補正と同じ）。相手を指定・練習・協力は今までのまま
+  boss: [
+    { tcMax: 4, list: ['snake'] },
+    { tcMax: 8, list: ['snake', 'silence', 'knight'] },
+    { tcMax: 14, list: ['snake', 'silence', 'knight', 'magician', 'hacker'] },
+    { tcMax: 18, list: ['snake', 'silence', 'knight', 'magician', 'leon', 'hacker', 'basilisk'] },
+    { tcMax: 99, list: ['knight', 'magician', 'leon', 'slime', 'hacker', 'basilisk'] },   // 19〜20・ランク帯
+  ],
 };
 const RARS = ['N', 'R', 'H', 'L'];
 const RAR_NAME = { N: 'ノーマル', R: 'レア', H: '英雄', L: '伝説' };
@@ -8602,7 +8642,8 @@ function applyBattle(d, win, wave) {
   d.gems += gemsT + gemsW;
   const tcTo = trophyClassOf(d.trophyMax);
   const rewards = tcTo > tcFrom ? grantTrophyRewards(d) : [];  // トロフィークラスが上がったら報酬の伝説（2.5.1①）
-  return { win, base, bonus, streak: d.streak, dTrophy, trophy: d.trophy, trophyMax: d.trophyMax, gemsT, gemsW, gems: gemsT + gemsW, wave: wave | 0, tcFrom, tcTo, tc: trophyClassOf(d.trophy), rewards };
+  const skinRewards = tcTo > tcFrom ? grantSkinRewards(d) : [];  // 報酬のスキン（楽園。0.9.0〜）
+  return { win, base, bonus, streak: d.streak, dTrophy, trophy: d.trophy, trophyMax: d.trophyMax, gemsT, gemsW, gems: gemsT + gemsW, wave: wave | 0, tcFrom, tcTo, tc: trophyClassOf(d.trophy), rewards, skinRewards };
 }
 // 対戦の試合で1回だけ（クイックマッチの結果の窓・途中で降参したとき）。my：自分の盤面（Game）
 function payBattle(match, my, surrender) {
@@ -8665,12 +8706,60 @@ function makeOpponent(d, rnd) {
   return null;
 }
 
+// ######################## フィールドスキン（0.9.0〜） ########################
+const SK = () => CONFIG.skins;
+const skinOk = id => SK().list.includes(id) && !!(E() && E().FIELDS && E().FIELDS[id]);
+function skinList() { return SK().list.filter(skinOk); }
+const skinCap = d => trophyClassOf(Math.max((d || S()).trophyMax || 0, (d || S()).trophy || 0));   // レベルの上限（最高トロフィークラス）
+function skinOwned(id, d) { d = d || S(); return id === 'none' || (skinOk(id) && d.skins.own[id] >= 1); }
+function skinLevel(id, d) { d = d || S(); return id === 'none' ? 0 : skinOwned(id, d) ? d.skins.own[id] : 0; }
+// 試合で使うレベル：祝福は選んだレベル（0＝持っているレベル。持っているレベルより上にはしない）、ほかは持っているレベル
+function skinPlayLevel(id, d) {
+  d = d || S(); const lv = skinLevel(id, d);
+  if (SK().pickLevel.includes(id) && d.skins.blessLv > 0) return Math.min(lv, d.skins.blessLv);
+  return lv;
+}
+function canBuySkin(id, d) {
+  d = d || S();
+  if (!skinOk(id)) return { ok: false, why: 'そのスキンはありません' };
+  if (skinOwned(id, d)) return { ok: false, why: 'もう持っています' };
+  if (SK().notForSale.includes(id)) { const tc = Object.keys(SK().rewards).find(k => SK().rewards[k] === id); return { ok: false, why: `トロフィークラス${tc}の報酬でもらえます（石では解放できません）` }; }
+  if ((d.gems || 0) < SK().price) return { ok: false, why: `ガチャ石が足りません（${SK().price} 個いります）` };
+  return { ok: true, price: SK().price };
+}
+function buySkin(id) { const c = canBuySkin(id); if (!c.ok) return c; SAVE.update(d => { d.gems -= c.price; d.skins.own[id] = 1; }); return { ok: true, price: c.price, lv: 1 }; }
+function canLevelUpSkin(id, d) {
+  d = d || S();
+  if (id === 'none') return { ok: false, why: '基本スキンにはレベルがありません' };
+  if (!skinOwned(id, d)) return { ok: false, why: 'まだ持っていません' };
+  const lv = skinLevel(id, d), cap = Math.min(SK().maxLv, skinCap(d));
+  if (lv >= cap) return { ok: false, why: lv >= SK().maxLv ? '最大レベルです' : `レベルの上限は最高トロフィークラス（${cap}）までです` };
+  if ((d.gems || 0) < SK().levelUp) return { ok: false, why: `ガチャ石が足りません（${SK().levelUp} 個いります）` };
+  return { ok: true, price: SK().levelUp };
+}
+function levelUpSkin(id) { const c = canLevelUpSkin(id); if (!c.ok) return c; let lv; SAVE.update(d => { d.gems -= c.price; lv = ++d.skins.own[id]; }); return { ok: true, price: c.price, lv }; }
+// デッキ i で使うスキン（持っていなければ基本）
+function skinSel(i, d) { d = d || S(); const id = d.skins.sel[i] || 'none'; return skinOwned(id, d) ? id : 'none'; }
+function setSkinSel(i, id) { if (!skinOwned(id)) return false; SAVE.update(d => { d.skins.sel[i] = id; }); return true; }
+function setBlessLv(n) { const lv = skinLevel('blessing'); n = Math.max(0, Math.min(lv, n | 0)); SAVE.update(d => { d.skins.blessLv = n >= lv ? 0 : n; }); return skinPlayLevel('blessing'); }
+// 報酬のスキン（トロフィークラスに上がったとき。最高トロフィーで見る。2回は渡さない）。d を直接書き換える
+function grantSkinRewards(d) {
+  const tc = skinCap(d), out = [];
+  for (const k of Object.keys(SK().rewards)) { const c = +k, id = SK().rewards[k], key = 'skin_tc' + c;
+    if (c <= tc && !d.claimed[key] && skinOk(id)) { d.claimed[key] = Date.now(); const had = skinOwned(id, d); if (!had) d.skins.own[id] = 1; out.push({ id, reward: c, isNew: !had }); } }
+  return out;
+}
+function ensureSkinRewards() { const d = S(), tc = skinCap(d); if (!Object.keys(SK().rewards).some(k => +k <= tc && !d.claimed['skin_tc' + k])) return []; let out = []; SAVE.update(x => { out = grantSkinRewards(x); }); return out; }
+// ボスの候補（トロフィークラスから）
+function bossListFor(tc) { const B = CONFIG.boss.find(x => tc <= x.tcMax) || CONFIG.boss[CONFIG.boss.length - 1]; return B.list.filter(id => E() && E().BOSSES && E().BOSSES[id]); }
+
 // SAVE を作り直すとき（初期化・新しく作る）にも同じ最初の状態にする
 if (typeof SAVE !== 'undefined' && SAVE.setStarter) SAVE.setStarter(starterDice);
 
 return { CONFIG, RARS, RAR_NAME, pools, rarityOf, obtainable, allIds, owned, cls, unlockCls, needFor, progress, isMax, give, crit, critOf,
   starterIds, starterDice, ensureStarter, legendPool, legendTarget, trophyClassOf, grantTrophyRewards, effRates, canPull, pull, summarize, simulate, drawsFor, fixDeck, deckOk, bagList, coopReward, payCoop,
-  streakBonus, applyBattle, payBattle, curTc, hpScaleFor, bandOf, randomDeck, makeOpponent };
+  streakBonus, applyBattle, payBattle, curTc, hpScaleFor, bandOf, randomDeck, makeOpponent,
+  skinList, skinCap, skinOwned, skinLevel, skinPlayLevel, canBuySkin, buySkin, canLevelUpSkin, levelUpSkin, skinSel, setSkinSel, setBlessLv, grantSkinRewards, ensureSkinRewards, bossListFor };
 })();
 if (typeof module !== 'undefined' && module.exports && typeof document === 'undefined' && typeof window === 'undefined') module.exports = RDR; // node での検証用
 if (typeof RD !== 'undefined') RD.RDR = RDR;
@@ -8682,6 +8771,9 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const TEST = /rdrtest/.test(location.hash);
 RDR.ensureStarter();
+RDR.ensureSkinRewards(); // 0.9.0〜：もうトロフィークラス20に届いているセーブにも楽園を渡す
+// 0.9.0〜：ルールはリリース版が決める（2.13）。前の版で覚えた限界突破・シーズンのダイスは消す
+try { localStorage.removeItem('rdr_limitBreak'); localStorage.removeItem('rdr_season'); } catch (e) {}
 const DN = id => (RD.DICE[id] || {}).name || id;
 const icon = (c, id) => { try { if (window.RDUI) window.RDUI.iconDie(c, id); } catch (e) {} };
 const pct = v => (Math.round(v * 100) / 100) + '%';
@@ -8704,6 +8796,7 @@ function render() {
   const p = RDR.pools(), own = r => p[r].filter(id => RDR.owned(id)).length, mx = r => p[r].filter(id => RDR.isMax(id)).length;
   $('nGaHave').innerHTML = RDR.RARS.map(r => `<span class="r${r}">${RDR.RAR_NAME[r]} ${own(r)}/${p[r].length}${mx(r) ? `（最大 ${mx(r)}）` : ''}</span>`).join('');
   $('nGaTest').style.display = TEST ? '' : 'none';
+  if ($('nSetAdv')) $('nSetAdv').style.display = TEST ? '' : 'none'; // 0.9.0〜：オンラインの接続設定は #rdrtest のときだけ
 }
 function showResult(res) {
   const s = res.summary, n = res.results.filter(r => r.id).length;
@@ -8764,6 +8857,7 @@ function battleHtml(r) {
   h += `<div class="g-tr">🏆 <b>${r.trophy}</b>（クラス ${r.tc}）${r.streak >= 2 ? `・${r.streak}連勝中` : ''}<br><small>最高 ${r.trophyMax}・のこりの石 ${SAVE.get().gems}</small></div>`;
   if (r.tcTo > r.tcFrom) h += `<div class="g-up">トロフィークラス ${r.tcTo} に上がりました！</div>`;
   for (const x of r.rewards) h += `<div class="g-up">🎁 報酬：伝説 <b>${esc(DN(x.id))}</b>${x.isNew ? '（新しく解放）' : x.to > x.from ? `（クラス ${x.from}→${x.to}）` : '（1個）'}</div>`;
+  for (const x of r.skinRewards || []) h += `<div class="g-up">🎁 報酬：フィールドスキン <b>${esc(FN(x.id))}</b>${x.isNew ? '（新しく解放）' : ''}</div>`;
   return `<div class="g-rw">${h}</div>`;
 }
 // 対戦のクイックマッチの相手・HPの補正（0.8.0〜）。画面の drawOpponent・newGame・オンラインから呼ぶ
@@ -8778,6 +8872,39 @@ window.RDR_OPP = {
   },
   tc: () => RDR.curTc(),
   hpScale: tc => RDR.hpScaleFor(tc == null ? RDR.curTc() : tc),
+  // ボスの種類（0.9.0〜）：cfg のボスをトロフィークラスの帯のボスからランダムにする
+  boss(cfg, tc) { const l = RDR.bossListFor(tc == null ? RDR.curTc() : tc); if (l.length) { cfg.bossMode = 'random'; cfg.bossPoolList = l; } return cfg; },
+};
+// フィールドスキン（0.9.0〜）：カバンの「フィールド」の中身。画面の nRenderBag から呼ぶ
+const FN = id => { const F = RD.FIELDS[id]; return F ? F.label.replace(/^なし（(.*)）$/, '$1').replace(/（.*$/, '') : id; };
+window.RDR_SKIN = {
+  // デッキの選んでいるスキンを、持っているものにそろえる（持っていなければ基本）
+  sync(decks) { let ch = false; (decks || []).forEach((D, i) => { const f = RDR.skinSel(i); if (D && D.field !== f) { D.field = f; ch = true; } }); return ch; },
+  playLevel: id => RDR.skinPlayLevel(id),
+  owned: id => RDR.skinOwned(id),
+  render(i, f) {
+    const UI = window.RDR_UI; if (!$('nFldCards') || !UI) return;
+    const d = SAVE.get(), cap = RDR.skinCap(d), C = RDR.CONFIG.skins;
+    $('nFldCards').innerHTML = RDR.skinList().map(k => { const own = RDR.skinOwned(k), lv = RDR.skinLevel(k);
+      const tag = k === 'none' ? '最初から' : own ? `Lv ${lv}` : C.notForSale.includes(k) ? '🏆 報酬' : `💎 ${C.price}`;
+      return `<div class="n-fcard${k === f ? ' sel' : ''}${own ? '' : ' na'}" data-f="${k}"><canvas></canvas><b>${esc(FN(k))}</b><small class="sk-tag">${tag}</small></div>`; }).join('');
+    $('nFldCards').querySelectorAll('.n-fcard').forEach(card => { const k = card.dataset.f; UI.thumb(card.querySelector('canvas'), k);
+      card.onclick = () => {
+        if (RDR.skinOwned(k)) { RDR.setSkinSel(i, k); UI.setField(k); return; }
+        const c = RDR.canBuySkin(k); if (!c.ok) { toast(c.why); return; }
+        if (!confirm(`「${FN(k)}」をガチャ石 ${c.price} 個で解放しますか？（解放するとレベル1）`)) return;
+        const r = RDR.buySkin(k); if (!r.ok) { toast(r.why); return; }
+        RDR.setSkinSel(i, k); toast(`「${FN(k)}」を解放しました（レベル1）`); UI.setField(k);
+      }; });
+    // いま選んでいるスキンのレベル・レベル上げ・祝福のレベル選び
+    const lv = RDR.skinLevel(f), lu = RDR.canLevelUpSkin(f), pick = C.pickLevel.includes(f);
+    $('nSkShop').innerHTML = f === 'none' ? `<div class="sk-row">基本スキン（効果なし）</div><div class="sk-note">💎 ${d.gems}・スキンは石 ${C.price} で解放、${C.levelUp} でレベル1つ上げ。レベルの上限は最高トロフィークラス（いまは ${cap}）</div>`
+      : `<div class="sk-row">レベル <b>${lv}</b>（上限 ${Math.min(C.maxLv, cap)}）<button id="nSkUp"${lu.ok ? '' : ' disabled'}>レベル上げ 💎${C.levelUp}</button></div>`
+        + (pick ? `<div class="sk-row">使うレベル <select id="nSkBless">${Array.from({ length: lv }, (_, k) => k + 1).map(n => `<option value="${n}"${n === RDR.skinPlayLevel(f) ? ' selected' : ''}>${n}</option>`).join('')}</select></div>` : '')
+        + `<div class="sk-note">💎 ${d.gems}${lu.ok ? '' : '・' + esc(lu.why)}</div>`;
+    if ($('nSkUp')) $('nSkUp').onclick = () => { const r = RDR.levelUpSkin(f); if (!r.ok) { toast(r.why); return; } toast(`「${FN(f)}」レベル ${r.lv}`); UI.setField(f); };
+    if ($('nSkBless')) $('nSkBless').onchange = () => { RDR.setBlessLv(+$('nSkBless').value); UI.setField(f); };
+  },
 };
 window.RDR_REWARD = {
 battle(match, g) { const r = RDR.payBattle(match, g, false); return battleHtml(r); },
@@ -11213,6 +11340,8 @@ function newGame(){
   cfg = readCfg();
   const m = mode();
   if (m==='rpvai' && window.RDR_OPP) { const s=window.RDR_OPP.hpScale(); if (s!==1) cfg.hpScale=s; } // リリース版 0.8.0〜：HPの補正（2.9.1）
+  delete cfg.limitBreak; cfg.season=[]; // リリース版 0.9.0〜：ルールはリリース版が決める（2.13）
+  if (m==='rpvai' && window.RDR_OPP) window.RDR_OPP.boss(cfg); // リリース版 0.9.0〜：ボスの種類はトロフィークラスの帯から
   if(ai) lastAiMemory=ai.memory;
   ai = null; oppAi = null;
   curEntry = null; selfEntry = null;
@@ -12970,6 +13099,7 @@ function nLoad(){
   NS.cur=Math.max(0,Math.min(4,NS.cur|0));
   NS.ev=false; // リリース版：イベントログは出さない
   for(const D of NS.decks) RDR.fixDeck(D); // リリース版 0.3.0〜：持っていないダイスは、持っているダイスに入れ替える
+  if(window.RDR_SKIN) window.RDR_SKIN.sync(NS.decks); // リリース版 0.9.0〜：スキンは持っているものだけ（セーブの選択にそろえる）
 }
 function nSave(){ try{ localStorage.setItem(NUI_STORE, JSON.stringify(NS)); }catch(e){} }
 const nDeck=()=>NS.decks[NS.cur];
@@ -12982,7 +13112,8 @@ const nAvail=t=>RDR.owned(t); // リリース版 0.3.0〜：持っているダ�
 function nApplyForm(){
   const D=nDeck();
   buildDeckRows('deckUI','d',cfg.deck,DECK_NOTE, D.t.map(t=>({t, c:nCls(t), l:NS.lv[t]||1, tr:NS.traits[t]||''})));
-  $('cCd').value=RDR.crit(); $('cFLv').value=NS.fieldLv; // クリダメは基礎＋クラス合計で決まる
+  if(window.RDR_SKIN) window.RDR_SKIN.sync(NS.decks);
+  $('cCd').value=RDR.crit(); $('cFLv').value=window.RDR_SKIN?window.RDR_SKIN.playLevel(D.field):NS.fieldLv; // クリダメは基礎＋クラス合計。スキンのレベルは持っているレベル（祝福は選んだレベル。0.9.0〜）
   const f=RD.fieldFor(D.field, curVer()); $('cField').value=[...$('cField').options].some(o=>o.value===f)?f:'none';
   syncSummaries();
 }
@@ -13049,7 +13180,7 @@ function nRenderBag(){
     $('nCd').value=RDR.crit();
     $('nCrit').textContent=nCritPct()+' %';
     { const ss=RD.seasonOf({version:v, season:mix?readSeason():[]});
-      $('nSeason').innerHTML=`<b>今シーズンのダイス</b><span>着用すると、クリティカル率が各 5% 増加${mix?'（複合：対戦モードの「ルール」で選ぶ）':''}</span>`
+      $('nSeason').innerHTML=`<b>今シーズンのダイス</b><span>着用すると、クリティカル率が各 5% 増加</span>`
         +(ss.length ? ss.map(f=>{ const t=ALL().find(x=>RD.aiType(x)===f&&RD.availableIn(DICE[x],v))||ALL().find(x=>RD.aiType(x)===f); return t?`<canvas data-t="${t}" title="${esc(DICE[t].name)}"></canvas>`:''; }).join('') : '<span>（なし）</span>');
       nIcons($('nSeason')); }
     $('nSort').textContent=N_SORT[nSortK]+' ⇅';
@@ -13067,10 +13198,7 @@ function nRenderBag(){
     $('nFldName').textContent=FIELDS[f].label; $('nFldDesc').textContent=(FIELDS[f].desc||'')+(RD.fieldFxOn({version:curVer()})?'':`（${RD.VERSIONS[curVer()].label}では見た目だけで、効果はありません）`);
     if(document.activeElement!==$('nFLv')) $('nFLv').value=NS.fieldLv;
     nFieldThumb($('nFldBig'), f);
-    const fs=Object.keys(FIELDS).filter(k=>mix || RD.availableIn(FIELDS[k],v) || !Object.keys(FIELDS).some(x=>x!==k&&RD.fieldFor(k,v)===x&&RD.availableIn(FIELDS[x],v)));
-    $('nFldCards').innerHTML=fs.map(k=>`<div class="n-fcard${k===f?' sel':''}${RD.availableIn(FIELDS[k],v)?'':' na'}" data-f="${k}"><canvas></canvas><b>${esc(mix?`${FIELDS[k].label}（${FIELDS[k].since||''}）`:FIELDS[k].label)}</b></div>`).join('');
-    $('nFldCards').querySelectorAll('.n-fcard').forEach(card=>{ nFieldThumb(card.querySelector('canvas'), card.dataset.f);
-      card.onclick=()=>{ if(card.classList.contains('na')){ nToast('このバージョンでは使えないフィールドです'); return; } nDeck().field=card.dataset.f; nSave(); nRender(); }; });
+    if(window.RDR_SKIN) window.RDR_SKIN.render(NS.cur, f); // リリース版 0.9.0〜：持っているスキンだけ選べる・石で解放とレベル上げ・祝福はレベルを選べる
   }
 }
 // ダイスの詳細
@@ -13080,7 +13208,7 @@ function nRenderDice(){
   $('nDName').textContent=D.name;
   iconDie($('nDIcon'), game, t);
   $('nDMeta').textContent=`${RDR.RAR_NAME[RDR.rarityOf(t)]||''}${D.opp?'・相手に効く効果あり':''}${ok?'':'　※まだ持っていません（ガチャで手に入れる）'}`;
-  $('nDDesc').textContent=(D.desc||'')+(D.limitBreak?`\n限界突破${lbUI(t)?'（いまのルールでかかっています）':'（対戦モードのルールで指定すると）'}：${D.limitBreak.desc}`:'');
+  $('nDDesc').textContent=(D.desc||'')+(D.limitBreak&&lbUI(t)?`\n限界突破：${D.limitBreak.desc}`:'');
   $('nDCls').textContent=ok?`クラス ${c}　${g.max?'（最大）':`集めた個数 ${g.n} / ${g.need}（次のクラスまで あと ${g.need-g.n}）`}`:`未解放（解放するとクラス ${c}）`;
   $('nDMinus').style.display=$('nDPlus').style.display='none'; // リリース版 0.3.0〜：クラスは集めた個数で上がる
   const T=D.traits||{}, ids=Object.keys(T).filter(id=>RD.availableIn(T[id],v)), s=$('nDTrait');
@@ -13233,7 +13361,7 @@ function nInit(){
   $('nVerInfo').textContent=`ランダムダイス リリース版 v${RD.RELEASE_VERSION}（もと：${RD.BASE_VERSION}）`;
   // 最初の画面：前に選んだ方。URL に #admin・#mode=…・#demo があれば、その回だけ管理者モード
   nSetMode(true, {import:false, save:false}); // リリース版：いつも新しいUI（管理者モードはない）
-  window.RDR_UI = { refresh: ()=>{ for(const D of NS.decks) RDR.fixDeck(D); nSave(); nRender(); }, state: ()=>({ mode: mode(), curEntry, match, oppGame, oppAi }) }; // ガチャ・テスト用のボタンから、上の帯・カバンを描き直す
+  window.RDR_UI = { refresh: ()=>{ for(const D of NS.decks) RDR.fixDeck(D); nSave(); nRender(); }, state: ()=>({ mode: mode(), curEntry, match, oppGame, oppAi }), thumb: (c,f)=>nFieldThumb(c,f), setField: f=>{ nDeck().field=f; nSave(); nRender(); } }; // ガチャ・テスト用のボタンから、上の帯・カバンを描き直す
   window.addEventListener('resize',()=>{ if(nOn&&nHold) nRender(); });
 }
 function nRenderSet(){
@@ -13411,7 +13539,7 @@ function onlHostStart() {
   const c = readCfg(), a = new Uint32Array(1); crypto.getRandomValues(a);
   const start = { cfg: c, sides: [mine, onl.peer.side], seed: (a[0] >>> 0) || 1, id: 'm' + Date.now().toString(36) + NETLINK.rand(5), names: [onlName(), onl.peer.name || 'ゲスト'] };
   start.cfg.seed = start.seed;
-  if (window.RDR_OPP) { const t=[window.RDR_OPP.tc(), onl.peer.tc].filter(x=>x>0), s=window.RDR_OPP.hpScale(Math.min(...t)); if (s!==1) start.cfg.hpScale=s; } // リリース版 0.8.0〜：HPの補正は低いほうのトロフィークラス
+  if (window.RDR_OPP) { const t=[window.RDR_OPP.tc(), onl.peer.tc].filter(x=>x>0), s=window.RDR_OPP.hpScale(Math.min(...t)); if (s!==1) start.cfg.hpScale=s; delete start.cfg.limitBreak; start.cfg.season=[]; window.RDR_OPP.boss(start.cfg, Math.min(...t)); } // リリース版 0.8.0〜：HPの補正は低いほうのトロフィークラス
   onlSend({ t: 'start', start });
   onlBegin(start);
   onlSay('対戦を始めました');
