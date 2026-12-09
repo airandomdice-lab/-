@@ -1089,8 +1089,8 @@ const INIT_CLASS = { N: 1, R: 3, H: 5, L: 7, D: 15 }; // D：デーモン（ア�
 const PU_COST = [0, 100, 200, 400, 700]; // Lv1→2:100 …
 const TRACK_LEN = 12.0;
 const AI_API_VERSION = 1; // 自動操作AIの観測・操作の形式の版（互換が崩れる変更で上げる）
-const SIM_NAME = 'AnotherRD';       // アナザーランダムダイス（AIRandomDicesim 6.0.0τ から分岐。0.1.0〜 名前を分けた。0.8.2〜 本筋 7.1.7、0.13.0〜 本筋 8.1.1 を取り込み。0.14.0〜 限界突破。0.14.1〜 本筋 8.1.4 の見た目。0.15.0〜 本筋 8.2.2 を取り込み）
-const SIM_VERSION = '0.15.0';      // シミュレータ本体の版。エンジン・仕様を変えたら必ず上げる（REPLAY_GUIDE §6）
+const SIM_NAME = 'AnotherRD';       // アナザーランダムダイス（AIRandomDicesim 6.0.0τ から分岐。0.1.0〜 名前を分けた。0.8.2〜 本筋 7.1.7、0.13.0〜 本筋 8.1.1 を取り込み。0.14.0〜 限界突破。0.14.1〜 本筋 8.1.4 の見た目。0.15.0〜 本筋 8.2.2、0.16.0〜 本筋 8.3.1 を取り込み。0.16.1〜 全体のHPの倍率 hpScale）
+const SIM_VERSION = '0.16.1';      // シミュレータ本体の版。エンジン・仕様を変えたら必ず上げる（REPLAY_GUIDE §6）
 const REPLAY_FORMAT_VERSION = 1;  // リプレイ（記録ファイル）の形式の版（練習 rd-replay）
 const BATTLE_REPLAY_FORMAT_VERSION = 1; // 対戦リプレイ（rd-replay-battle）の形式の版
 const COOP_REPLAY_FORMAT_VERSION = 1;   // 協力リプレイ（rd-replay-coop）の形式の版（8.0.0〜）
@@ -1398,6 +1398,11 @@ function defaultConfig() {
 }
 // 本体の設定のうち、設定画面に出すもの（既定値は coreConfig の値）
 defineParam('bossHpMul',     { label: 'ボス基礎HP＝最後の湧き×' });
+// 全体のHPの倍率（AnotherRD 0.16.1〜。リリース版でトロフィークラスに応じてHPを下げるため）：対戦・練習のモンスターのHPの元（Game.tableHP）に掛ける。
+//   雑魚・高速・中ボス・ボス・送り込み・亡霊・召喚・手下・転移などは、どれもこの元から計算するので、すべてに1回だけ掛かる（分裂・テレポートの放出など、今いる敵のHPを引き継ぐものは掛け直さない）。
+//   対戦は cfg が共通なので両者に同じ値。協力（CoopMatch のHP）には掛けない。1 のときは掛け算をしない（今までとまったく同じ）
+//   既定は1：cfg にキーを入れない（入れないときは1。今までの設定・リプレイの記録と同じ形のまま）。設定画面には出さない（リリース版などが cfg.hpScale を入れる）
+defineParam('hpScale',       { ai: true, log: g => g.cfg.hpScale != null && g.cfg.hpScale !== 1 ? ` HP×${g.cfg.hpScale}` : '' });
 defineParam('bossIntro',     { label: 'ボス出現の演出の秒（雑魚の吸収→ボスが入口に出るまで。0で即出現）', step: 0.5, min: 0 });
 defineParam('spawnPerEvent', { label: '自然湧き1回の体数', step: 1, min: 1, int: true });
 defineParam('spawnMinDt',    { label: '自然湧きの最短間隔(秒)', step: 1, min: 0 });
@@ -1609,7 +1614,7 @@ class Game {
   hook(name) { return this.hooks[name] || (this.hooks[name] = this.parts.filter(P => typeof P[name] === 'function')); }
   // 表示用エフェクトを出す（life 秒で消える。描き方は defineView('fx', kind, ...)。ゲームの結果には影響しない）
   addFx(kind, data, life) { this.fx.push(Object.assign({ k: kind, t: this.t, life: life || 0.2 }, data)); if (this.fx.length > 60) this.fx.shift(); }
-  tableHP(w, k) { return this.coop ? this.match.mobHP(w, 1) : tableHP(w, k, this.hpSpec); } // 協力は協力のHP（雑魚1。8.0.0〜）
+  tableHP(w, k) { if (this.coop) return this.match.mobHP(w, 1); const h = tableHP(w, k, this.hpSpec), m = this.cfg.hpScale; return m != null && m !== 1 ? h * m : h; } // 協力は協力のHP（雑魚1。8.0.0〜）。hpScale：全体のHPの倍率（AnotherRD 0.16.1〜。協力には掛けない）
   // 通路の長さ（対戦・練習 12.0、協力 9.5。8.0.0〜）
   trackLen() { return this.coop ? COOP_LEN : TRACK_LEN; }
 
@@ -2091,6 +2096,7 @@ class Game {
     // 本体が持つ種類：spd（攻撃速度。上限95%）・crit（会心率。基礎5%＋バフとマスの大きいほう）・atk（攻撃力）・scope
     // ダイス自身に付いた状態のバフ（バブルの会心率。ほかの会心バフ・マスとは大きいほう）（3.5.0〜）
     { const me = this.board[i]; if (me) for (const E of DIE_EFFECT_LIST) if (E.selfBuff) E.selfBuff(this, me, acc); }
+    if (F.cellSpd) acc.spd = Math.max(acc.spd, F.cellSpd(this, i)); // フィールドの攻撃速度バフ（パープルクラブ。月などと大きいほう。8.3.0〜）
     const out = { spd: Math.min(0.95, acc.spd), crit: this.baseCrit + Math.max(acc.crit, cell), atk: acc.atk, scope: acc.scope }; // baseCrit：基礎5%＋シーズンダイス（3.8.0〜）
     for (const k in acc) if (!(k in out)) out[k] = acc[k]; // 登録された種類（地獄など）はそのまま
     return this.hasFilter('buffs') ? this.filter('buffs', out, { i }) : out;
@@ -2181,6 +2187,7 @@ class Game {
   damage(e, amt, d) {
     if (!e.alive) return;
     if (this.hasFilter('damage')) amt = this.filter('damage', amt, { enemy: e, die: d });
+    if (d && this.vars.dust && this.vars.dust.length) { const dm = this.dustMulE(e); if (!(dm < 1 && this.immuneOf(d))) amt *= dm; } // 相手の砂嵐の砂埃の中のモンスターは、受けるダメージが減る（8.3.0〜。協力は増える）。妨害を受けないダイスは減らない（AnotherRD 0.1.0〜。0.16.0〜 砂埃が通路に出るのに合わせた）
     // ハッキングされたダイスの攻撃は回復になる。v6.5.0〜は与えるはずのダメージではなく基礎攻撃力の分だけ（ボス図鑑。3.4.0〜）
     if (d && d.ixHack && !d.hacked) { e.hp = Math.min(e.maxHp, e.hp + amt * d.ixHack); return; } // 相手の ix10：与えるはずのダメージ×HP転換比率を回復（3.5.0〜）
     if (d && d.hacked) { const h = this.boss650 && (DICE[d.type].baseAtk || DICE[d.type].atk) ? this.baseAtk(d.type, d) : amt; e.hp = Math.min(e.maxHp, e.hp + h); return; }
@@ -2444,7 +2451,6 @@ class Game {
     if (D.modifyAtk) atk = D.modifyAtk(this, s, atk);
     atk *= 1 + buf.atk; // 月の活性攻撃力（他バフ）
     if (buf.bmAtk > 1) atk *= buf.bmAtk; // ブラッドムーンの活性：攻撃力×ブラッドムーンの出目（4.3.1〜）
-    if (this.vars.dust) atk *= this.dustMul(d); // 相手の砂嵐の砂埃をかぶっているダイスは与えるダメージが減る（5.0.0〜）
     atk = this.filter('atk', atk, s);
     this.hit(tgt, atk, s.crate, d, D.critMul ? D.critMul(this, s) : 1);
     if (s.cometSlow && tgt.alive) { // 彗星の先頭以外への追加弾：減速（0.4.4〜）。かかっている間に当たれば時間をかけ直し、値は大きいほう
@@ -2454,18 +2460,18 @@ class Game {
     this.tryInstaKill(s); // 地獄・死の即死（2.0.0〜）
     if (d.axEn) DICE.ax_enchant.onImpact(this, s, atk); // エンチャント：遅延・即死・スプラッシュ（AnotherRD 0.8.0〜）
   }
-  // 砂埃（砂の特性「砂嵐」。5.0.0〜）：this.vars.dust＝[{x, y, r, until, down}]（盤面の座標）。ダイス d のマスにかかっている砂埃の数だけ与えるダメージが減る（合計99%まで）
-  dustOn(cell) {
-    const L = this.vars.dust; if (!L || !L.length || cell < 0) return 0;
-    const [cx, cy] = this.cellXY(cell); let s = 0;
-    for (const u of L) if (this.t < u.until && Math.hypot(u.x - cx, u.y - cy) <= u.r + 0.35) s += u.up ? -u.down : u.down; // 0.35＝ダイスの体の半分（少しでもかかれば対象）。up：協力の砂埃は与えるダメージが増える（8.0.0〜）
+  // 砂埃（砂の特性「砂嵐」。5.0.0〜。8.3.0〜 通路に出る）：this.vars.dust＝[{pos, lane, r, until, down, up}]（通路の位置）。
+  //   砂埃の範囲にいるモンスターは、この盤面のダイスから受けるダメージが砂埃の数だけ減る（合計99%まで）。up：協力の砂埃は増える
+  dustOnE(e) {
+    const L = this.vars.dust; if (!L || !L.length) return 0;
+    let s = 0;
+    for (const u of L) if (this.t < u.until && Math.abs(e.pos - u.pos) <= u.r + e.d / 2 && !(this.coop && u.pos < COOP_MERGE && e.pos < COOP_MERGE && u.lane !== e.lane)) s += u.up ? -u.down : u.down;
     return Math.min(0.99, s);
   }
-  dustMul(d) {
-    const L = this.vars.dust; if (!L.length) return 1;
+  dustMulE(e) {
+    const L = this.vars.dust;
     if (L[0].until <= this.t) { this.vars.dust = L.filter(u => u.until > this.t); if (!this.vars.dust.length) return 1; }
-    if (this.immuneOf(d)) return 1; // 妨害を受けないダイス（AnotherRD 0.1.0〜）
-    return 1 - this.dustOn(this.board.indexOf(d));
+    return 1 - this.dustOnE(e);
   }
   // ブラッドムーンのスプラッシュ（4.3.0〜、ユーザー指定）：当たった敵を中心に通路の位置で半径 r の敵へ、その弾の攻撃力×mul（会心は敵ごと）
   bloodSplash(s, atk) {
@@ -2702,7 +2708,6 @@ class Game {
       for (const E of DIE_EFFECT_LIST) if (E.observe) E.observe(this, d, o); // hacked・silenceLeft・bounty など
       if (D.activeCounts) o.active = this.isActive(d.type);
       if (!D.buff) o.buffs = plainCopy(this.buffsAt(i)); // spd・crit・atk・scope と、登録された種類（hell など）
-      if (this.vars.dust && this.vars.dust.length) o.dust = this.dustOn(i); // 相手の砂埃による与えるダメージの減少（0〜0.99。5.0.0〜）
       if (!D.buff) o.timeSlow = this.oppSlow(d); // 相手の時間による攻撃間隔の増加（割合。月の速度バフと同じ位置で足す）（3.3.0〜）
       if (D.observe) o.state = plainCopy(D.observe(this, d, i) || {});
       return o;
@@ -2717,6 +2722,7 @@ class Game {
       frozen: e.frozenUntil > t, slow: this.enemySlow(e),
       skillIn: e.nextSkill != null ? Math.max(0, e.nextSkill - t) : null };
       for (const tp of eObs) DICE[tp].enemyObserve(this, e, o);
+      if (this.vars.dust && this.vars.dust.length) o.dust = this.dustOnE(e); // 相手の砂嵐の砂埃による受けるダメージの減少（0〜0.99。協力は負＝増加。8.3.0〜）
       if (this.coop) { o.reachable = this.match.reach(this, e); o.lane = e.lane === this.side ? 'own' : 'partner'; o.merged = e.pos >= COOP_MERGE; if (e.kind === 'spmon') o.spBonus = this.match.spUnit * (e.metaMul || 0); } // 協力（8.0.0〜）
       return o; });
     const b = this.boss && this.boss.alive ? this.boss : null;
@@ -3722,6 +3728,7 @@ defineBoss('slime', { name: 'スライム', d: 1.12, cls: [7, 99], since: '6.5.0
 //   blockSkill(g)：ボススキル・相手の妨害スキルを無効化するか（true で無効）
 //   repeatOpp(g)：相手に向けたスキルをもう1回発動するか（true でもう1回。対戦のみ）
 //   observe(g)：自動操作AIに見せる状態（素のデータ。乱数・状態変更は禁止）
+//   cellSpd(g, i)：マス i のダイスへの攻撃速度バフ（月などの速度バフと大きいほう。8.3.0〜）
 // =====================================================================
 defineField('none', { label: 'なし（基本）', short: 'なし',
   desc: '効果なし。' });
@@ -3798,6 +3805,16 @@ defineField('prism', { since: '6.0.5', label: '光のプリズム（対戦で効
 //   即死（死・地獄・核の撃破）やハッキングの回復には関係しない
 //   △ 7秒の時計は試合開始から。その時点で敵がいなければ、そのときは作らない。Lv20未満の値は不明なので、仮定値 voidPct をLvに関係なく使う
 const VOID_R = 1.5; // 太陽の最大スプラッシュ（直径3.0）の半分
+// パープルクラブ（8.3.0〜、ユーザー指定）：神々の楽園のクリティカルマスと同じく、ランダムな2マスが［バフマス］。
+//   バフマスのダイスは攻撃速度が スキンレベル×3.5% 上がる（8.3.1〜。8.3.0 はすべてのマスに3%）。月・光などの速度バフとは大きいほう（重ならない）。
+//   協力の相方の時間（攻撃速度アップ）とは、月と同じく重なる
+defineField('purple', { label: 'パープルクラブ', short: 'パープル',
+  desc: 'ランダムな2マスのダイスの攻撃速度＋3.5%×Lv（月などの速度バフとは大きいほう）。',
+  spd(g) { return 0.035 * g.cfg.fieldLv; },
+  init(g) { const cells = [...Array(15).keys()]; g.shuffle(cells); g.vars.purple = [cells[0], cells[1]]; },
+  cellSpd(g, i) { return g.vars.purple.includes(i) ? this.spd(g) : 0; },
+  observe(g) { return { purple: g.vars.purple.map(i => ({ cell: i, spd: this.spd(g) })) }; },
+  logLine(g) { return `バフマス：${g.vars.purple.map(i => g.cellName(i)).join('、')}`; } });
 defineField('void', { label: '空虚', short: '空虚', since: '6.5.0',
   desc: '7秒ごとに先頭の敵の位置に空虚エリア（5秒・太陽の最大スプラッシュと同じ広さ）。中の敵へのダメージが+100%（割合ダメージも）。',
   params: { voidPct: { def: 1.0, label: '空虚：追加ダメージ（1＝+100%。Lv20の値）', step: 0.05, min: 0, ai: true, group: 'field' } },
@@ -4040,6 +4057,7 @@ defineDice('blizzard', { name: '吹雪', rar: 'L', color: '#9fd3f0', atk: [30, 5
       let v = g.stat('blizzard', 'slow') * d.pips + this.slowPU * (g.lv('blizzard') - 1);
       { const T = g.trait(d.type); if (T && T.slowMul) v *= T.slowMul; } // 早い寒波：減速が半分（3.8.0〜）
       for (const e of g.enemies) if (e.alive) e.bliz = Math.min(0.5, e.bliz + v);
+      g.addFx('blizSnow', { cell: i }, 1.6); // 見た目：フィールド全体に雪が降る（8.3.0〜）
     }
   } });
 
@@ -5026,15 +5044,17 @@ defineDice('ax_andromeda', { name: 'アンドロメダ', rar: 'L', ex: true, cla
 //   クラス10で 攻撃力80（クラス+10）・攻撃速度1秒・ランダム・砂の持続11秒（クラス+1秒）。PUでは増えない（5.0.1 で訂正）
 //   一定時間ごと（△ 10秒÷出目）に、通路のランダムな位置に［砂］（△ 半径0.7＝コロシアムと同じ、△ 減速30%）を置く。
 //   砂の減速は設置物として掛け算（砂が重なると重なった数だけ掛ける）。ほかの減速と合わせて、速度は元の20%より下がらない（最大80%の減速）。
-//   特性「砂嵐」（7.1.0〜）：砂を置くたびに、相手の盤面のランダムな位置に［砂埃］を出目の数だけ撒く（半径0.375＝太陽の最大スプラッシュの半分、5秒）。
-//     砂埃をかぶった相手のダイスは、与えるダメージが1つにつき 25%（PU+5%。PU5で45%）減る（重なると合計99%まで）。
+//   特性「砂嵐」（7.1.0〜）：相手の通路に［砂埃］（半径0.375、5秒。置いたら動かない）。8.2.2 までは相手の盤面に撒いていた（ユーザー指定で変更）
+//     ・盤面にある間：砂を置くたびに、相手の通路全体のランダムな位置に出目の数だけ（8.3.1〜）
+//     ・合成したとき：相手の先頭のモンスターの位置に、合成前の出目の数だけ（8.3.1〜）
+//     砂埃の中のモンスターは、相手のダイスから受けるダメージが1つにつき 25%（PU+5%。PU5で45%）減る（重なると合計99%まで。基本攻撃以外のダメージも）。協力では相方のダイスから受けるダメージが増える
 //     △ 持続型の妨害として扱う（プラズマシールドで防げない・光のプリズムで増えない・バブルで防げない）
 // =====================================================================
 function sandState(g) { return g.vars.sandDie || (g.vars.sandDie = { list: [] }); }
 defineDice('sand', { name: '砂', rar: 'L', color: '#c9a55a', atk: [50, 10, 0], spd: [1.0, 0], dur: [8, 1, 0], down: [0.25, 0, 0.05], // 5.0.1：攻撃力・持続はクラスで、ダメージ減少はPUで増える（画像の緑＝クラス、水色＝PU）
   random: true, sandR: 0.7, sandSlow: 0.30, sandEvery: 10, slowCap: 0.8, dustR: 0.375, dustLife: 5,
-  desc: 'ランダム。10秒÷出目ごとに通路のランダムな位置に砂（中の敵を30%減速、重なると掛け算。全体で最大80%）。特性「砂嵐」：砂を置くたびに相手の盤面へ砂埃を出目の数（かぶったダイスの与えるダメージ−25%〔PU+5%〕、5秒）。',
-  traits: { storm: { id: 'storm', name: '砂嵐', since: '7.1.0', desc: '砂を置くたびに、相手の盤面のランダムな位置に砂埃を出目の数だけ撒く（5秒。かぶったダイスの与えるダメージが減る）。' } },
+  desc: 'ランダム。10秒÷出目ごとに通路のランダムな位置に砂（中の敵を30%減速、重なると掛け算。全体で最大80%）。特性「砂嵐」：砂を置くたびに相手の通路のランダムな位置へ、合成したときは相手の先頭のモンスターの位置へ、砂埃を出目の数（中のモンスターが受けるダメージ−25%〔PU+5%〕、5秒）。',
+  traits: { storm: { id: 'storm', name: '砂嵐', since: '7.1.0', desc: '砂を置くたびに相手の通路のランダムな位置へ、合成したときは相手の先頭のモンスターの位置へ、砂埃を出目の数だけ撒く（5秒。中のモンスターが受けるダメージが減る）。' } },
   init(g, d) { d.sandT = 0; },
   observe(g, d) { return { nextSandIn: Math.max(0, this.sandEvery / d.pips - d.sandT) }; },
   tick(g, i, d, dt) {
@@ -5044,13 +5064,23 @@ defineDice('sand', { name: '砂', rar: 'L', color: '#c9a55a', atk: [50, 10, 0], 
     const S = sandState(g), t = d.type;
     S.list.push({ pos: g.rng() * g.trackLen(), r: this.sandR, slow: this.sandSlow, until: g.t + g.stat(t, 'dur') });
     if (S.list.length > 60) S.list.shift();
-    const o = g.opp || (g.coop ? g.partner : null);
-    if (o && !o.over && g.trait(t)) { // 砂嵐：相手の盤面に砂埃（協力では相方の盤面に、与えるダメージが増える砂埃。8.0.0〜）
-      const L = o.vars.dust || (o.vars.dust = []), down = g.stat(t, 'down');
-      for (let k = 0; k < d.pips; k++) L.push(Object.assign({ x: COL_X[0] - 0.4 + g.rng() * (COL_X[4] - COL_X[0] + 0.8), y: ROW_Y[2] - 0.4 + g.rng() * (ROW_Y[0] - ROW_Y[2] + 0.8), r: this.dustR, until: g.t + this.dustLife, down }, g.coop ? { up: true } : {}));
-      L.sort((a, b) => a.until - b.until);
-      g.emit('dust', { n: d.pips });
-    }
+    if (g.trait(t)) this.dustTo(g, d.pips, null); // 砂嵐：盤面にある間は、相手の通路全体のランダムな位置（8.3.1〜）
+  },
+  // 砂嵐：相手（協力は相方）の通路に砂埃を n 個。at：置く位置（null なら1個ずつ通路のランダムな位置）。置いた砂埃は動かない
+  dustTo(g, n, at) {
+    const o = g.opp || (g.coop ? g.partner : null); if (!o || o.over) return;
+    const L = o.vars.dust || (o.vars.dust = []), down = g.stat('sand', 'down'), len = o.trackLen();
+    for (let k = 0; k < n; k++) { const p = at || { pos: g.rng() * len, lane: g.coop ? (g.rng() < 0.5 ? 0 : 1) : undefined };
+      L.push(Object.assign({ pos: p.pos, lane: p.lane, r: this.dustR, until: g.t + this.dustLife, down }, g.coop ? { up: true } : {})); }
+    L.sort((a, b) => a.until - b.until);
+    g.emit('dust', { n });
+  },
+  // 砂嵐：合成したときは、相手の先頭のモンスターの位置に 合成前の出目の数 だけ（8.3.1〜）。モンスターがいなければ出さない（△）
+  onMerge(g, m) {
+    if (!g.trait('sand')) return;
+    const o = g.opp || (g.coop ? g.partner : null); if (!o || o.over) return;
+    const e = o.first(); if (!e) return;
+    this.dustTo(g, m.pips, { pos: e.pos, lane: e.lane });
   },
   deckTick(g) { const S = g.vars.sandDie; if (S && S.list.length && S.list.some(q => q.until <= g.t)) S.list = S.list.filter(q => q.until > g.t); },
   speedMult(g, e, m) {
@@ -7422,13 +7452,516 @@ return { Game, Match, CoopMatch, COOP_DEFAULTS, COOP_LEN, COOP_MERGE, coopBossOr
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = RD; // node での検証用
 </script><script>
+// 超低クラス帯AI（rdr_ultralow）1.0.0
+// リリース版（AnotherRD 0.15.0〜）の対戦で、トロフィークラス1〜4の相手に使う、わざと弱いAI。
+//   仕様：リリース版_仕様（案）2.8.0・対戦帯1・2_作業計画 §A.1
+//   ・パワーアップしない
+//   ・召喚できれば召喚する（ひたすら召喚）
+//   ・召喚できなければ、ふつうの合成（同じ種類・同じ目。操作ルール 'merge'）の組からランダムに1つ合成する
+//     ジョーカーのコピー・スイッチ・養分・適応の合成など、ほかの操作はしない
+//   ・操作の間隔は options.tc（トロフィークラス）で決める：1・2→5秒、3→4秒、4→3秒。1回の判断で1つだけ操作する
+//   ・乱数は ctx.rng だけ（同じシードで同じ動き）
+// options：
+//   tc        トロフィークラス（1〜20）。画面側が渡す
+//   interval  { tc: 秒 } の表。表にない tc は、表のいちばん近い tc の値
+(() => {
+'use strict';
+const DEF_INTERVAL = { 1: 5, 2: 5, 3: 4, 4: 3 };
+
+// tc から判断の間隔（秒）を引く。表にない tc は、いちばん近い tc の値（同じ距離なら小さい tc）
+function intervalFor(o) {
+  const T = (o && o.interval) || DEF_INTERVAL;
+  const keys = Object.keys(T).map(Number).filter(k => isFinite(k)).sort((a, b) => a - b);
+  if (!keys.length) return 5;
+  const tc = Number(o && o.tc);
+  if (!isFinite(tc)) return +T[keys[0]];
+  let best = keys[0];
+  for (const k of keys) if (Math.abs(k - tc) < Math.abs(best - tc)) best = k;
+  return +T[best];
+}
+
+RD.defineAgent('rdr_ultralow', {
+  name: '超低クラス帯AI',
+  desc: 'リリース版の対戦（トロフィークラス1〜4）用のわざと弱いAI。PUせず、召喚できれば召喚し、できなければ同じ種類・同じ目の組からランダムに合成する。操作の間隔はトロフィークラス（options.tc）で5・5・4・3秒、1回に1操作。',
+  options: { tc: 1, interval: Object.assign({}, DEF_INTERVAL) },
+  limits: o => ({ interval: intervalFor(o), maxOps: 1 }),
+  intervalFor,                         // 画面側・テストから表を引けるように公開（limits で決めているので、ふつうは使わない）
+  create(ctx) {
+    return {
+      decide(obs) {
+        if (obs.over) return null;
+        const C = obs.control || {};
+        // 召喚（SPと空きマスがあり、召喚の間隔待ちでない）
+        if (obs.legal.summon && !(C.summonReadyIn > 0)) return { ops: [{ op: 'summon' }], note: '召喚' };
+        // ふつうの合成（同じ種類・同じ目）からランダムに1つ
+        if (C.actReadyIn > 0 || C.dragging) return null;
+        const pairs = obs.legal.acts.filter(a => {
+          if (a.rule !== 'merge' || a.result !== 'merge') return false;
+          const x = obs.board[a.from], y = obs.board[a.to];
+          return x && y && x.type === y.type && x.pips === y.pips && !x.sealed && !y.sealed;
+        });
+        if (!pairs.length) return null;
+        const a = pairs[Math.floor(ctx.rng() * pairs.length)];
+        return { ops: [{ op: 'act', from: a.from, to: a.to, fromId: obs.board[a.from].id, toId: obs.board[a.to].id, expect: 'merge' }],
+                 note: `合成 ${a.from}→${a.to}` };
+      },
+    };
+  },
+});
+})();
+</script>
+<script>
+// 手加減の包み（rdr_handicap）1.0.0
+// リリース版（AnotherRD 0.15.0〜）の対戦で、ほかのAIにかぶせて弱くする包み。中のAIは書き換えない。
+//   仕様：リリース版_仕様（案）2.8.1・2.8.3・対戦帯1・2_作業計画 §A.2
+//   ・中のAI（options.inner）の decide の結果を受け取り、待機以外の操作を、確率 p で
+//     「今とれる操作」から完全ランダムに選んだ操作に置き換える（置き換えた操作もSPを使う）
+//     待機（null・空・{op:'wait'}）は置き換えない
+//   ・p と操作の間隔は options.tc（トロフィークラス）の表から引く。表にない tc は、置き換えなし・間隔は中のAIのまま
+//   ・操作の間隔 n 秒は「n 秒に1回判断し、1回の判断で1つだけ操作する」（interval: n・maxOps: 1）
+//   ・乱数は ctx.rng から作った包み専用の列だけ（同じシードで同じ手加減）
+// 「今とれる操作」（置き換え先の候補。すべて同じ重み）：
+//   召喚（legal.summon で、召喚の間隔待ちでない）、PU（legal.powerUp の種類ごと）、
+//   重ねる（legal.acts の組ごと。重ねる操作の間隔待ち・ドラッグ中でない）、かざす（legal.hovers の組ごと）、特別な操作（legal.special）
+// options：
+//   inner         中で動かすAIのID（既定 'standard'）
+//   innerOptions  中のAIに渡す設定（中のAIの既定値に上書き）
+//   tc            トロフィークラス（1〜20）。画面側が渡す
+//   table         { tc: { p: 置き換えの確率(0〜1), interval: 秒 } }
+(() => {
+'use strict';
+const DEF_TABLE = {
+  5: { p: 0.30, interval: 5 },
+  6: { p: 0.24, interval: 4 },
+  7: { p: 0.18, interval: 3 },
+  8: { p: 0.12, interval: 2 },
+};
+
+// tc の行（なければ null）
+function rowFor(o) {
+  const T = (o && o.table) || DEF_TABLE, tc = o && o.tc;
+  const r = tc != null && Object.prototype.hasOwnProperty.call(T, String(tc)) ? T[tc] : null;
+  return r && typeof r === 'object' ? r : null;
+}
+// 中のAIの定義
+function innerDef(o) {
+  const id = (o && o.inner) || 'standard', A = RD.AGENTS[id];
+  if (!A) throw new Error(`手加減の包み：中のAI「${id}」が登録されていません`);
+  if (A.id === 'rdr_handicap' || id === 'rdr_handicap') throw new Error('手加減の包み：中のAIに自分は使えません');
+  return A;
+}
+const innerOpts = (A, o) => Object.assign(JSON.parse(JSON.stringify(A.options || {})), (o && o.innerOptions) || {});
+
+// 包み専用の乱数（ctx.rng から種を1つもらう。mulberry32）
+function makeRng(seed) {
+  let a = (seed >>> 0) || 1;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+// 今とれる操作の一覧
+function legalOps(obs) {
+  const L = obs.legal || {}, C = obs.control || {}, out = [];
+  if (L.summon && !(C.summonReadyIn > 0)) out.push({ op: 'summon' });
+  for (const t of L.powerUp || []) out.push({ op: 'powerUp', type: t });
+  if (!(C.actReadyIn > 0) && !C.dragging) for (const a of L.acts || []) {
+    const x = obs.board[a.from], y = obs.board[a.to];
+    out.push(Object.assign({ op: 'act', from: a.from, to: a.to }, x ? { fromId: x.id } : {}, y ? { toId: y.id } : {}));
+  }
+  for (const h of L.hovers || []) out.push({ op: 'hover', from: h.from, to: h.to });
+  for (const s of L.special || []) out.push({ op: 'special', type: s });
+  return out;
+}
+const isWait = op => !op || typeof op !== 'object' || op.op === 'wait';
+
+RD.defineAgent('rdr_handicap', {
+  name: '手加減の包み',
+  desc: 'ほかのAI（options.inner。既定は標準）にかぶせて弱くする。待機以外の操作を、トロフィークラス（options.tc）の表の確率で、今とれる操作からランダムに選んだ操作に置き換える。間隔も表から（1回に1操作）。表にないトロフィークラスでは中のAIのまま。',
+  options: { inner: 'standard', innerOptions: {}, tc: 5, table: JSON.parse(JSON.stringify(DEF_TABLE)) },
+  // 表にある tc：表の間隔・1回1操作。ない tc：中のAIの limits のまま
+  limits(o, info) {
+    const r = rowFor(o);
+    if (r) return { interval: +r.interval, maxOps: 1 };
+    const A = innerDef(o);
+    if (A.limits == null) return null;
+    return typeof A.limits === 'function' ? A.limits(innerOpts(A, o), info) : A.limits;
+  },
+  rowFor, legalOps,                       // テスト・画面側から使えるように公開
+  create(ctx) {
+    const o = ctx.options || {}, A = innerDef(o), row = rowFor(o);
+    const p = row ? Math.max(0, Math.min(1, +row.p || 0)) : 0;
+    const rnd = makeRng(Math.floor(ctx.rng() * 4294967296));   // 包みの乱数（中のAIの ctx.rng とは別の列）
+    const ictx = Object.assign({}, ctx, { options: innerOpts(A, o) });
+    const inner = A.create ? A.create(ictx) : Object.create(A);
+    const stat = { decisions: 0, ops: 0, replaced: 0, waits: 0, noCandidate: 0 };
+
+    // 中のAIの戻り値を {ops, more, note, memory, limits} にそろえる（Promise はそのまま後で）
+    const norm = d => {
+      if (d == null) return { ops: [] };
+      if (Array.isArray(d)) return { ops: d };
+      if (typeof d === 'object' && d.op !== undefined) return { ops: [d] };
+      if (typeof d === 'object') return Object.assign({}, d, { ops: Array.isArray(d.ops) ? d.ops : (d.ops ? [d.ops] : []) });
+      return { ops: [] };
+    };
+    const apply = (obs, d) => {
+      const out = norm(d);
+      if (row && out.limits) { // 表で決めた間隔・操作数は、中のAIに変えさせない
+        const L = Object.assign({}, out.limits); delete L.interval; delete L.maxOps;
+        out.limits = Object.keys(L).length ? L : undefined;
+      }
+      if (obs.call === 0) stat.decisions++;
+      if (!out.ops.length || out.ops.every(isWait)) { stat.waits++; return out; }
+      if (!(p > 0)) { stat.ops += out.ops.filter(x => !isWait(x)).length; return out; }
+      let cands = null, any = false;
+      out.ops = out.ops.map(op => {
+        if (isWait(op)) return op;
+        stat.ops++;
+        if (!(rnd() < p)) return op;
+        cands = cands || legalOps(obs);
+        if (!cands.length) { stat.noCandidate++; return op; }
+        any = true; stat.replaced++;
+        return cands[Math.floor(rnd() * cands.length)];
+      });
+      if (any) out.note = '手加減：ランダムな操作に置き換え' + (out.note ? `（元：${out.note}）` : '');
+      return out;
+    };
+    return {
+      stat,                                  // テスト用の集計（判断・操作・置き換えの数）
+      decide(obs, c) {
+        const d = inner.decide(obs, ictx);
+        if (d && typeof d.then === 'function') return d.then(x => apply(obs, x));
+        return apply(obs, d);
+      },
+    };
+  },
+});
+})();
+</script>
+<script>
+// 帯2のプールAI（rdr_pool2）1.0.0
+// リリース版（AnotherRD 0.15.0〜）の対戦で、帯2（トロフィークラス5〜8）のプールの15デッキを動かすAI。
+//   試合の最初に自分のデッキ（ctx.info.deck）を見て、15通りの動かし方から選ぶ。どれにも当たらなければ「ふつう」の動かし方。
+//   手加減の包み（rdr_handicap）の中で使う：options: { tc, inner: 'rdr_pool2' }
+//   1回の判断で操作を1つだけ返す（手加減の包みの maxOps 1 と合う）。乱数は ctx.rng だけ。
+//
+// 共通の流れ（各デッキの決まりで上書きする）
+//   1. 予告マス（ボスのメテオ・ハッキング、相手の暗殺）のダイスを、そのデッキで許した合成で逃がす。空いた予告マスがあれば召喚しない
+//   2. 召喚（盤面が埋まるまで）
+//   3. 合成（デッキの決まりで、点の低い組から）
+//   4. PU（盤面が埋まって合成もできないとき。デッキの順。上限つきのデッキあり）
+//
+// ユーザーの指示（2026-12-09）
+//   歯車：歯車はB段（真ん中の横の段）に集め、合成はA段・C段で進める。歯車どうしは合成しない
+//   陰陽：陰陽は合成しない。最初の合成はA・B・C段で各1回まで（出目2の陰陽を引くため）。出目2以上の陰陽が出たらそこを中心に、
+//         中心を除く十字の6マスの出目を上げない（そこを合成先にしない）。スイッチで陰陽を十字へ。十字の外で合成して陰陽を増やす。
+//         出なければ出目2どうしを合成（出目3の陰陽が出れば中心に。空いた段でもう一度）。どれも無理なら諦め（陰陽を合成しないふつうの動き）
+//   太陽：出目がいちばん高い太陽は合成しない。1〜3個：太陽は合成に使わない／4個：SPが召喚5回分たまるまで召喚も合成もしない／
+//         5個：適応と太陽、なければ太陽どうし／6個：太陽以外の合成と召喚で7個へ／7個：何もしない（PUだけLv5まで）／8個以上：5個と同じ。PUはLv3まで
+//   コンボ：生贄どうし・召喚どうし・コンボと適応だけ合成。コンボどうしはしない。適応は、盤面が埋まって打つ手がないときだけ召喚と合成してよい
+(() => {
+'use strict';
+const ROW = c => Math.floor(c / 5), COL = c => c % 5;
+const near8 = (a, b) => a !== b && Math.abs(ROW(a) - ROW(b)) <= 1 && Math.abs(COL(a) - COL(b)) <= 1;
+const B_ROW = [5, 6, 7, 8, 9];
+
+// ---------- デッキの見分け（AIに見える種類IDの組） ----------
+const DECKS = {
+  d01: ['sacrifice', 'thorn', 'iron', 'lock', 'poison'],
+  d02: ['typhoon', 'snowball', 'assassin', 'adaptive', 'summon'],
+  d03: ['cog', 'randomgrowth', 'brokengrowth', 'adaptive', 'switch'],
+  d04: ['cog', 'critical', 'switch', 'sacrifice', 'adaptive'],
+  d05: ['cog', 'nutrient', 'summon', 'adaptive', 'sacrifice'],
+  d06: ['cog', 'critical', 'switch', 'nutrient', 'joker'],
+  d07: ['cog', 'light', 'switch', 'nutrient', 'joker'],
+  d08: ['cog', 'adaptive', 'switch', 'summon', 'sacrifice'],
+  d09: ['yinyang', 'adaptive', 'switch', 'summon', 'sacrifice'],
+  d10: ['sun', 'ice', 'adaptive', 'summon', 'randomgrowth'],
+  d11: ['combo', 'adaptive', 'summon', 'sacrifice', 'brokengrowth'],
+  d12: ['guardian', 'randomgrowth', 'brokengrowth', 'adaptive', 'summon'],
+  d13: ['bow', 'laser', 'berserker', 'typhoon', 'randomgrowth'],
+  d14: ['berserker', 'iron', 'snowball', 'crack', 'randomgrowth'],
+  d15: ['thorn', 'iron', 'lock', 'randomgrowth', 'joker'],
+};
+const keyOf = types => types.slice().sort().join(',');
+const DECK_BY_KEY = Object.fromEntries(Object.entries(DECKS).map(([k, v]) => [keyOf(v), k]));
+
+// ---------- 合成の点（小さいほど先）：種類ごとの順。null は合成しない ----------
+// order：先に合成する種類から並べる。書いていない種類は最後（主力）。never：合成しない種類
+function byOrder(order, never) {
+  return (x, y) => {
+    if (never && (never.includes(x.type) || never.includes(y.type))) return null;
+    const i = t => { const k = order.indexOf(t); return k < 0 ? order.length : k; };
+    return Math.min(i(x.type), i(y.type)) * 10 + x.pips;
+  };
+}
+
+// ---------- 15通りの動かし方 ----------
+// mergeScore(a, x, y, S)：a は legal.acts の組、x・y は from・to のダイス。点か null
+// pu：PUの順。puCap(S)：PUの上限（なければ5）
+// special(S)：共通の流れより先に試す操作（あれば返す）
+const PLANS = {
+  d01: { pu: ['thorn', 'iron'], score: byOrder(['sacrifice', 'lock', 'poison']) },
+  d02: { pu: ['typhoon', 'snowball'],
+    score: (x, y) => {
+      const has = t => x.type === t || y.type === t;
+      if (has('assassin')) return 0 + x.pips;                    // 暗殺はすぐ（適応と重ねても暗殺の効果）
+      if (has('summon')) return 10 + x.pips;
+      if (has('snowball')) return 20 + x.pips;
+      return 30 + x.pips;                                         // 台風は最後
+    } },
+  d03: cogPlan({ never: ['randomgrowth', 'brokengrowth'], order: ['adaptive', 'switch'], pu: ['cog'] }),
+  d04: cogPlan({ order: ['sacrifice', 'adaptive', 'switch', 'critical'], pu: ['cog', 'critical'] }),
+  d05: cogPlan({ order: ['summon', 'sacrifice', 'adaptive', 'nutrient'], pu: ['cog'] }),
+  d06: cogPlan({ order: ['nutrient', 'switch', 'joker', 'critical'], pu: ['cog', 'critical'] }),
+  d07: cogPlan({ order: ['nutrient', 'switch', 'joker', 'light'], pu: ['cog', 'light'] }),
+  d08: cogPlan({ order: ['sacrifice', 'summon', 'adaptive', 'switch'], pu: ['cog'] }),
+  d09: { yinyang: true, pu: ['yinyang'] },
+  d10: { sun: true, pu: ['sun', 'ice'] },
+  d11: { pu: ['combo'],
+    score: (x, y, a) => {
+      if (x.type === y.type && x.type === 'sacrifice') return 0 + x.pips;
+      if (x.type === y.type && x.type === 'summon') return 10 + x.pips;
+      if ((x.type === 'combo' && y.type === 'adaptive') || (x.type === 'adaptive' && y.type === 'combo')) return 20 + x.pips;
+      return null;
+    },
+    // 盤面が埋まって打つ手がないときだけ：適応と召喚
+    lastResort: (x, y) => ((x.type === 'adaptive' && y.type === 'summon') || (x.type === 'summon' && y.type === 'adaptive')) ? x.pips : null },
+  d12: { pu: ['guardian'],
+    score: (x, y, a, S) => {
+      if (x.type === 'guardian' || y.type === 'guardian') return null;   // 守護者は合成しない
+      const gs = S.cells.filter(c => S.obs.board[c] && S.obs.board[c].type === 'guardian');
+      const nearG = gs.some(g => near8(g, a.to));                      // 守護者の周り8マスで合成すると強化
+      const k = ['adaptive', 'summon', 'randomgrowth', 'brokengrowth'];
+      const i = t => { const n = k.indexOf(t); return n < 0 ? k.length : n; };
+      return (nearG ? 0 : 100) + Math.min(i(x.type), i(y.type)) * 10 + x.pips;
+    } },
+  d13: { pu: ['typhoon', 'berserker'], score: byOrder(['bow', 'laser', 'randomgrowth']) },
+  d14: { pu: ['berserker', 'iron'], score: byOrder(['snowball', 'crack', 'randomgrowth']) },
+  d15: { pu: ['thorn', 'iron'], results: ['merge', 'copy'],
+    score: (x, y) => {
+      if (x.type === 'joker' && (y.type === 'thorn' || y.type === 'iron')) return 0 + x.pips;   // ジョーカーでトゲ・鉄をコピー
+      if (x.type === 'joker' && y.type === 'joker') return 30 + x.pips;   // ジョーカーどうしは合成してよい（盤面を詰まらせない）
+      if (x.type === 'joker' || y.type === 'joker') return null;          // ほかへのコピーはしない
+      const o = ['lock', 'randomgrowth'], i = t => { const k = o.indexOf(t); return k < 0 ? o.length : k; };
+      return 10 + Math.min(i(x.type), i(y.type)) * 10 + x.pips;
+    } },
+  generic: { pu: null, score: (x) => x.pips },
+};
+
+// 歯車のデッキ：歯車はB段、合成はA・C段
+function cogPlan(o) {
+  return {
+    cog: true, pu: o.pu,
+    score: (x, y, a) => {
+      if (x.type === 'cog' && y.type === 'cog') return null;            // 歯車どうしは合成しない
+      if (o.never && (o.never.includes(x.type) || o.never.includes(y.type))) return null;
+      // 歯車を増やす・強くする操作は特別な手（special）で先にやる。ここでは歯車が関わる合成（適応と歯車など）は最後
+      const cogInvolved = x.type === 'cog' || y.type === 'cog';
+      if (cogInvolved && a.result !== 'merge') return null;
+      const inB = c => ROW(c) === 1;
+      const place = !inB(a.to) && !inB(a.from) ? 0 : !inB(a.to) ? 1 : 3;   // A・C段どうしが先。B段へ向かう合成は最後
+      const i = t => { const k = o.order.indexOf(t); return k < 0 ? o.order.length : k; };
+      return (cogInvolved ? 500 : 0) + place * 100 + Math.min(i(x.type), i(y.type)) * 10 + x.pips;
+    },
+    // 歯車を増やす・B段に寄せる・強くする
+    special(S) {
+      const { obs, acts } = S, b = obs.board;
+      const isCog = c => b[c] && b[c].type === 'cog';
+      // ジョーカー：歯車をコピー（B段のジョーカーが先）
+      const copies = acts.filter(a => a.result === 'copy' && b[a.from].type === 'joker' && isCog(a.to))
+        .sort((p, q) => (ROW(q.from) === 1) - (ROW(p.from) === 1) || b[p.from].pips - b[q.from].pips);
+      if (copies.length) return act(obs, copies[0], 'ジョーカーで歯車をコピー');
+      // スイッチ：B段のスイッチ（歯車以外）とB段の外の歯車を入れ替え → 歯車がB段へ
+      const sw = acts.filter(a => a.result === 'swap' && ROW(a.from) === 1 && b[a.from].type === 'switch' && isCog(a.to) && ROW(a.to) !== 1);
+      if (sw.length) return act(obs, sw[0], '歯車をB段へ');
+      // スイッチ：B段の外のスイッチを、B段の（歯車でない）ダイスと入れ替えて、B段にスイッチを入れる（次に歯車を呼ぶため）
+      const hasCogOut = S.cells.some(c => isCog(c) && ROW(c) !== 1);
+      if (hasCogOut && !B_ROW.some(c => b[c] && b[c].type === 'switch')) {
+        const sw2 = acts.filter(a => a.result === 'swap' && b[a.from].type === 'switch' && ROW(a.from) !== 1 && ROW(a.to) === 1 && !isCog(a.to));
+        if (sw2.length) return act(obs, sw2[0], 'スイッチをB段へ');
+      }
+      // 養分：歯車の出目を上げる（B段の歯車が先）
+      const feeds = acts.filter(a => a.result === 'feed' && b[a.from].type === 'nutrient' && isCog(a.to))
+        .sort((p, q) => (ROW(q.to) === 1) - (ROW(p.to) === 1) || b[p.to].pips - b[q.to].pips);
+      if (feeds.length) return act(obs, feeds[0], '養分で歯車の出目+1');
+      return null;
+    },
+  };
+}
+
+// ---------- 道具 ----------
+function act(obs, a, note) {
+  const x = obs.board[a.from], y = obs.board[a.to];
+  return { ops: [{ op: 'act', from: a.from, to: a.to, fromId: x && x.id, toId: y && y.id, expect: a.result }], note };
+}
+const summonOp = note => ({ ops: [{ op: 'summon' }], note: note || '召喚' });
+function puOp(obs, order, cap) {
+  const can = new Set(obs.legal.powerUp || []);
+  const lv = t => (obs.deck.find(d => d.type === t) || {}).lv || 1;
+  const list = (order || obs.deck.map(d => d.type)).filter(t => can.has(t) && lv(t) < cap);
+  if (!list.length) return null;
+  return { ops: [{ op: 'powerUp', type: list[0] }], note: `PU ${list[0]}` };
+}
+// 合成の候補から点の小さい組（同点は前のもの）
+function pickBest(S, scoreFn) {
+  let best = null, bs = Infinity;
+  for (const a of S.acts) {
+    const x = S.obs.board[a.from], y = S.obs.board[a.to];
+    if (!x || !y || x.sealed || y.sealed) continue;
+    const s = scoreFn(x, y, a, S);
+    if (s == null || !(s < bs)) continue;
+    best = a; bs = s;
+  }
+  return best;
+}
+
+RD.defineAgent('rdr_pool2', {
+  name: '帯2のプールAI',
+  desc: 'リリース版の帯2（トロフィークラス5〜8）のプールの15デッキ用。デッキを見て動かし方を選ぶ（歯車はB段、陰陽は十字、太陽は個数で動く、など）。手加減の包みの中で使う。',
+  options: {},
+  DECKS, PLANS,
+  create(ctx) {
+    const types = (ctx.info.deck || []).map(d => d.type);
+    const deckId = DECK_BY_KEY[keyOf(types)] || 'generic';
+    const P = PLANS[deckId];
+    // 陰陽の状態
+    const YY = { quota: { 0: 1, 1: 1, 2: 1 }, center: null, giveUp: false };
+    // 太陽：PUの上限
+    ctx.log && ctx.log(`デッキ ${deckId}`);
+
+    function commonEscape(S, allow) {
+      const { obs } = S, doomedSet = new Set();
+      for (const p of obs.pending || []) if (p.from !== 'partner') for (const c of p.cells || []) doomedSet.add(c);
+      if (!doomedSet.size) return { act: null, emptyDoomed: false };
+      const emptyDoomed = [...doomedSet].some(c => !obs.board[c]);
+      if (!S.canAct) return { act: null, emptyDoomed };
+      const esc = S.acts.filter(a => doomedSet.has(a.from) && !doomedSet.has(a.to) && (a.result === 'merge' || a.result === 'feed') && allow(a));
+      return { act: esc.length ? act(obs, esc[0], '予告マスから逃がす') : null, emptyDoomed };
+    }
+
+    // ---------- 陰陽（9） ----------
+    function yinyang(S) {
+      const { obs } = S, b = obs.board;
+      const isYY = c => b[c] && b[c].type === 'yinyang';
+      if (YY.center != null && !isYY(YY.center)) YY.center = null;           // 中心が消えた（スキルなど）
+      if (YY.center == null && !YY.giveUp) {
+        const cs = S.cells.filter(c => isYY(c) && b[c].pips >= 2).sort((p, q) => b[p].pips - b[q].pips || p - q);
+        if (cs.length) YY.center = cs[0];
+      }
+      const cross = new Set();
+      if (YY.center != null) for (let c = 0; c < 15; c++) if (c !== YY.center && (ROW(c) === ROW(YY.center) || COL(c) === COL(YY.center))) cross.add(c);
+      const allow = a => !isYY(a.from) && !isYY(a.to) && a.result !== 'swap' && a.result !== 'copy' && !cross.has(a.to);
+      const e = commonEscape(S, allow); if (e.act) return e.act;
+      if (YY.center != null) {
+        // スイッチで陰陽を十字へ：十字の中のスイッチ（同じ出目）と、十字の外の陰陽を入れ替える
+        if (S.canAct) {
+          const sw = S.acts.filter(a => a.result === 'swap' && cross.has(a.from) && b[a.from].type === 'switch' && isYY(a.to) && !cross.has(a.to) && a.to !== YY.center);
+          if (sw.length) return act(obs, sw[0], '陰陽を十字へ');
+        }
+        if (S.canSummon && !e.emptyDoomed) return summonOp();
+        if (S.canAct) {
+          // 十字の外で合成（十字の中へ向かう合成はしない）。十字の中のスイッチは残す
+          const a = pickBest(S, (x, y, a) => {
+            if (!allow(a)) return null;
+            if (cross.has(a.from) && x.type === 'switch') return null;
+            return (x.type === 'sacrifice' || y.type === 'sacrifice' ? 0 : x.type === 'summon' || y.type === 'summon' ? 10 : 20) + x.pips;
+          });
+          if (a) return act(obs, a, '十字の外で合成');
+        }
+        return puOp(obs, P.pu, 5);
+      }
+      if (YY.giveUp) {
+        if (S.canSummon && !e.emptyDoomed) return summonOp();
+        if (S.canAct) { const a = pickBest(S, (x, y, a) => (isYY(a.from) || isYY(a.to) || a.result === 'swap') ? null : x.pips); if (a) return act(obs, a, '合成（陰陽は諦め）'); }
+        return puOp(obs, P.pu, 5);
+      }
+      // 中心がまだない：召喚 → 各段1回までの出目1の合成 → 出目2どうしの合成
+      if (S.canSummon && !e.emptyDoomed) return summonOp();
+      if (S.canAct) {
+        const base = a => !isYY(a.from) && !isYY(a.to) && a.result === 'merge';
+        const first = pickBest(S, (x, y, a) => base(a) && x.pips === 1 && YY.quota[ROW(a.to)] > 0 ? x.pips : null);
+        if (first) { YY.quota[ROW(first.to)]--; return act(obs, first, `最初の合成（${'ABC'[ROW(first.to)]}段）`); }
+        const two = pickBest(S, (x, y, a) => base(a) && x.pips === 2 ? x.pips : null);
+        if (two) { YY.quota[ROW(two.from)]++; return act(obs, two, '出目2どうしの合成（陰陽を狙う）'); }
+      }
+      if (!S.canSummon && S.full && S.canAct) { YY.giveUp = true; S.note = '陰陽をそろえられないので諦め'; }
+      return puOp(obs, P.pu, 5);
+    }
+
+    // ---------- 太陽（10） ----------
+    function sun(S) {
+      const { obs } = S, b = obs.board;
+      const suns = S.cells.filter(c => b[c] && b[c].type === 'sun');
+      const n = suns.length;
+      let top = null; for (const c of suns) if (top == null || b[c].pips > b[top].pips) top = c;   // 合成しない太陽（いちばん高い出目の1つ）
+      const isSun = c => b[c] && b[c].type === 'sun';
+      const nonSun = a => !isSun(a.from) && !isSun(a.to) && a.result === 'merge';
+      const sunAdapt = a => a.from !== top && a.to !== top && a.result === 'merge' &&
+        ((isSun(a.from) && b[a.to].type === 'adaptive') || (isSun(a.to) && b[a.from].type === 'adaptive'));
+      const sunSun = a => a.from !== top && a.to !== top && isSun(a.from) && isSun(a.to) && a.result === 'merge';
+      const e = commonEscape(S, a => (a.from !== top && a.to !== top)); if (e.act) return e.act;
+      const lowFirst = f => pickBest(S, (x, y, a) => f(a) ? x.pips : null);
+      if (n === 7) return puOp(obs, P.pu, 5);                                   // 7個：何もしない（PUだけLv5まで）
+      if (n === 5 || n >= 8) {
+        if (S.canAct) { const a = lowFirst(sunAdapt) || lowFirst(sunSun); if (a) return act(obs, a, `太陽${n}個 → 減らす`); }
+        return null;
+      }
+      if (n === 4) {
+        const need = 5 * obs.summonCost + 10 * (0 + 1 + 2 + 3 + 4);            // この先5回分の召喚のSP
+        if (obs.sp < need) return null;                                         // ためる（召喚・合成・PUもしない）
+      }
+      // 1〜3個・6個・4個（たまったあと）：召喚と太陽以外の合成
+      if (S.canSummon && !e.emptyDoomed) return summonOp(n === 6 ? '太陽6個 → 7個を狙って召喚' : '召喚');
+      if (S.canAct) { const a = lowFirst(nonSun); if (a) return act(obs, a, '太陽以外を合成'); }
+      return puOp(obs, P.pu, 3);
+    }
+
+    // ---------- ふつうの流れ（陰陽・太陽以外） ----------
+    function normal(S) {
+      const { obs } = S;
+      const R = P.results || ['merge'];
+      const sc = (x, y, a, S2) => R.includes(a.result) ? P.score(x, y, a, S2) : null;   // 入れ替え・養分・コピーは決めた手だけ
+      const ok = a => sc(obs.board[a.from], obs.board[a.to], a, S) != null;
+      const e = commonEscape(S, ok); if (e.act) return e.act;
+      if (P.special && S.canAct) { const r = P.special(S); if (r) return r; }
+      if (S.canSummon && !e.emptyDoomed) return summonOp();
+      if (S.canAct) {
+        const a = pickBest(S, sc);
+        if (a) return act(obs, a, '合成');
+      }
+      if (S.full) { const r = puOp(obs, P.pu, 5); if (r) return r; }
+      if (S.full && S.canAct && P.lastResort) { const a = pickBest(S, P.lastResort); if (a) return act(obs, a, '打つ手がないので合成'); }
+      return null;
+    }
+
+    return {
+      deckId, yy: YY,                        // テスト・画面用（陰陽の中心など）
+      decide(obs) {
+        if (obs.over) return null;
+        const C = obs.control || {};
+        const cells = []; for (let c = 0; c < 15; c++) if (obs.board[c]) cells.push(c);
+        const S = {
+          obs, cells, acts: obs.legal.acts || [],
+          canAct: !(C.actReadyIn > 0) && !C.dragging,
+          canSummon: !!obs.legal.summon && !(C.summonReadyIn > 0),
+          full: cells.length >= 15,
+        };
+        const r = P.yinyang ? yinyang(S) : P.sun ? sun(S) : normal(S);
+        if (r && S.note) r.note = S.note + (r.note ? '・' + r.note : '');
+        return r;
+      },
+    };
+  },
+});
+})();
+</script>
+<script>
 // ===== リリース版の名札（AnotherRD Release。画面側の <script>。エンジンの <script> は元の AnotherRD と同一） =====
 // Lite の前例にならう：リリース版かどうかは RD.SIM_NAME、元にした版は RD.BASE_VERSION で分かる。
 // RD.SIM_VERSION はエンジンの版のまま（AIが版を見ることがあるため）。リリース版の版は RD.RELEASE_VERSION。
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.7.0';
+RD.RELEASE_VERSION = '0.8.0';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
 </script>
 <script>
@@ -7799,6 +8332,46 @@ const CONFIG = {
     // 対戦（0.7.0〜）：獲得トロフィー × perTrophy（連勝ボーナス込み。負けは0）＋ 到達ウェーブ × perWave（勝ち負けに関係なく）
     battle: { perTrophy: 12, perWave: 20 },
   },
+  // モンスターのHPの補正（0.8.0〜。仕様書 2.9.1）：倍率 ＝ 1 −（top − トロフィークラス）× perClass。top 以上は 1（下げない）
+  //   今のトロフィークラス（最高ではない）で見る。対戦のクイックマッチと、オンライン対戦（2人のうち低いほう）で掛ける。相手を指定・協力には掛けない
+  hp: { top: 20, perClass: 0.04 },
+  // 対戦のクイックマッチの相手（0.8.0〜。仕様書 2.8.0〜2.8.4）。トロフィークラス（今のトロフィー）で帯を決める。帯3以上（9〜）は今までのプールから
+  //   AIの操作の間隔・1回の操作数は、AI（rdr_ultralow・rdr_handicap）が limits で tc から決める（control に interval・maxOps は書かない）
+  opp: {
+    control: {},                       // 相手の AgentController の動かし方（書いていない項目はエンジンの既定値。AIの limits が優先）
+    // 帯1（超低クラス帯。2.8.0）：ランダムな5種類・解放時のクラス・クリダメ111%・基本スキン・超低クラス帯AI
+    band1: { tcMin: 1, tcMax: 4, ai: 'rdr_ultralow',
+      rarity: { N: 50, R: 30, H: 19, L: 1 },       // レア度の重み（ガチャと同じ）
+      normalOnly: [1],                             // ノーマルだけで組むトロフィークラス
+      cd: 111, field: 'none', fieldLv: 0 },
+    // 帯2（2.8.3・2.8.4）：休憩回（ランダム編成×組みこみAI・手加減なし）と、プールの15デッキ（手加減の包み＋帯2のプールAI）
+    band2: { tcMin: 5, tcMax: 8,
+      rest: { 5: 0.40, 6: 0.30, 7: 0.20, 8: 0.10 },  // 休憩回の確率（残りはプール）
+      restRarity: { 5: { N: 50, R: 30, H: 15, L: 5 }, 6: { N: 40, R: 35, H: 15, L: 10 }, 7: { N: 30, R: 30, H: 30, L: 10 }, 8: { N: 20, R: 30, H: 30, L: 20 } },
+      restAi: 'standard',
+      // 休憩回のスキン：楽園を除くランダム（同じ確率）。レベル＝トロフィークラス。水晶の版は未決なので、いまは crystal
+      restFields: ['none', 'journal', 'plasma', 'colosseum_710', 'crystal', 'blessing', 'prism', 'void', 'purple'],
+      poolAi: 'rdr_handicap', poolInner: 'rdr_pool2',
+      poolLegendCls: 7,                            // 組みこみのクラス：伝説はこの値、英雄以下はトロフィークラス
+      // 帯2のプール（重みは全部同じ）：ダイス・組みこみのクリダメ・スキン（レベル＝トロフィークラス）
+      pool: [
+        { deck: ['sacrifice', 'thorn', 'iron', 'lock', 'poison'], cd: 300, field: 'none' },
+        { deck: ['typhoon', 'snowball', 'assassin', 'adaptive', 'summon'], cd: 300, field: 'none' },
+        { deck: ['cog', 'randomgrowth', 'brokengrowth', 'adaptive', 'switch'], cd: 400, field: 'none' },
+        { deck: ['cog', 'critical', 'switch', 'sacrifice', 'adaptive'], cd: 600, field: 'none' },
+        { deck: ['cog', 'nutrient', 'summon', 'adaptive', 'sacrifice'], cd: 300, field: 'none' },
+        { deck: ['cog', 'critical', 'switch', 'nutrient', 'joker'], cd: 600, field: 'none' },
+        { deck: ['cog', 'light', 'switch', 'nutrient', 'joker'], cd: 600, field: 'none' },
+        { deck: ['cog', 'adaptive', 'switch', 'summon', 'sacrifice'], cd: 400, field: 'none' },
+        { deck: ['yinyang', 'adaptive', 'switch', 'summon', 'sacrifice'], cd: 300, field: 'none' },
+        { deck: ['sun', 'ice', 'adaptive', 'summon', 'randomgrowth'], cd: 300, field: 'none' },
+        { deck: ['combo_672', 'adaptive', 'summon', 'sacrifice', 'brokengrowth'], cd: 600, field: 'journal' },
+        { deck: ['guardian', 'randomgrowth', 'brokengrowth', 'adaptive', 'summon'], cd: 300, field: 'plasma' },
+        { deck: ['bow', 'laser', 'berserker', 'typhoon', 'randomgrowth'], cd: 400, field: 'colosseum_710' },
+        { deck: ['berserker', 'iron', 'snowball', 'crack', 'randomgrowth'], cd: 400, field: 'colosseum_710' },
+        { deck: ['thorn', 'iron', 'lock', 'randomgrowth', 'joker'], cd: 500, field: 'journal' },
+      ] },
+  },
 };
 const RARS = ['N', 'R', 'H', 'L'];
 const RAR_NAME = { N: 'ノーマル', R: 'レア', H: '英雄', L: '伝説' };
@@ -8041,12 +8614,63 @@ function payBattle(match, my, surrender) {
   return r;
 }
 
+// ######################## 対戦の相手・HPの補正（0.8.0〜） ########################
+const curTc = d => trophyClassOf((d || S()).trophy || 0);          // 今のトロフィークラス（相手の帯・HPの補正はこれで見る）
+// HPの倍率（2.9.1）。小数4桁にそろえる
+function hpScaleFor(tc) { const H = CONFIG.hp; tc = Math.max(1, tc | 0); return tc >= H.top ? 1 : Math.round((1 - (H.top - tc) * H.perClass) * 10000) / 10000; }
+function bandOf(tc) { const O = CONFIG.opp; return tc >= O.band1.tcMin && tc <= O.band1.tcMax ? 1 : tc >= O.band2.tcMin && tc <= O.band2.tcMax ? 2 : 0; }
+const myCls = (id, d) => cls(id, d);                                 // 自分の値：持っていればそのクラス、なければ解放時のクラス
+// ランダムな5種類（重複なし・獲得できるダイスだけ）。weights：{N,R,H,L}。only：使うレア度（なければ全部）
+function randomDeck(weights, rnd, only) {
+  const p = pools(), left = {}; for (const r of RARS) left[r] = (only && !only.includes(r)) ? [] : p[r].slice();
+  const deck = [];
+  while (deck.length < 5) {
+    const w = RARS.map(r => left[r].length ? Math.max(0, +weights[r] || 0) : 0), tot = w.reduce((a, b) => a + b, 0);
+    if (!(tot > 0)) break;
+    let x = rnd() * tot, r = RARS[RARS.length - 1];
+    for (let i = 0; i < RARS.length; i++) { x -= w[i]; if (x < 0 && w[i] > 0) { r = RARS[i]; break; } }
+    const L = left[r], id = L.splice(Math.floor(rnd() * L.length), 1)[0];
+    deck.push(id);
+  }
+  return deck;
+}
+const nm = deck => deck.map(t => { const D = E().DICE[t]; return D ? D.name.slice(0, 2) : t; }).join('・');
+// クイックマッチの相手を作る。帯3以上なら null（今までのプールから選ぶ）。返り値はプールのエントリーの形（ai・aiOptions・control・deck・cls・cd・field・fieldLv）＋ rdr（中身の説明）
+function makeOpponent(d, rnd) {
+  d = d || S(); rnd = rnd || Math.random;
+  const tc = curTc(d), band = bandOf(tc), O = CONFIG.opp, control = JSON.parse(JSON.stringify(O.control || {}));
+  const entry = (o, rdr) => Object.assign({ weight: 1, control, startLv: {}, traits: {} }, o, { rdr: Object.assign({ tc, band }, rdr) });
+  if (band === 1) {
+    const B = O.band1, deck = randomDeck(B.rarity, rnd, B.normalOnly.includes(tc) ? ['N'] : null), c = {};
+    for (const t of deck) c[t] = unlockCls(t);
+    return entry({ name: `ランダム編成（${nm(deck)}）`, ai: B.ai, aiOptions: { tc }, deck, cls: c, cd: B.cd, field: B.field, fieldLv: B.fieldLv }, { kind: 'ultralow' });
+  }
+  if (band === 2) {
+    const B = O.band2, myCd = critOf(d);
+    if (rnd() < (+B.rest[tc] || 0)) { // 休憩回：クラス・クリダメはプレイヤーと同じ。手加減なし
+      const deck = randomDeck(B.restRarity[tc] || CONFIG.gacha.rates, rnd), c = {};
+      for (const t of deck) c[t] = myCls(t, d);
+      const field = B.restFields[Math.floor(rnd() * B.restFields.length)];
+      return entry({ name: `ランダム編成（${nm(deck)}）`, ai: B.restAi, aiOptions: {}, deck, cls: c, cd: myCd, field, fieldLv: tc }, { kind: 'rest' });
+    }
+    const k = Math.floor(rnd() * B.pool.length), P = B.pool[k], c = {}, base = {};
+    for (const t of P.deck) { // 2.8.2：（組みこみ＋自分）÷2 切り捨て、上限は組みこみ
+      const b = rarityOf(t) === 'L' ? B.poolLegendCls : tc; base[t] = b;
+      c[t] = Math.min(b, Math.floor((b + myCls(t, d)) / 2));
+    }
+    const cd = Math.min(P.cd, Math.floor((P.cd + myCd) / 2));
+    return entry({ name: `デッキ${k + 1}（${nm(P.deck)}）`, ai: B.poolAi, aiOptions: { tc, inner: B.poolInner }, deck: P.deck.slice(), cls: c, cd, field: P.field, fieldLv: tc },
+      { kind: 'pool', index: k, baseCls: base, baseCd: P.cd });
+  }
+  return null;
+}
+
 // SAVE を作り直すとき（初期化・新しく作る）にも同じ最初の状態にする
 if (typeof SAVE !== 'undefined' && SAVE.setStarter) SAVE.setStarter(starterDice);
 
 return { CONFIG, RARS, RAR_NAME, pools, rarityOf, obtainable, allIds, owned, cls, unlockCls, needFor, progress, isMax, give, crit, critOf,
   starterIds, starterDice, ensureStarter, legendPool, legendTarget, trophyClassOf, grantTrophyRewards, effRates, canPull, pull, summarize, simulate, drawsFor, fixDeck, deckOk, bagList, coopReward, payCoop,
-  streakBonus, applyBattle, payBattle };
+  streakBonus, applyBattle, payBattle, curTc, hpScaleFor, bandOf, randomDeck, makeOpponent };
 })();
 if (typeof module !== 'undefined' && module.exports && typeof document === 'undefined' && typeof window === 'undefined') module.exports = RDR; // node での検証用
 if (typeof RD !== 'undefined') RD.RDR = RDR;
@@ -8142,6 +8766,19 @@ function battleHtml(r) {
   for (const x of r.rewards) h += `<div class="g-up">🎁 報酬：伝説 <b>${esc(DN(x.id))}</b>${x.isNew ? '（新しく解放）' : x.to > x.from ? `（クラス ${x.from}→${x.to}）` : '（1個）'}</div>`;
   return `<div class="g-rw">${h}</div>`;
 }
+// 対戦のクイックマッチの相手・HPの補正（0.8.0〜）。画面の drawOpponent・newGame・オンラインから呼ぶ
+window.RDR_OPP = {
+  // 帯1・帯2なら、プールのエントリーの形（RD.normalizePool を通したもの＋rdr）。帯3以上・作れなかったときは null
+  draw() {
+    try {
+      const e = RDR.makeOpponent(); if (!e) return null;
+      const n = RD.normalizePool({ entries: [e] }, 'rdr_opp').entries[0];
+      n.rdr = e.rdr; return n;
+    } catch (err) { console.warn('RDR_OPP', err); return null; }
+  },
+  tc: () => RDR.curTc(),
+  hpScale: tc => RDR.hpScaleFor(tc == null ? RDR.curTc() : tc),
+};
 window.RDR_REWARD = {
 battle(match, g) { const r = RDR.payBattle(match, g, false); return battleHtml(r); },
 battleQuit(match, g) { return RDR.payBattle(match, g, true); }, // 途中で降参してホームへ：負けとして数える
@@ -8329,6 +8966,21 @@ V('field', 'paradise', { theme: { bg: ['#fffbf2', '#f2e3c6'], track: '#fffdf8', 
 V('field', 'journal', { theme: { bg: ['#7b5535', '#4a301d'], track: '#eedcb7', panel: '#e4cfa3', cell: '#f4e8cb', stroke: '#bea173', label: '#6b4a2a' } });
 V('field', 'plasma', { theme: { bg: ['#8c7652', '#47392a'], track: '#f1e5c6', panel: '#d6be88', cell: '#f2e4be', stroke: '#b39856', label: '#6b5530', panelBorder: '#a07f3e' },
   deco({ ctx, W, H, S }) { ctx.fillStyle = 'rgba(150,80,220,.75)'; const k = 0.5 * S; [[0, 0, 1, 1], [W, 0, -1, 1], [0, H, 1, -1], [W, H, -1, -1]].forEach(([x, y, sx, sy]) => { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + sx * k, y); ctx.lineTo(x, y + sy * k); ctx.fill(); }); } });
+// パープルクラブ（8.3.0〜）：濃い紫のフロアに、下の辺で音に合わせて上下するドットのイコライザー（本家の配色。絵柄はオリジナル）
+V('field', 'purple', { theme: { bg: ['#4b1d6e', '#1d0b33'], track: '#efe2fb', panel: '#5a2a80', cell: '#7b4aa3', stroke: '#c28cf0', label: '#e8d4ff', panelBorder: '#e07bff' },
+  deco({ ctx, W, H, S, now }) { const n = 26, w = W / n, cs = Math.max(2, w * 0.62), T = (now || 0) / 1000;
+    for (let k = 0; k < n; k++) { const h = 2 + Math.floor(3.5 + 3 * Math.sin(T * 3 + k * 0.7) + 1.5 * Math.sin(T * 5.3 + k * 1.9));
+      for (let j = 0; j < h; j++) { ctx.fillStyle = j > 5 ? 'rgba(255,170,230,.85)' : j > 3 ? 'rgba(236,150,240,.7)' : 'rgba(200,110,230,.55)'; ctx.fillRect(k * w + (w - cs) / 2, H - (j + 1) * cs * 1.25, cs, cs); } }
+    ctx.fillStyle = 'rgba(255,200,255,.35)'; for (let k = 0; k < 18; k++) { const x = ((k * 61) % 100) / 100 * W, y = ((k * 29) % 45) / 100 * H; ctx.fillRect(x, y, Math.max(2, S * 0.05), Math.max(2, S * 0.05)); } },
+  // バフマス（8.3.1〜）：ピンクに脈打つ。空いていれば上向きの矢印（攻撃速度）
+  cell(p, g, i, { x0, y0, s, px, py, empty }) {
+    if (!g.vars.purple || !g.vars.purple.includes(i)) return;
+    const { ctx, S } = p, ph = (Math.sin(p.now / 300) + 1) / 2;
+    ctx.fillStyle = `rgba(240,120,230,${0.45 + 0.35 * ph})`; p.roundRect(x0, y0, s, s, 0.1 * S); ctx.fill();
+    ctx.strokeStyle = '#ffb0f4'; ctx.lineWidth = 2; p.roundRect(x0 + 1, y0 + 1, s - 2, s - 2, 0.1 * S); ctx.stroke();
+    if (empty) { ctx.fillStyle = `rgba(255,230,255,${0.6 + 0.3 * ph})`; const w = 0.12 * S, h = 0.2 * S;
+      for (const dx of [-0.13, 0.13]) { const x = px + dx * S; ctx.beginPath(); ctx.moveTo(x, py - h); ctx.lineTo(x + w, py); ctx.lineTo(x + w * 0.4, py); ctx.lineTo(x + w * 0.4, py + h); ctx.lineTo(x - w * 0.4, py + h); ctx.lineTo(x - w * 0.4, py); ctx.lineTo(x - w, py); ctx.closePath(); ctx.fill(); } }
+  } });
 // 空虚（3.6.0〜）：紫の岩場（本家の配色。絵柄はオリジナル）。空虚エリアは黒紫の渦と星屑
 V('field', 'void', { theme: { bg: ['#5d4a78', '#2c2240'], track: '#e7ddf2', panel: '#8d7aa8', cell: '#b6a6cc', stroke: '#6c5a88', label: '#3a2c52', panelBorder: '#a37be0' },
   deco({ ctx, W, H, S }) { ctx.fillStyle = 'rgba(40,28,60,.75)';
@@ -8941,7 +9593,22 @@ V('dice', 'atom', { c2: '#e04ab0',
   // 原子の粒子のダメージ表示（水色で、弾の表示より少し下）
   events: { atomHit(ui, { enemy, amount }) { ui.pop(enemy, { amount, color: '#6fe9ff', size: 0.22 }, 1); } } });
 V('dice', 'atom_650', RD.DICE.atom.view); // 原子（6.5.0）も同じ見た目（3.5.0〜）
-V('dice', 'blizzard', { glyph(p, x, y, r, c) { flake(p.ctx, x, y, r, c); } });
+// 吹雪（8.3.0〜 絵柄を変更）：白い面に青い縁。真ん中に大きな雪の結晶と青い点、上下左右に小さな結晶
+V('dice', 'blizzard', { c2: '#ffffff', rim: ['#6c95e6', '#2f55b8', '#6c95e6'], dragon: '#3a63c8',
+  glyph(p, x, y, r) { const ctx = p.ctx; ctx.save();
+    flake(ctx, x, y, r * 0.75, '#8fb6f2');
+    for (const [u, v] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) flake(ctx, x + u * r * 0.82, y + v * r * 0.82, r * 0.22, '#a9c6f4');
+    ctx.fillStyle = '#3b72e0'; ctx.beginPath(); ctx.arc(x, y, r * 0.16, 0, 7); ctx.fill(); ctx.restore(); } });
+// 吹雪が減速をかけるたびに、フィールド全体に雪が降る（8.3.0〜。いちばん新しい1つだけ描く）
+V('fx', 'blizSnow', { top: true, draw({ ctx, W, H, S }, g, f, a) {
+  let last = null; for (const x of g.fx) if (x.k === 'blizSnow') last = x; if (last !== f) return;
+  const t = 1 - a; ctx.save();
+  ctx.fillStyle = `rgba(210,232,255,${0.22 * Math.min(1, a * 2, t * 6)})`; ctx.fillRect(0, 0, W, H);
+  for (let k = 0; k < 70; k++) { const sx = ((k * 97.13) % 100) / 100, sp = 0.7 + ((k * 37) % 10) / 20, sy = ((k * 53.7) % 100) / 100;
+    const y = ((sy * 0.6 - 0.3) + t * sp * 1.3) * H, x = sx * W + Math.sin(t * 6 + k) * 0.15 * S, rr = (0.025 + ((k * 13) % 5) * 0.008) * S;
+    if (y < -rr || y > H + rr) continue; ctx.globalAlpha = Math.min(1, a * 2.5, t * 8) * 0.95; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(x, y, rr, 0, 7); ctx.fill();
+    if (k % 6 === 0) { ctx.globalAlpha *= 0.9; flake(ctx, x, y, rr * 2.4, '#cfe3ff'); } }
+  ctx.restore(); } });
 // バブル（3.5.0〜）：白い面に虹色の泡と、中心の小さな青い点
 V('dice', 'bubble', { c2: '#9fe6f5', rim: ['#7fd6e8', '#b6e3ff', '#f2b6e6', '#fff2a8', '#a8f0c8'],
   glyph(p, x, y, r, c) { const ctx = p.ctx; const g = ctx.createRadialGradient(x - r * 0.25, y - r * 0.3, r * 0.05, x, y, r * 0.85);
@@ -9232,12 +9899,16 @@ V('fx', 'elecChain', { draw({ ctx, X, Y, S }, g, f, a) {
   for (const [x, y] of P) { ctx.fillStyle = Y2 ? 'rgba(255,210,80,.45)' : 'rgba(255,120,120,.45)'; ctx.beginPath(); ctx.arc(x, y, 0.16 * S, 0, 7); ctx.fill(); }
   ctx.restore(); } });
 // 歯車（英雄）：灰色の面に2つの歯車。つながっている歯車どうしの間に、かみ合う小さな歯車を出す
-function cogShape(ctx, x, y, R, n, col, hole) {
+function cogShape(ctx, x, y, R, n, col, hole, rot) {
   ctx.fillStyle = col; ctx.beginPath();
-  for (let k = 0; k < n * 2; k++) { const a = k / (n * 2) * Math.PI * 2, rr = k % 2 ? R * 0.78 : R; ctx.lineTo(x + Math.cos(a - 0.12) * rr, y + Math.sin(a - 0.12) * rr); ctx.lineTo(x + Math.cos(a + 0.12) * rr, y + Math.sin(a + 0.12) * rr); }
+  for (let k = 0; k < n * 2; k++) { const a = k / (n * 2) * Math.PI * 2 + (rot || 0), rr = k % 2 ? R * 0.78 : R; ctx.lineTo(x + Math.cos(a - 0.12) * rr, y + Math.sin(a - 0.12) * rr); ctx.lineTo(x + Math.cos(a + 0.12) * rr, y + Math.sin(a + 0.12) * rr); }
   ctx.closePath(); ctx.fill(); if (hole) { ctx.fillStyle = hole; ctx.beginPath(); ctx.arc(x, y, R * 0.35, 0, 7); ctx.fill(); } }
 V('dice', 'cog', { c2: '#eef0f3',
-  glyph(p, x, y, r, c, c2, bg) { const ctx = p.ctx; ctx.save(); cogShape(ctx, x - r * 0.3, y - r * 0.25, r * 0.55, 8, c, bg); cogShape(ctx, x + r * 0.42, y + r * 0.38, r * 0.42, 7, c, bg); ctx.restore(); } });
+  // つながった歯車があると回る（8.3.0〜、ユーザー指定）。つながった数（自分を除く）が多いほど速い。大小の歯車は逆向きに噛み合って回る
+  glyph(p, x, y, r, c, c2, bg) { const ctx = p.ctx; let n = 0;
+    try { if (p.game && p.cell >= 0 && p.die) n = RD.DICE[p.die.type].linked(p.game, p.cell); } catch (e) {}
+    const a = n ? (p.now || 0) / 1000 * (0.8 + 0.7 * n) : 0;
+    ctx.save(); cogShape(ctx, x - r * 0.3, y - r * 0.25, r * 0.55, 8, c, bg, a); cogShape(ctx, x + r * 0.42, y + r * 0.38, r * 0.42, 7, c, bg, -a * 8 / 7 + 0.2); ctx.restore(); } });
 // 守護者：生成りの面に、緑の葉の縁どりと盾。下の数字が［強化］の段階（上限は出目）
 V('dice', 'guardian', { c2: '#f3f0e2',
   glyph(p, x, y, r, c) { const ctx = p.ctx; ctx.save();
@@ -10541,6 +11212,7 @@ function syncModeUI(){
 function newGame(){
   cfg = readCfg();
   const m = mode();
+  if (m==='rpvai' && window.RDR_OPP) { const s=window.RDR_OPP.hpScale(); if (s!==1) cfg.hpScale=s; } // リリース版 0.8.0〜：HPの補正（2.9.1）
   if(ai) lastAiMemory=ai.memory;
   ai = null; oppAi = null;
   curEntry = null; selfEntry = null;
@@ -10782,6 +11454,13 @@ function drawBoard(g, main, agent){
   if(flow>0){ ctx.fillStyle='#23874a'; ctx.font=`bold ${0.2*S}px sans-serif`; ctx.fillText(`${oppSpeedLabel(g.opp)} +${Math.round(flow*100)}%`,X(2.5),Y(3.15)+(FLIP?0.07*S:0)); }
   // 通路の設置物（フィールドの砂など）・盾
   if(FV.under) FV.under(P,g);
+  if(g.vars.dust && g.vars.dust.length){ // 相手の砂嵐の砂埃（通路。中のモンスターは受けるダメージが減る。協力は増える。8.3.0〜）
+    for(const u of g.vars.dust){ if(g.t>=u.until) continue; const a=Math.max(0,Math.min(1,(u.until-g.t)/0.6,(g.t-(u.until-5))/0.3+0.2)), [ux,uy]=g.posXY(u.pos,{lane:u.lane}), R0=(u.r+0.25)*S, gx=X(ux), gy=Y(uy);
+      const gr=ctx.createRadialGradient(gx,gy,0,gx,gy,R0); gr.addColorStop(0,`rgba(196,150,74,${0.7*a})`); gr.addColorStop(0.65,`rgba(210,172,104,${0.45*a})`); gr.addColorStop(1,'rgba(210,172,104,0)');
+      ctx.fillStyle=gr; ctx.beginPath(); ctx.arc(gx,gy,R0,0,7); ctx.fill();
+      ctx.save(); ctx.globalAlpha=0.8*a; ctx.fillStyle=u.up?'#ffe7a8':'#9c7434';
+      for(let j=0;j<7;j++){ const ang=j*0.9+g.t*(2.2+j%3), rr=R0*(0.3+0.1*(j%5)); ctx.beginPath(); ctx.arc(gx+Math.cos(ang)*rr, gy+Math.sin(ang)*rr*0.7, Math.max(1,0.03*S), 0, 7); ctx.fill(); }
+      ctx.restore(); } }
   for(const t of g.cfg.deck){ const DV=DICE[t].view; if(DV&&DV.under) DV.under(P,g); } // ダイスの通路の設置物（地震の範囲。4.0.0〜）
   for(const s of g.shields) drawShieldBar(g,s); // 盾（7.0.0〜：本家の動画に合わせて、黄黒しまのバーと茶色の板）
   // 表示用エフェクトを描く（under：敵より下に描くものだけ／上に描くものだけ。fadeBy：このキーが同じものは、新しいのが出るたびに前のを薄くする。AnotherRD 0.7.4〜）
@@ -10870,10 +11549,6 @@ function drawBoard(g, main, agent){
   }
   if(FV.top) FV.top(P,g); // ダイスの上に描くフィールドの演出
   for(const s of g.shields) drawShieldBall(g,s); // 盾を投げる球（ダイスの上を飛ぶ。7.0.0〜）
-  if(g.vars.dust && g.vars.dust.length){ // 相手の砂嵐の砂埃（かぶったダイスは与えるダメージが減る。5.0.0〜）
-    for(const u of g.vars.dust){ if(g.t>=u.until) continue; const a=Math.min(1,(u.until-g.t)/0.6), R0=(u.r+0.12)*S, gx=X(u.x), gy=Y(u.y);
-      const gr=ctx.createRadialGradient(gx,gy,0,gx,gy,R0); gr.addColorStop(0,`rgba(190,150,80,${0.6*a})`); gr.addColorStop(0.7,`rgba(200,165,100,${0.4*a})`); gr.addColorStop(1,'rgba(200,165,100,0)');
-      ctx.fillStyle=gr; ctx.beginPath(); ctx.arc(gx,gy,R0,0,7); ctx.fill(); } }
   drawActFx(g); // 月・太陽が活性になった瞬間の模様（3.10.4〜）
   // ダイスごとの重ね描き（view.overlay：原子の回転粒子など）
   for(let i=0;i<15;i++){const d=g.board[i]; if(!d) continue; const V=DICE[d.type].view; if(!V||!V.overlay) continue;
@@ -11394,7 +12069,7 @@ function drawDie(g,d,px,py,i){
   const badge=V.badge?V.badge(g,d):null;
   // 記号（出目の点の下のレイヤー）
   if(V.deco) V.deco(P,g,d,{px,cy,x,y,w,fh,s},C); // 面の飾り（極限の花形の面と宝石。5.1.0〜）
-  P.die=d; P.now=now; ctx.save(); ctx.globalAlpha=badge!=null?0.25:0.55; (V.glyph||defaultGlyph)(P,px,cy,0.24*S,C,C2,face); ctx.restore(); P.die=null; ctx.textAlign='center'; // P.die：記号から今のダイスを見られる（強化歯車の回転。3.14.0〜）
+  P.die=d; P.game=g; P.cell=i; P.now=now; ctx.save(); ctx.globalAlpha=badge!=null?0.25:0.55; (V.glyph||defaultGlyph)(P,px,cy,0.24*S,C,C2,face); ctx.restore(); P.die=null; ctx.textAlign='center'; // P.die：記号から今のダイスを見られる（強化歯車の回転。3.14.0〜）
   if(badge==null && showName){ ctx.fillStyle=V.nameColor||mixHex(C,'#0d0f14',0.55); ctx.font=`bold ${0.12*S}px sans-serif`;
     const nm=V.shortName||D.name, txt=V.nameAlways?nm:nm.slice(0,4); // nameAlways：切らずに、はみ出すときは字を小さく（0.2.3〜）
     if(V.nameAlways){ const mw=ctx.measureText(txt).width; if(mw>w*0.86) ctx.font=`bold ${0.12*S*w*0.86/mw}px sans-serif`; }
@@ -11813,7 +12488,7 @@ function startOppAI(){
   oppAi=null;
   if(curEntry){ // ランダム対戦：エントリーのAI・AIの設定・動かし方（AIの速度）。両側共通のチェックはそのまま使う
     const e=curEntry.entry;
-    try{ oppAi=new RD.AgentController(oppGame,e.ai,Object.assign(RD.poolControl(e),{pauseWhileThinking:$('aiWait').checked, agentLimits:$('aiOwnLim').checked, tag:'[相手AI]'})); }
+    try{ oppAi=new RD.AgentController(oppGame,e.ai,Object.assign(RD.poolControl(e),{pauseWhileThinking:$('aiWait').checked, agentLimits:(e.rdr?true:$('aiOwnLim').checked), tag:'[相手AI]'})); }
     catch(err){ $('aiErr').textContent='相手のAIを開始できません：'+err.message; }
     showLimNote(); return;
   }
@@ -12065,6 +12740,7 @@ function editPool(fn){ // このブラウザのプールを書き換えて保存
 function newPoolId(base, bp){ bp=bp||browserPools(); let id=String(base||'pool').replace(/[^\w\-]/g,'_').slice(0,40)||'pool', n=1, x=id; while(bp[x]) x=id+'_'+(++n); return x; }
 // ランダム対戦の相手を抽選。返り値は Match の sides[1]（使える相手がいなければ null）
 function drawOpponent(c, kind){
+  if(kind!=='coop' && mode()==='rpvai' && window.RDR_OPP){ const e=window.RDR_OPP.draw(); if(e){ curEntry={key:'rdr', poolName:'リリース版の相手', index:-1, entry:e}; $('plMsg').textContent=`相手：${e.name}`; return RD.poolSide(e, {version:c.version}); } } // リリース版 0.8.0〜：帯1・帯2の相手
   const P=curPool(kind||'battle'), mate=kind==='coop'; // 協力の味方プールからも（8.1.0〜）
   if(!P){ lastDrawMsg='プールがないので、相手の欄の設定で始めました。'; return null; }
   const excl = $('plNoRepeat').checked && lastPick.key===P.key ? lastPick.index : null;
@@ -12557,7 +13233,7 @@ function nInit(){
   $('nVerInfo').textContent=`ランダムダイス リリース版 v${RD.RELEASE_VERSION}（もと：${RD.BASE_VERSION}）`;
   // 最初の画面：前に選んだ方。URL に #admin・#mode=…・#demo があれば、その回だけ管理者モード
   nSetMode(true, {import:false, save:false}); // リリース版：いつも新しいUI（管理者モードはない）
-  window.RDR_UI = { refresh: ()=>{ for(const D of NS.decks) RDR.fixDeck(D); nSave(); nRender(); } }; // ガチャ・テスト用のボタンから、上の帯・カバンを描き直す
+  window.RDR_UI = { refresh: ()=>{ for(const D of NS.decks) RDR.fixDeck(D); nSave(); nRender(); }, state: ()=>({ mode: mode(), curEntry, match, oppGame, oppAi }) }; // ガチャ・テスト用のボタンから、上の帯・カバンを描き直す
   window.addEventListener('resize',()=>{ if(nOn&&nHold) nRender(); });
 }
 function nRenderSet(){
@@ -12624,7 +13300,7 @@ function onlSend(o) { return !!onl.link && onl.link.send(o); }
 const onlOpen = () => !!onl.link && onl.link.open;
 function onlHello() { onlSend({ t: 'hi', proto: NET.PROTO, fp: ONL_FP, side: onl.mySide, name: onlName(), dev: onl.dev, match: onl.sess ? { id: onl.sess.id } : null }); }
 function onlSendLobby() { if (onl.role === 'host') onlSend({ t: 'lobby', version: curVer(), hpSpec: $('cHp').value, text: onlLobbyText(), name: onlName() }); }
-function onlSendSide() { if (onl.role === 'guest') onlSend({ t: 'side', side: onlMySide(), name: onlName() }); }
+function onlSendSide() { if (onl.role === 'guest') onlSend({ t: 'side', side: onlMySide(), name: onlName(), tc: window.RDR_OPP ? window.RDR_OPP.tc() : null }); }
 // 開いた link をつなぐ（ホストは、最初の hi で受け入れるか決める）
 function onlAttach(L) {
   L.onmessage = m => onlMsg(L, m);
@@ -12677,7 +13353,7 @@ function onlOnLobby(m) {
 }
 function onlOnSide(m) {
   if (onl.role !== 'host') return;
-  onl.peer.name = String(m.name || onl.peer.name || '').slice(0, 16);
+  onl.peer.name = String(m.name || onl.peer.name || '').slice(0, 16); onl.peer.tc = Math.max(0, +m.tc || 0) | 0; // リリース版 0.8.0〜
   try { onl.peer.side = onlCleanSide(m.side); } catch (e) { onl.peer.side = null; }
   onl.peer.why = onl.peer.side ? onlSideProblems(onl.peer.side, curVer()) : ['形が正しくありません'];
   onlRender();
@@ -12735,6 +13411,7 @@ function onlHostStart() {
   const c = readCfg(), a = new Uint32Array(1); crypto.getRandomValues(a);
   const start = { cfg: c, sides: [mine, onl.peer.side], seed: (a[0] >>> 0) || 1, id: 'm' + Date.now().toString(36) + NETLINK.rand(5), names: [onlName(), onl.peer.name || 'ゲスト'] };
   start.cfg.seed = start.seed;
+  if (window.RDR_OPP) { const t=[window.RDR_OPP.tc(), onl.peer.tc].filter(x=>x>0), s=window.RDR_OPP.hpScale(Math.min(...t)); if (s!==1) start.cfg.hpScale=s; } // リリース版 0.8.0〜：HPの補正は低いほうのトロフィークラス
   onlSend({ t: 'start', start });
   onlBegin(start);
   onlSay('対戦を始めました');
