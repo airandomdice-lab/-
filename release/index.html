@@ -252,6 +252,8 @@ body.nui-on .side{display:none}
 .g-card .nm{font-size:10px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .g-card .rr,.g-card .pg{font-size:9.5px;color:#5a6290}
 .g-card .cl{font-size:10.5px;font-weight:900}
+.g-bt{margin:4px auto;border-collapse:collapse;font-size:14px;background:none}.g-bt th,.g-bt td{background:none!important;border:none!important}.g-bt th{text-align:left;padding:2px 14px 2px 0;color:#3a4270;font-weight:900}.g-bt td{text-align:right;padding:2px 0 2px 14px;white-space:nowrap}.g-bt tr.tot{border-top:2px solid #9aa3cf}.g-bt tr.tot th,.g-bt tr.tot td{padding-top:5px;font-size:16px}
+.g-tr{font-size:14px;margin-top:4px}.g-tr b{font-size:18px;color:#b8860b}.g-tr small{font-size:11px;color:#5a6290}.g-up{margin-top:4px;font-size:14px;color:#c0392b}
 .g-rw{margin-top:8px;font-size:15px;font-weight:900;color:#1f5ea8}.g-rw b{font-size:20px;color:#1f8fd8}.g-rw small{font-size:11px;font-weight:700;color:#5a6290}
 /* リリース版：管理者モードの画面（右の欄・帯）は出さない */
 .side,.admbar{display:none!important}
@@ -7426,7 +7428,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = RD; // nod
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.6.0';
+RD.RELEASE_VERSION = '0.7.0';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
 </script>
 <script>
@@ -7445,7 +7447,7 @@ RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョン
 const SAVE = (function () {
 'use strict';
 const KEY = 'rdr_save', KEY_BROKEN = 'rdr_save_broken', KEY_PREV = 'rdr_save_prev';
-const FORMAT = 1;                 // 保存の形の版（中身の形を変えたら上げて、MIGRATIONS に直し方を足す）
+const FORMAT = 2;                 // 保存の形の版（中身の形を変えたら上げて、MIGRATIONS に直し方を足す）。2：連勝数 streak（リリース版 0.7.0）
 const CODE_FORMAT = 1;            // セーブコードの形式の版
 const CODE_PREFIX = 'RDR-';
 const SECRET = 'rdr•another-random-dice•release•save';   // 検査値の鍵（変えると今までのコードが読めなくなる）
@@ -7458,7 +7460,7 @@ const ID_MAP = {
 
 // 古い形 → 今の形。MIGRATIONS[n] は 版n → 版n+1。1つずつ順に当てる。
 const MIGRATIONS = {
-  // 1: d => { d.newField = 0; return d; },   // 版1 → 版2 の例
+  1: d => { d.streak = 0; return d; },   // 版1 → 版2：連勝数を足す（0.7.0）
 };
 
 const now = () => Date.now();
@@ -7485,6 +7487,7 @@ function fresh() {
     dice: starterDice(),          // 持っているダイス（あれば解放済み）：{ ID: { cls: クラス, n: 所持個数（クラスアップ用） } }
     gems: 0,                      // ガチャ石
     trophy: 0, trophyMax: 0,      // トロフィー・最大トロフィー（トロフィークラス・ランク帯は trophy から出す。ランク帯の形は未決）
+    streak: 0,                    // 連勝数（NPC とのクイックマッチ。負けると0。0.7.0〜）
     battle: { win: 0, lose: 0 },  // 対戦の勝敗（NPC。オンラインは数えるか未決）
     coop: { best: 0, plays: 0 },  // 協力の最高ウェーブ・遊んだ回数
     first: { battle: {}, coop: {} }, // ウェーブ初達成の記録：{ ウェーブ: 達成した時刻 }
@@ -7507,6 +7510,7 @@ function normalize(d) {
   }
   r.gems = int(o.gems, 0, 0);
   r.trophy = int(o.trophy, 0, 0); r.trophyMax = Math.max(int(o.trophyMax, 0, 0), r.trophy);
+  r.streak = int(o.streak, 0, 0);
   const b = isObj(o.battle) ? o.battle : {}; r.battle = { win: int(b.win, 0, 0), lose: int(b.lose, 0, 0) };
   const c = isObj(o.coop) ? o.coop : {}; r.coop = { best: int(c.best, 0, 0), plays: int(c.plays, 0, 0) };
   const fw = isObj(o.first) ? o.first : {}; r.first = {};
@@ -7781,6 +7785,10 @@ const CONFIG = {
     // ① 報酬で配る伝説：{ トロフィークラス: ID }。トロフィーを作るときに呼ぶ（いまは仕組みだけ。grantTrophyRewards）
     rewards: { 5: 'typhoon', 6: 'summon', 8: 'joker', 12: 'atom_650', 13: 'nutrient', 14: 'hell', 15: 'lightsword', 16: 'nuke', 19: 'yinyang' },
   },
+  // トロフィー（0.7.0〜。仕様書 2.7）：NPC とのクイックマッチだけで増減する。オンライン対戦・相手の指定は関係しない
+  //   連勝ボーナス：n連勝目（n ≥ streakFrom）は streakBase ＋ streakStep ×（n − streakFrom）。上限なし。負けると連勝数は0
+  //   ランク帯（9000 より上）の増減は未決なので、いまは同じ式
+  trophy: { win: 50, lose: -30, streakFrom: 2, streakBase: 5, streakStep: 2, floor: 0 },
   // トロフィークラス 1〜20 の区切り（その値以上で所属。仕様書 2.7）
   trophyClass: [0, 300, 600, 1000, 1300, 1600, 2000, 2300, 2600, 3000, 3300, 3600, 4000, 4500, 5000, 5500, 6000, 7000, 8000, 9000],
   // ガチャ石の報酬（0.5.0〜。仕様書 2.6。0.5.1 で 0.17 の量に＝4倍）
@@ -7788,6 +7796,8 @@ const CONFIG = {
     // 協力：越えたウェーブ1つごと（ウェーブの種類はエンジンの CoopMatch.waveKind）。normal・mid＝雑魚ウェーブ、boss＝ボスウェーブ、
     //       rushFast＝ボスラッシュの雑魚（スピード＋中ボス）、rushBoss＝ボスラッシュのボスウェーブ
     coop: { normal: 40, mid: 40, boss: 80, rushFast: 40, rushBoss: 160 },
+    // 対戦（0.7.0〜）：獲得トロフィー × perTrophy（連勝ボーナス込み。負けは0）＋ 到達ウェーブ × perWave（勝ち負けに関係なく）
+    battle: { perTrophy: 12, perWave: 20 },
   },
 };
 const RARS = ['N', 'R', 'H', 'L'];
@@ -8004,11 +8014,39 @@ function payCoop(match, g) {
   return r;
 }
 
+// ######################## トロフィー・対戦の石（0.7.0〜） ########################
+const streakBonus = n => { const T = CONFIG.trophy; return n >= T.streakFrom ? T.streakBase + T.streakStep * (n - T.streakFrom) : 0; };
+// 対戦の結果をセーブに入れる（d を直接書き換える）。win：true＝勝ち・false＝負け・null＝引き分け（上限ウェーブ）。wave：到達ウェーブ
+function applyBattle(d, win, wave) {
+  const T = CONFIG.trophy, B = CONFIG.reward.battle, t0 = d.trophy || 0, tcFrom = trophyClassOf(Math.max(d.trophyMax || 0, t0));
+  let base = 0, bonus = 0;
+  if (win === true) { d.streak = (d.streak || 0) + 1; base = T.win; bonus = streakBonus(d.streak); d.battle.win++; }
+  else if (win === false) { d.streak = 0; base = T.lose; d.battle.lose++; }
+  d.trophy = Math.max(T.floor, t0 + base + bonus);
+  const dTrophy = d.trophy - t0;                       // 0 より下がらないので、負けの減りは −30 より小さいことがある
+  d.trophyMax = Math.max(d.trophyMax || 0, d.trophy);
+  const gemsT = Math.max(0, dTrophy) * B.perTrophy, gemsW = Math.max(0, wave | 0) * B.perWave;
+  d.gems += gemsT + gemsW;
+  const tcTo = trophyClassOf(d.trophyMax);
+  const rewards = tcTo > tcFrom ? grantTrophyRewards(d) : [];  // トロフィークラスが上がったら報酬の伝説（2.5.1①）
+  return { win, base, bonus, streak: d.streak, dTrophy, trophy: d.trophy, trophyMax: d.trophyMax, gemsT, gemsW, gems: gemsT + gemsW, wave: wave | 0, tcFrom, tcTo, tc: trophyClassOf(d.trophy), rewards };
+}
+// 対戦の試合で1回だけ（クイックマッチの結果の窓・途中で降参したとき）。my：自分の盤面（Game）
+function payBattle(match, my, surrender) {
+  if (!match || match.coop || match._rdrPaid) return null;
+  if (!surrender && !match.over) return null;
+  match._rdrPaid = true;
+  const win = surrender ? false : match.winner === 0 ? true : match.winner == null ? null : false;
+  let r = null; SAVE.update(d => { r = applyBattle(d, win, my ? my.wave : match.wave); });
+  return r;
+}
+
 // SAVE を作り直すとき（初期化・新しく作る）にも同じ最初の状態にする
 if (typeof SAVE !== 'undefined' && SAVE.setStarter) SAVE.setStarter(starterDice);
 
 return { CONFIG, RARS, RAR_NAME, pools, rarityOf, obtainable, allIds, owned, cls, unlockCls, needFor, progress, isMax, give, crit, critOf,
-  starterIds, starterDice, ensureStarter, legendPool, legendTarget, trophyClassOf, grantTrophyRewards, effRates, canPull, pull, summarize, simulate, drawsFor, fixDeck, deckOk, bagList, coopReward, payCoop };
+  starterIds, starterDice, ensureStarter, legendPool, legendTarget, trophyClassOf, grantTrophyRewards, effRates, canPull, pull, summarize, simulate, drawsFor, fixDeck, deckOk, bagList, coopReward, payCoop,
+  streakBonus, applyBattle, payBattle };
 })();
 if (typeof module !== 'undefined' && module.exports && typeof document === 'undefined' && typeof window === 'undefined') module.exports = RDR; // node での検証用
 if (typeof RD !== 'undefined') RD.RDR = RDR;
@@ -8090,7 +8128,24 @@ function init() {
 window.RDR_GACHA = { render, showResult };
 // 協力の結果の窓に出す1行（0.5.0〜）。払ったときだけ HTML を返す
 const KIND_NAME = { normal: '雑魚', mid: '中ボス', boss: 'ボス', rushFast: 'ボスラッシュの雑魚', rushBoss: 'ボスラッシュのボス' };
-window.RDR_REWARD = { coop(match, g) {
+const ROW = (label, tro, gem) => `<tr><th>${label}</th><td>${tro == null ? '' : `🏆 ${tro >= 0 ? '+' : ''}${tro}`}</td><td>${gem == null ? '' : `💎 +${gem}`}</td></tr>`;
+function battleHtml(r) {
+  if (!r) return '';
+  const B = RDR.CONFIG.reward.battle;
+  let h = '<table class="g-bt">';
+  h += ROW(r.win === true ? '勝利' : r.win === false ? '敗北' : '引き分け', r.win == null ? 0 : r.win ? r.base : r.dTrophy, r.win ? r.base * B.perTrophy : 0);
+  if (r.bonus) h += ROW(`${r.streak}連勝`, r.bonus, r.bonus * B.perTrophy);
+  h += ROW(`ウェーブ ${r.wave}`, null, r.gemsW);
+  h += `<tr class="tot"><th>合計</th><td>🏆 ${r.dTrophy >= 0 ? '+' : ''}${r.dTrophy}</td><td>💎 +${r.gems}</td></tr></table>`;
+  h += `<div class="g-tr">🏆 <b>${r.trophy}</b>（クラス ${r.tc}）${r.streak >= 2 ? `・${r.streak}連勝中` : ''}<br><small>最高 ${r.trophyMax}・のこりの石 ${SAVE.get().gems}</small></div>`;
+  if (r.tcTo > r.tcFrom) h += `<div class="g-up">トロフィークラス ${r.tcTo} に上がりました！</div>`;
+  for (const x of r.rewards) h += `<div class="g-up">🎁 報酬：伝説 <b>${esc(DN(x.id))}</b>${x.isNew ? '（新しく解放）' : x.to > x.from ? `（クラス ${x.from}→${x.to}）` : '（1個）'}</div>`;
+  return `<div class="g-rw">${h}</div>`;
+}
+window.RDR_REWARD = {
+battle(match, g) { const r = RDR.payBattle(match, g, false); return battleHtml(r); },
+battleQuit(match, g) { return RDR.payBattle(match, g, true); }, // 途中で降参してホームへ：負けとして数える
+coop(match, g) {
   const r = RDR.payCoop(match, g); if (!r) return '';
   const R = RDR.CONFIG.reward.coop, parts = Object.keys(r.cnt).map(k => `${KIND_NAME[k] || k} ${r.cnt[k]}×${R[k]}`);
   return `<div class="g-rw">💎 ガチャ石 <b>+${r.gems}</b>${parts.length ? `<small>（${esc(parts.join('・'))}）</small>` : '<small>（越えたウェーブなし）</small>'}<br><small>のこり ${SAVE.get().gems}</small></div>`;
@@ -12292,7 +12347,7 @@ function nVerShort(){ const v=curVer(); return v===RD.MIX ? '複合' : 'v'+v; }
 function nRenderTop(){
   $('nBadge').textContent=NS.cur+1;
   $('nTitle').textContent=`デッキ ${NS.cur+1}　${nFieldName(nDeck().field)}`;
-  $('nSub').textContent=`クリダメ ${RDR.crit()}%・クリ率 ${nCritPct()}%・💎 ${SAVE.get().gems}`;
+  { const d=SAVE.get(); $('nSub').textContent=`🏆 ${d.trophy}（クラス ${RDR.trophyClassOf(d.trophy)}）・クリダメ ${RDR.crit()}%・💎 ${d.gems}`; }
   [...$('nNav').children].forEach(b=>b.classList.toggle('act', b.dataset.s===nScr));
   for(const [id,s] of [['nHome','home'],['nBag','bag'],['nGacha','gacha']]) $(id).classList.toggle('act', s===nScr);
 }
@@ -12413,7 +12468,8 @@ function nShowResult(){
   else if(m){ const w=m.winner; t.textContent = w==null?'試合終了':w===0?'勝利':'敗北'; t.className = w===0?'':'lose'; } else { t.textContent='練習 終了'; t.className='lose'; }
   const nm = selfEntry&&curEntry ? `${esc(selfEntry.entry.name)} 対 ${esc(curEntry.entry.name)}` : curEntry ? '相手：'+esc(curEntry.entry.name) : oppGame ? '相手：'+esc((RD.AGENTS[oppAgentId()]||{}).name||'AI') : '';
   $('nResSub').innerHTML = (m&&m.coop ? `<b>${m.wave} ウェーブまで到達</b><br>相方：${esc(curEntry?curEntry.entry.name:(RD.AGENTS[oppAgentId()]||{}).name||'AI')}` : `<b>${game.wave} ウェーブ</b>${nm?'<br>'+nm:''}`)
-    + (m&&m.coop&&window.RDR_REWARD ? window.RDR_REWARD.coop(m, game) : ''); // リリース版 0.5.0〜：協力のガチャ石
+    + (m&&m.coop&&window.RDR_REWARD ? window.RDR_REWARD.coop(m, game) : '') // リリース版 0.5.0〜：協力のガチャ石
+    + (m&&!m.coop&&mode()==='rpvai'&&window.RDR_REWARD ? window.RDR_REWARD.battle(m, game) : ''); // リリース版 0.7.0〜：トロフィー・対戦の石
   $('nResDeck').innerHTML = oppGame ? oppGame.cfg.deck.map(x=>`<canvas data-t="${x}"></canvas>`).join('') : '';
   $('nResAgain').textContent = !m ? 'もう一度' : m.coop ? (isRandom(mode())?'もう一度（次の相方）':'もう一度') : bothPool(mode()) ? '再戦（次の組み合わせ）' : isRandom(mode()) ? '再戦（次の相手）' : '再戦';
   nOpen('mResult');
@@ -12431,7 +12487,7 @@ function nSetMode(on, opt){
   if(on){ // 管理者 → 新しいUI：入力欄の中身を、いまのデッキ番号へ取り込む（起動時は取り込まない）
     nOn=true; if(opt.import!==false) nImportForm();
     document.body.classList.add('nui-on'); document.body.classList.toggle('nui-ev', !!NS.ev);
-    nBorrow($('seasonRow'), $('nRuleHost')); // リリース版：HP増加の仕様（hpRow）は借りない（6.0.5 に固定） nBorrow($('bossSet'), $('nRuleHost')); nBorrow($('lbSet'), $('nRuleHost'));
+    /* リリース版：HP増加の仕様（hpRow）は借りない（6.0.5 に固定） */ nBorrow($('seasonRow'), $('nRuleHost')); nBorrow($('bossSet'), $('nRuleHost')); nBorrow($('lbSet'), $('nRuleHost'));
     for(const id of ['poolSet','oppSet','nOppCtl','patSet','startSet','assumeSet']) nBorrow($(id), $('nAdvHost'));
     nBorrow($('pAbout'), $('nHelpHost')); // リリース版：AIの窓（AIファイル・自分側のAI）はない
     $('bossSet').open=true; aiOn=false; ai=null; oppAi=null; syncAIBtn();
@@ -12490,7 +12546,7 @@ function nInit(){
     $('nMenuFull').style.display=$('bFull').style.display; nOpen('mMenu'); };
   $('nMenuRestart').onclick=()=>nStart(mode());
   $('nMenuFull').onclick=()=>$('bFull').click();
-  $('nMenuHome').onclick=()=>{ nClose(); aiOn=false; ai=null; oppAi=null; syncAIBtn(); nShow('home'); };
+  $('nMenuHome').onclick=()=>{ if(match&&!match.coop&&!match.over&&mode()==='rpvai'&&window.RDR_REWARD) window.RDR_REWARD.battleQuit(match, game); nClose(); aiOn=false; ai=null; oppAi=null; syncAIBtn(); nShow('home'); };
   $('nResAgain').onclick=()=>nStart(mode());
   $('nResHome').onclick=()=>$('nMenuHome').onclick();
   // 設定
