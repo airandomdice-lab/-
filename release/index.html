@@ -7425,7 +7425,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = RD; // nod
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.5.0';
+RD.RELEASE_VERSION = '0.5.1';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
 </script>
 <script>
@@ -7765,21 +7765,21 @@ const CONFIG = {
   crit: { base: 111, perClass: 3 },
   // ガチャ
   gacha: {
-    price: { 1: 300, 10: 3000, 100: 30000 },        // 100連の値段は未決（仮に単発の100回分）
+    price: { 1: 300, 10: 3000, 100: 27000 },        // 100連は10連10回分の1割引き（仕様書 2.5。0.14）
     rates: { N: 50, R: 30, H: 19, L: 1 },            // %
     bonus: { 10: { H: 90, L: 10 }, 100: { H: 55, L: 45 } }, // おまけ1個のレア度
-    bonus10In100: false,                             // 100連に10連のおまけ（10回分）も付けるか（未決。いまは付けない）
+    bonus10In100: true,                              // 100連に10連のおまけ10個も付ける（おまけは合計11個。仕様書 2.5。0.15）
     skipMaxedInRarity: false,                        // レア度の中で、最大クラスのダイスを抽選から外すか（いまは外さない＝出たら捨てる）
     // 伝説のプール：トロフィーが from 以上のとき使う（いちばん大きい from のもの）。ids：null なら伝説すべて。weights：{ID: 重み}（書いていない伝説は1）
     legendPools: [
       { from: 0, ids: null, weights: {} },
     ],
   },
-  // ガチャ石の報酬（0.5.0〜。仕様書 2.6）
+  // ガチャ石の報酬（0.5.0〜。仕様書 2.6。0.5.1 で 0.17 の量に＝4倍）
   reward: {
     // 協力：越えたウェーブ1つごと（ウェーブの種類はエンジンの CoopMatch.waveKind）。normal・mid＝雑魚ウェーブ、boss＝ボスウェーブ、
     //       rushFast＝ボスラッシュの雑魚（スピード＋中ボス）、rushBoss＝ボスラッシュのボスウェーブ
-    coop: { normal: 10, mid: 10, boss: 20, rushFast: 10, rushBoss: 40 },
+    coop: { normal: 40, mid: 40, boss: 80, rushFast: 40, rushBoss: 160 },
   },
 };
 const RARS = ['N', 'R', 'H', 'L'];
@@ -8007,7 +8007,7 @@ function render() {
   $('nGaNote').textContent = all.ok || /石/.test(all.why) ? '' : all.why;
   $('nGaRates').innerHTML = `<div><b>出るレア度</b>　${esc(rateLine(G.rates))}</div>`
     + `<div><b>10連のおまけ</b>　1個（${esc(rateLine(G.bonus[10]))}）</div>`
-    + `<div><b>100連のおまけ</b>　1個（${esc(rateLine(G.bonus[100]))}）${G.bonus10In100 ? '＋10連のおまけ10回分' : ''}</div>`
+    + `<div><b>100連のおまけ</b>　1個（${esc(rateLine(G.bonus[100]))}）${G.bonus10In100 ? '＋10連のおまけ10個（おまけは合計11個）' : ''}</div>`
     + `<div class="sm">レア度の中のダイスは同じ確率（伝説はプールの重み）。そのレア度のダイスが全部最大クラスなら、その確率は1つ上のレア度へ回ります。最大クラスのダイスが出たときは、その分はもらえません。</div>`;
   const p = RDR.pools(), own = r => p[r].filter(id => RDR.owned(id)).length, mx = r => p[r].filter(id => RDR.isMax(id)).length;
   $('nGaHave').innerHTML = RDR.RARS.map(r => `<span class="r${r}">${RDR.RAR_NAME[r]} ${own(r)}/${p[r].length}${mx(r) ? `（最大 ${mx(r)}）` : ''}</span>`).join('');
