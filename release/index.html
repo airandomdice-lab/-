@@ -486,6 +486,7 @@ body.nui-on[data-scr="battle"] .n-shell{display:none}
           <b>テスト用（URL の #rdrtest のときだけ）</b>
           <div class="g-tb"><button id="nGtGem">石 +3000</button><button id="nGtGem2">石 +30000</button><button id="nGtTally">確率の集計</button><button id="nGtReset" class="warn">セーブを初期化</button></div>
           <div class="g-tb"><select id="nGtRar"><option value="N">ノーマル</option><option value="R">レア</option><option value="H">英雄</option><option value="L">伝説</option></select><button id="nGtMax">をすべて最大クラスに</button></div>
+          <div class="g-tb"><input id="nGtTroV" type="number" value="2300" style="width:90px"><button id="nGtTro">トロフィーにする（最高も）</button></div>
           <pre id="nGaTestOut"></pre>
         </div>
       </section>
@@ -7425,7 +7426,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = RD; // nod
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.5.1';
+RD.RELEASE_VERSION = '0.6.0';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
 </script>
 <script>
@@ -7770,11 +7771,18 @@ const CONFIG = {
     bonus: { 10: { H: 90, L: 10 }, 100: { H: 55, L: 45 } }, // おまけ1個のレア度
     bonus10In100: true,                              // 100連に10連のおまけ10個も付ける（おまけは合計11個。仕様書 2.5。0.15）
     skipMaxedInRarity: false,                        // レア度の中で、最大クラスのダイスを抽選から外すか（いまは外さない＝出たら捨てる）
-    // 伝説のプール：トロフィーが from 以上のとき使う（いちばん大きい from のもの）。ids：null なら伝説すべて。weights：{ID: 重み}（書いていない伝説は1）
-    legendPools: [
-      { from: 0, ids: null, weights: {} },
-    ],
   },
+  // 伝説の手に入れ方（0.6.0〜。仕様書 2.5.1）
+  legend: {
+    // ② ガチャのプール：ここに書いた伝説は、最高トロフィーのトロフィークラスがこの値以上でプールに入る。書いていない伝説は最初から入っている
+    unlock: { overheat: 8, earthquake: 15, yinyang: 17, charge: 20 },
+    // ③ 獲得順と押し上げ：まだ持っていない最初の伝説が「今の目標」。伝説が出たら、この割合で目標にする（残りはプールから同じ確率）
+    order: [['blizzard', 0.4], ['scope', 0.4], ['assassin', 0.4], ['sun', 0.4], ['growth', 0.4], ['moon', 0.4], ['combo_672', 0.1]],
+    // ① 報酬で配る伝説：{ トロフィークラス: ID }。トロフィーを作るときに呼ぶ（いまは仕組みだけ。grantTrophyRewards）
+    rewards: { 5: 'typhoon', 6: 'summon', 8: 'joker', 12: 'atom_650', 13: 'nutrient', 14: 'hell', 15: 'lightsword', 16: 'nuke', 19: 'yinyang' },
+  },
+  // トロフィークラス 1〜20 の区切り（その値以上で所属。仕様書 2.7）
+  trophyClass: [0, 300, 600, 1000, 1300, 1600, 2000, 2300, 2600, 3000, 3300, 3600, 4000, 4500, 5000, 5500, 6000, 7000, 8000, 9000],
   // ガチャ石の報酬（0.5.0〜。仕様書 2.6。0.5.1 で 0.17 の量に＝4倍）
   reward: {
     // 協力：越えたウェーブ1つごと（ウェーブの種類はエンジンの CoopMatch.waveKind）。normal・mid＝雑魚ウェーブ、boss＝ボスウェーブ、
@@ -7860,11 +7868,27 @@ function ensureStarter() {
 }
 
 // ######################## ガチャ ########################
-function legendPool(d) { // [{ id, w }]
+// トロフィークラス（1〜20）。trophy から出す（20 より上はランク帯だが、ここでは 20 とする）
+function trophyClassOf(t) { const T = CONFIG.trophyClass; let c = 1; for (let i = 0; i < T.length; i++) if ((t || 0) >= T[i]) c = i + 1; return c; }
+// ② 伝説のプール（最高トロフィーで見る）：[{ id, w }]（重みは全部同じ）
+function legendPool(d) {
   d = d || S();
-  const t = d.trophy || 0, P = CONFIG.gacha.legendPools.filter(p => (p.from || 0) <= t).sort((a, b) => (b.from || 0) - (a.from || 0))[0] || { ids: null, weights: {} };
-  const all = pools().L, ids = P.ids ? P.ids.filter(id => all.includes(id)) : all;
-  return ids.map(id => ({ id, w: P.weights && P.weights[id] != null ? +P.weights[id] : 1 })).filter(x => x.w > 0);
+  const tc = trophyClassOf(Math.max(d.trophyMax || 0, d.trophy || 0)), U = CONFIG.legend.unlock;
+  return pools().L.filter(id => !(Object.prototype.hasOwnProperty.call(U, id) && tc < U[id])).map(id => ({ id, w: 1 }));
+}
+// ③ 今の目標：獲得順の中で、まだ持っていない最初の伝説（プールにあるもの）。{ id, boost } か null
+function legendTarget(d) {
+  d = d || S(); const inPool = new Set(legendPool(d).map(x => x.id));
+  for (const [id, boost] of CONFIG.legend.order) if (inPool.has(id) && !owned(id, d)) return { id, boost };
+  return null;
+}
+// ① 報酬で配る伝説（トロフィークラスに上がったとき）。最高トロフィーのトロフィークラスまでの、まだ受け取っていない分を渡す。
+//    すでに持っていたら1個獲得として数える（give がそうする）。d を直接書き換え、渡した結果を返す。受け取りは claimed['legend_tc◯'] に記録
+function grantTrophyRewards(d) {
+  const tc = trophyClassOf(Math.max(d.trophyMax || 0, d.trophy || 0)), out = [];
+  for (const k of Object.keys(CONFIG.legend.rewards)) { const c = +k, id = CONFIG.legend.rewards[k], key = 'legend_tc' + c;
+    if (c <= tc && !d.claimed[key] && obtainable(id)) { d.claimed[key] = Date.now(); const r = give(d, id); r.reward = c; out.push(r); } }
+  return out;
 }
 function candidates(r, d) { // そのレア度で出るダイス [{ id, w }]
   const list = r === 'L' ? legendPool(d) : pools()[r].map(id => ({ id, w: 1 }));
@@ -7891,8 +7915,11 @@ function pickRarity(rates, rnd) { const tot = RARS.reduce((a, r) => a + rates[r]
 function drawOne(d, base, rnd, bonus) {
   const rates = effRates(base, d);
   if (!rates) return null; // もう出せるものがない
-  const r = pickRarity(rates, rnd), id = pickW(candidates(r, d), rnd);
-  const res = give(d, id); res.bonus = !!bonus; return res;
+  const r = pickRarity(rates, rnd);
+  let id, boosted = false;
+  if (r === 'L') { const tg = legendTarget(d); if (tg && rnd() < tg.boost) { id = tg.id; boosted = true; } } // 押し上げ（おまけも同じ）
+  if (!id) id = pickW(candidates(r, d), rnd);
+  const res = give(d, id); res.bonus = !!bonus; res.boosted = boosted; return res;
 }
 function drawsFor(kind) { // [{ base, bonus }]
   const G = CONFIG.gacha, n = +kind, list = [];
@@ -7981,7 +8008,7 @@ function payCoop(match, g) {
 if (typeof SAVE !== 'undefined' && SAVE.setStarter) SAVE.setStarter(starterDice);
 
 return { CONFIG, RARS, RAR_NAME, pools, rarityOf, obtainable, allIds, owned, cls, unlockCls, needFor, progress, isMax, give, crit, critOf,
-  starterIds, starterDice, ensureStarter, legendPool, effRates, canPull, pull, summarize, simulate, drawsFor, fixDeck, deckOk, bagList, coopReward, payCoop };
+  starterIds, starterDice, ensureStarter, legendPool, legendTarget, trophyClassOf, grantTrophyRewards, effRates, canPull, pull, summarize, simulate, drawsFor, fixDeck, deckOk, bagList, coopReward, payCoop };
 })();
 if (typeof module !== 'undefined' && module.exports && typeof document === 'undefined' && typeof window === 'undefined') module.exports = RDR; // node での検証用
 if (typeof RD !== 'undefined') RD.RDR = RDR;
@@ -8008,7 +8035,10 @@ function render() {
   $('nGaRates').innerHTML = `<div><b>出るレア度</b>　${esc(rateLine(G.rates))}</div>`
     + `<div><b>10連のおまけ</b>　1個（${esc(rateLine(G.bonus[10]))}）</div>`
     + `<div><b>100連のおまけ</b>　1個（${esc(rateLine(G.bonus[100]))}）${G.bonus10In100 ? '＋10連のおまけ10個（おまけは合計11個）' : ''}</div>`
-    + `<div class="sm">レア度の中のダイスは同じ確率（伝説はプールの重み）。そのレア度のダイスが全部最大クラスなら、その確率は1つ上のレア度へ回ります。最大クラスのダイスが出たときは、その分はもらえません。</div>`;
+    + (() => { const tg = RDR.legendTarget(), pl = RDR.legendPool(), all = RDR.pools().L.length;
+        return `<div><b>伝説</b>　プール ${pl.length}/${all} 体${tg ? `・いまの目標 <b>${esc(DN(tg.id))}</b>（伝説が出たら ${Math.round(tg.boost * 100)}% でこれ。おまけも同じ）` : '・目標なし（プールから同じ確率）'}</div>`
+          + (pl.length < all ? `<div class="sm">まだプールにない伝説：${RDR.pools().L.filter(id => !pl.some(x => x.id === id)).sort((a, b) => (RDR.CONFIG.legend.unlock[a] || 0) - (RDR.CONFIG.legend.unlock[b] || 0)).map(id => `${esc(DN(id))}（クラス${RDR.CONFIG.legend.unlock[id]}〜）`).join('・')}</div>` : ''); })()
+    + `<div class="sm">レア度の中のダイスは同じ確率。そのレア度のダイスが全部最大クラスなら、その確率は1つ上のレア度へ回ります。最大クラスのダイスが出たときは、その分はもらえません。</div>`;
   const p = RDR.pools(), own = r => p[r].filter(id => RDR.owned(id)).length, mx = r => p[r].filter(id => RDR.isMax(id)).length;
   $('nGaHave').innerHTML = RDR.RARS.map(r => `<span class="r${r}">${RDR.RAR_NAME[r]} ${own(r)}/${p[r].length}${mx(r) ? `（最大 ${mx(r)}）` : ''}</span>`).join('');
   $('nGaTest').style.display = TEST ? '' : 'none';
@@ -8053,6 +8083,7 @@ function init() {
     $('nGtMax').onclick = () => { const r = $('nGtRar').value; up(d => { for (const id of RDR.pools()[r]) d.dice[id] = { cls: RDR.CONFIG.maxClass, n: 0 }; }); };
     $('nGtReset').onclick = () => { if (!confirm('セーブを初期化します（ガチャ石・ダイス・記録がすべて最初に戻ります）。よろしいですか？')) return; SAVE.reset(); up(() => {}); };
     $('nGtTally').onclick = testTally;
+    $('nGtTro').onclick = () => { const v = Math.max(0, +$('nGtTroV').value || 0); up(d => { d.trophy = v; d.trophyMax = Math.max(d.trophyMax, v); }); $('nGaTestOut').textContent = `トロフィー ${v}（最高 ${SAVE.get().trophyMax}・トロフィークラス ${RDR.trophyClassOf(SAVE.get().trophyMax)}）`; };
   }
   render();
 }
