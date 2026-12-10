@@ -6,11 +6,7 @@
   "lang": "ja",
   "start_url": "./",
   "scope": "./",
-  "display": "fullscreen",
-  "display_override": [
-    "fullscreen",
-    "standalone"
-  ],
+  "display": "standalone",
   "orientation": "portrait",
   "background_color": "#12141a",
   "theme_color": "#12141a",

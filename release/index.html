@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="ランダムダイス">
 <meta name="theme-color" content="#12141a">
 <link rel="manifest" href="manifest.json">
@@ -436,6 +436,12 @@ body.nui-on[data-scr="battle"] .n-shell{display:none}
 .n-mn h4{margin:10px 0 4px;font-size:13px;color:#3a4266}
 #nNet{font-size:12px;color:var(--muted,#9aa3b8);text-align:center;margin:2px 0 4px;line-height:1.4}
 #nNet .n-err{color:#ff8a80!important}
+/* リリース版 0.14.2：iPhone（PWA・Safari）の表示。--rdr-h は「使える高さ」（release の画面の script が入れる。なければ 100dvh） */
+.n-shell{bottom:auto;height:100vh;height:100dvh;height:var(--rdr-h,100dvh)}
+.n-ov{padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.n-toast{bottom:calc(90px + env(safe-area-inset-bottom))}
+body.nui-on[data-scr="battle"] .app{padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+#rdrSafe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
 </style>
 </head>
 <body>
@@ -10438,7 +10444,7 @@ for (const id of Object.keys(FAMILIES)) makeAgent(id, FAMILIES[id]);
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.14.0';
+RD.RELEASE_VERSION = '0.14.2';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
 RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '0.17.1', fp: '731e5c39c291cb17', hash: 'a1941a3256bf4e96' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
 </script>
@@ -10447,9 +10453,9 @@ var RDR_DATA = (typeof RDR_DATA !== 'undefined' && RDR_DATA) || {};
 function RDR_DATA_FILE(name, meta, body) { RDR_DATA[name] = Object.assign({ _meta: meta }, body); }
 // ---- data/gacha.js ----
 // ===== リリース版のデータ：ダイスの一覧・クラス・ガチャ・伝説の手に入れ方（仕様書 2.1〜2.5） =====
-// 版 1.1.0・2026-12-10。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
+// 版 1.2.0・2026-12-10。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
-RDR_DATA_FILE('gacha', { version: '1.1.0', date: '2026-12-10' }, {
+RDR_DATA_FILE('gacha', { version: '1.2.0', date: '2026-12-10' }, {
   // レア度ごとのダイス（エンジンのID）。エンジンにないIDは飛ばす。L（伝説）は書かない：エンジンで rar:'L' かつ EX でないものを自動で集める
   rarity: {
     N: ["firen", "electric", "wind", "poison", "ice", "iron", "lock"],
@@ -10479,14 +10485,15 @@ RDR_DATA_FILE('gacha', { version: '1.1.0', date: '2026-12-10' }, {
   // ピックアップガチャ（0.14.0〜）：値段・ふつうの分の確率は通常ガチャと同じ。おまけだけ入れ替える。
   //   おまけ：temp（期限付きダイス）・H・L の %。期限付きダイスの中は pick（ピックアップ伝説 legend・ピックアップEX ex の %。残りは期限付きダイスの表〔data/shop.js の temp〕から）。
   //   100連の「10連のおまけ10個」も 10 の表を使う。期限付きダイスのクラスは data/shop.js の temp.legendClass（EX は minExClass から）。
-  //   ピックアップは毎週（月曜0時）入れ替え：anchor の週を0番目として、legends・ex の順に回す
+  //   ピックアップは periodDays 日ごと（0時）に入れ替え：anchor の日から数えて、legends・ex の順に回す（0.14.1〜。0.14.0 は毎週）
   pickup: {
     on: true,
     bonus: {
       10:  { temp: 50, H: 45, L: 5, pick: { legend: 40, ex: 10 } },
       100: { temp: 100, H: 0, L: 0, pick: { legend: 45, ex: 45 } },
     },
-    anchor: '2026-12-07',   // 月曜日（端末の時計の0時）
+    periodDays: 3,          // 何日ごとに入れ替えるか（0.14.1：3日ごと）
+    anchor: '2026-12-11',   // 数えはじめの日（端末の時計の0時。0.14.1：太陽・とあのダイスから始める）
     legends: ['sun', 'blizzard', 'yinyang', 'moon', 'typhoon', 'scope', 'growth', 'atom_650', 'assassin', 'lightsword', 'joker', 'combo_672', 'hell', 'nutrient', 'nuke', 'summon', 'charge', 'royal', 'overheat', 'earthquake', 'shield', 'silence', 'flow_672', 'time', 'ix10', 'sand', 'guardian', 'bubble', 'transfer_650'],
     ex: ['ax_omega', 'bloodmoon', 'ax_comet', 'sirius', 'ax_andromeda', 'ax_sakuya', 'blessdice', 'rd2combo', 'ax_aya', 'rd2gear', 'gear', 'ax_rukana'],
   },
@@ -10884,11 +10891,17 @@ RDR_DATA_FILE('catch', { version: '1.0.0', date: '2026-12-11' }, {
 });
 // ---- data/changes.js ----
 // ===== リリース版のデータ：友人向けの変更点（更新のあとに1回だけ出す） =====
-// 版 1.2.0・2026-12-10。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
+// 版 1.4.0・2026-12-11。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // versions：新しい版から順に。items は友人に見せる短い文（作業の細かい話は CHANGES_Release に書く）
-RDR_DATA_FILE('changes', { version: '1.2.0', date: '2026-12-10' }, {
+RDR_DATA_FILE('changes', { version: '1.4.0', date: '2026-12-11' }, {
   versions: [
+    { version: '0.14.2', date: '2026-12-11', items: [
+      '📱 iPhone で、上の時計のあたりがぼやける・下が見切れるのを直しました（ホーム画面から開いている人は、一度アプリを閉じて開き直してください）',
+    ] },
+    { version: '0.14.1', date: '2026-12-11', items: [
+      '🌟 ピックアップガチャのピックアップが、3日ごと（0時）に入れ替わるようになりました',
+    ] },
     { version: '0.14.0', date: '2026-12-10', items: [
       '🏆 トロフィー報酬にアイテムを足しました（ガチャ石・原石・伝説の宝箱・王の遺産・王妃の遺産など）。もう届いているクラスの分は、開いたときにもらえます',
       '上の帯にトロフィークラスとガチャ石を出しました。左上のクラスをタップすると、トロフィーの状況が見られます',
@@ -11584,11 +11597,13 @@ function summarize(results) {
   return [...by.values()].sort((a, b) => RARS.indexOf(b.rar) - RARS.indexOf(a.rar) || b.count - a.count);
 }
 // ######################## ピックアップガチャ（0.14.0〜） ########################
-// おまけだけ通常ガチャと違う（data/gacha.js の pickup）。ピックアップは毎週（月曜0時）、伝説1つ・EX1つを入れ替える
+// おまけだけ通常ガチャと違う（data/gacha.js の pickup）。ピックアップは periodDays 日ごと（0時）に、伝説1つ・EX1つを入れ替える（0.14.1〜。0.14.0 は毎週）
 const PU = () => CONFIG.pickup || null;
 const DAY = 24 * 3600 * 1000;
-function pickupWeekStart(w) { const a = new Date((PU().anchor || '2026-12-07') + 'T00:00:00'); return new Date(a.getFullYear(), a.getMonth(), a.getDate() + 7 * w).getTime(); }
-function pickupWeek(t) { const a = new Date((PU().anchor || '2026-12-07') + 'T00:00:00'), D = new Date(t), d0 = new Date(D.getFullYear(), D.getMonth(), D.getDate()); return Math.floor(Math.round((d0 - a) / DAY) / 7); }
+const puDays = () => Math.max(1, (PU() && PU().periodDays) | 0 || 7);
+function pickupWeekStart(w) { const a = new Date((PU().anchor || '2026-12-07') + 'T00:00:00'); return new Date(a.getFullYear(), a.getMonth(), a.getDate() + puDays() * w).getTime(); }
+// 何番目の入れ替えか（名前は 0.14.0 のまま week。いまは periodDays 日ごと）
+function pickupWeek(t) { const a = new Date((PU().anchor || '2026-12-07') + 'T00:00:00'), D = new Date(t), d0 = new Date(D.getFullYear(), D.getMonth(), D.getDate()); return Math.floor(Math.round((d0 - a) / DAY) / puDays()); }
 // 今のピックアップ：{ week, legend, ex, until（次の入れ替えの時刻） }
 function pickupNow(t) {
   const P = PU(); if (!P) return null; t = t == null ? now() : t;
@@ -12315,7 +12330,7 @@ function render() {
     const P = RDR.CONFIG.pickup || {}, b10 = (P.bonus || {})[10] || {}, b100 = (P.bonus || {})[100] || {};
     $('nGaHero').innerHTML = `<div class="pu-h"><div class="pu-t">🌟 PICK UP ガチャ 🌟</div><div class="pu-row">`
       + [['legend', pu.legend, '伝説'], ['ex', pu.ex, 'EX']].filter(x => x[1]).map(([k, id, lb]) => `<div class="pu-c ${k}"><span class="rb">PICK UP ${lb}</span><canvas data-t="${esc(id)}"></canvas><b>${esc(DN(id))}</b>${(c => c ? `<q class="cp">${esc(c.text)}</q>${c.desc ? `<span class="cd">${esc(c.desc)}</span>` : ''}${c.note ? `<small class="cn">※${esc(c.note)}</small>` : ''}` : '')(RDR.catchOf(id))}<small>期限付き（24時間）</small></div>`).join('')
-      + `</div><div class="pu-n">おまけで <b>期限付きのピックアップ</b> が出る！<br>10連のおまけ：期限付き ${b10.temp}%（うちピックアップ伝説 ${(b10.pick || {}).legend}%・EX ${(b10.pick || {}).ex}%）<br>100連のおまけ：期限付き <b>確定</b>（ピックアップ伝説 ${(b100.pick || {}).legend}%・EX ${(b100.pick || {}).ex}%）<br>入れ替えまで <b>${lf(pu.until - RDR.now())}</b>（毎週月曜0時）</div></div>`;
+      + `</div><div class="pu-n">おまけで <b>期限付きのピックアップ</b> が出る！<br>10連のおまけ：期限付き ${b10.temp}%（うちピックアップ伝説 ${(b10.pick || {}).legend}%・EX ${(b10.pick || {}).ex}%）<br>100連のおまけ：期限付き <b>確定</b>（ピックアップ伝説 ${(b100.pick || {}).legend}%・EX ${(b100.pick || {}).ex}%）<br>入れ替えまで <b>${lf(pu.until - RDR.now())}</b>（${(RDR.CONFIG.pickup || {}).periodDays || 7}日ごと・0時）</div></div>`;
     $('nGaHero').querySelectorAll('canvas[data-t]').forEach(c => icon(c, c.dataset.t));
   } else if ($('nGaHero')) {
     $('nGaHero').innerHTML = `<div class="ring">${tg ? `<canvas data-t="${esc(tg.id)}"></canvas>` : '<span class="em">🎲</span>'}</div><div class="tx"><div class="t1">ダイスガチャ</div>`
@@ -16119,8 +16134,30 @@ function sizeView(canvas, v){
   v.ctx.setTransform(dpr,0,0,dpr,0,0);
 }
 const coopOne=()=>!!(game&&game.coop&&oppGame); // 協力：相方の盤面も自分のキャンバスに描く
+// リリース版 0.14.2：使える高さ（見えている高さ − 上下の safe-area）。ホームの枠と試合の盤面の大きさは、どちらもここから決める
+function rdrSafe(){ let e=document.getElementById('rdrSafe'); if(!e){ e=document.createElement('div'); e.id='rdrSafe'; document.body.appendChild(e); } const cs=getComputedStyle(e); return { top:parseFloat(cs.paddingTop)||0, bottom:parseFloat(cs.paddingBottom)||0 }; }
+function rdrViewH(){ const vv=window.visualViewport; return Math.round(vv && vv.height ? vv.height : window.innerHeight); }
+function rdrAvailH(){ const s=rdrSafe(); return Math.max(240, rdrViewH() - s.top - s.bottom); }
 function resize(){ views.main.uy1 = coopOne() ? UY1_COOP : UY1_STD; document.body.classList.toggle('coopv', coopOne());
-  sizeView(cv, views.main); if(oppGame && !coopOne()) sizeView(cvO, views.opp); }
+  document.documentElement.style.setProperty('--rdr-h', rdrViewH()+'px');
+  // いったん横幅いっぱいで大きさを決める
+  for(const c of [cv, cvO]){ c.style.width=''; c.style.maxWidth=''; }
+  sizeView(cv, views.main); if(oppGame && !coopOne()) sizeView(cvO, views.opp);
+  // 試合の画面：全体（相手の盤面・帯・自分の盤面・ボタン・ダイスの列）が使える高さに入るように、盤面だけを小さくする
+  if(document.body.classList.contains('nui-on') && document.body.dataset.scr==='battle'){
+    const big=oppGame && !coopOne() && $('oppBox').classList.contains('big'), cvs=[cv].concat(big?[cvO]:[]);
+    // ページ全体の高さ（.app の上下のあき・盤面のあとの物も入れる）が見えている高さを超えた分だけ、盤面を縮める（2回まで詰める）
+    for(let k=0;k<3;k++){
+      const over=document.documentElement.scrollHeight-rdrViewH(), canv=cvs.reduce((a,c)=>a+c.getBoundingClientRect().height,0);
+      if(over<=1 || canv<=0) break;
+      const f=Math.max(0.45, Math.min(1, (canv-over-1)/canv)), w=Math.floor(cv.clientWidth*f);
+      for(const c of cvs){ c.style.width=w+'px'; c.style.maxWidth='100%'; c.style.display='block'; c.style.marginLeft='auto'; c.style.marginRight='auto'; }
+      sizeView(cv, views.main); if(oppGame && !coopOne()) sizeView(cvO, views.opp);
+    }
+    // 試合を始めた直後は、ボタン・ダイスの列などがあとから入って高さが変わるので、少し待ってもう一度だけ詰める
+    if(!resize._later){ resize._later=true; requestAnimationFrame(()=>setTimeout(()=>{ resize(); setTimeout(()=>{ resize(); resize._later=false; }, 350); }, 30)); }
+  }
+}
 // 相手盤面の拡大（自分と同じ大きさ・情報は下に1行）／縮小（これまでどおり・情報は右）。初期は拡大。選んだ方を覚える
 // ログ・リプレイの保存（3.15.0〜）：初期設定はどちらも保存しない。このブラウザに覚える
 let saveLog = false, saveRec = false;
@@ -18506,7 +18543,7 @@ syncModeUI(); syncSummaries(); newGame(); resize(); nInit(); onlInit();
 document.title = `ランダムダイス リリース版 ${RD.RELEASE_VERSION}`; // リリース版の版は RD.RELEASE_VERSION（名札の <script>）
 { const fp=RD.engineFingerprint(); $('verInfo').textContent=`ランダムダイス リリース版 v${RD.RELEASE_VERSION}（${RD.SIM_NAME}。もと：${RD.BASE_VERSION}・エンジンの指紋 ${fp.hash}）／本家バージョン 複合・HP 6.0.5／AI API v${RD.AI_API_VERSION}`; }
 Promise.all([autoLoadAI(), loadPoolFolder()]).then(()=>{ renderPool(); if(isRandom(mode()) && !nOn) newGame(); nRender(); });
-window.addEventListener('resize',resize);
+window.addEventListener('resize',resize); if(window.visualViewport) window.visualViewport.addEventListener('resize',resize); window.addEventListener('orientationchange',()=>setTimeout(resize,250)); /* リリース版 0.14.2 */
 requestAnimationFrame(loop);
 })();
 </script>
