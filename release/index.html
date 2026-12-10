@@ -10440,7 +10440,7 @@ for (const id of Object.keys(FAMILIES)) makeAgent(id, FAMILIES[id]);
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.14.3';
+RD.RELEASE_VERSION = '0.14.4';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
 RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '0.17.1', fp: '731e5c39c291cb17', hash: 'a1941a3256bf4e96' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
 </script>
@@ -10887,11 +10887,15 @@ RDR_DATA_FILE('catch', { version: '1.0.0', date: '2026-12-11' }, {
 });
 // ---- data/changes.js ----
 // ===== リリース版のデータ：友人向けの変更点（更新のあとに1回だけ出す） =====
-// 版 1.5.0・2026-12-11。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
+// 版 1.6.0・2026-12-11。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // versions：新しい版から順に。items は友人に見せる短い文（作業の細かい話は CHANGES_Release に書く）
-RDR_DATA_FILE('changes', { version: '1.5.0', date: '2026-12-11' }, {
+RDR_DATA_FILE('changes', { version: '1.6.0', date: '2026-12-11' }, {
   versions: [
+    { version: '0.14.4', date: '2026-12-11', items: [
+      'iPhone で召喚・強化のボタンを速く連打したとき、押した回数より多く効くことがあったのを直しました',
+      '試合の盤面が小さくなりすぎて下にすき間が余っていたのを直しました（画面の高さにちょうど収まる大きさにします）',
+    ] },
     { version: '0.14.3', date: '2026-12-11', items: [
       '対戦の「相手を指定」をなくしました（対戦はクイックマッチとオンラインで遊んでください）',
     ] },
@@ -12555,7 +12559,7 @@ function reportText() {
   return [`ランダムダイス リリース版 ${REL()}`, `エンジン ${engLabel()}`,
     `データ ${Object.keys(C.meta).map(k => `${k} ${(C.meta[k] || {}).version || '?'}`).join('・')}`, `データの検査 エラー ${C.errors.length}・注意 ${C.warnings.length}`,
     `端末 ${navigator.userAgent}`, `画面 ${screen.width}×${screen.height}（${window.innerWidth}×${window.innerHeight}・×${window.devicePixelRatio || 1}）・ホーム画面から ${standalone() ? 'はい' : 'いいえ'}`,
-    `時刻 ${new Date().toISOString()}・セーブ ${SAVE.status}・版${d.v}・トロフィー ${d.trophy}`, '', '（起きたこと・手順をここに書いてください）', '', 'セーブコード：', SAVE.toCode()].join('\n');
+    `表示 ${window.rdrViewInfo ? JSON.stringify(window.rdrViewInfo()) : '—'}`, `時刻 ${new Date().toISOString()}・セーブ ${SAVE.status}・版${d.v}・トロフィー ${d.trophy}`, '', '（起きたこと・手順をここに書いてください）', '', 'セーブコード：', SAVE.toCode()].join('\n');
 }
 async function copyReport() {
   const t = reportText();
@@ -16133,29 +16137,43 @@ function sizeView(canvas, v){
   v.ctx.setTransform(dpr,0,0,dpr,0,0);
 }
 const coopOne=()=>!!(game&&game.coop&&oppGame); // 協力：相方の盤面も自分のキャンバスに描く
-// リリース版 0.14.2：使える高さ（見えている高さ − 上下の safe-area）。ホームの枠と試合の盤面の大きさは、どちらもここから決める
+// リリース版 0.14.2〜（0.14.4 で作り直し）：試合の盤面の大きさ。
+//   見えている高さ（H）＝ document の clientHeight（なければ innerHeight）。下の safe-area は .app の padding-bottom に入っているので、ここでは引かない（1回だけ）。
+//   盤面は毎回「横幅いっぱい」から始め、ページ全体の高さ（scrollHeight）が H に収まるいちばん大きい幅を二分探しで決める（小さくするだけでなく、余っていれば大きく戻す）。
+//   計算し直すとき：resize・visualViewport の resize・回したとき・試合の画面の中身の高さが変わったとき（ResizeObserver）。
 function rdrSafe(){ let e=document.getElementById('rdrSafe'); if(!e){ e=document.createElement('div'); e.id='rdrSafe'; document.body.appendChild(e); } const cs=getComputedStyle(e); return { top:parseFloat(cs.paddingTop)||0, bottom:parseFloat(cs.paddingBottom)||0 }; }
-function rdrViewH(){ const vv=window.visualViewport; return Math.round(vv && vv.height ? vv.height : window.innerHeight); }
+function rdrViewH(){ return Math.round(document.documentElement.clientHeight || window.innerHeight); }
 function rdrAvailH(){ const s=rdrSafe(); return Math.max(240, rdrViewH() - s.top - s.bottom); }
+let rdrFitting=false, rdrRO=null, rdrLast=null;
+function rdrFitBattle(){
+  if(!(document.body.classList.contains('nui-on') && document.body.dataset.scr==='battle')) return;
+  const big=oppGame && !coopOne() && $('oppBox').classList.contains('big'), cvs=[cv].concat(big?[cvO]:[]);
+  const H=rdrViewH(), full=cv.parentNode ? cv.parentNode.clientWidth : cv.clientWidth; if(!full) return;
+  const setW=w=>{ for(const c of cvs){ if(w>=full){ c.style.width=''; c.style.maxWidth=''; } else { c.style.width=w+'px'; c.style.maxWidth='100%'; c.style.display='block'; c.style.marginLeft='auto'; c.style.marginRight='auto'; } }
+    sizeView(cv, views.main); if(oppGame && !coopOne()) sizeView(cvO, views.opp); };
+  const page=()=>document.documentElement.scrollHeight, fits=()=>page()<=H+1;
+  rdrFitting=true;
+  try{
+    setW(full);
+    let w=full;
+    if(!fits()){
+      let lo=Math.floor(full*0.45), hi=full; setW(lo);
+      if(fits()){ while(hi-lo>2){ const mid=(lo+hi)>>1; setW(mid); if(fits()) lo=mid; else hi=mid; } }
+      w=lo; setW(w);
+    }
+    rdrLast={ H, page:page(), boardW:Math.round(cv.getBoundingClientRect().width), full, safe:rdrSafe() };
+  } finally { rdrFitting=false; }
+  if(!rdrRO && window.ResizeObserver){ const st=document.querySelector('.stage'); if(st){ let q=0; rdrRO=new ResizeObserver(()=>{ if(rdrFitting||q) return; q=requestAnimationFrame(()=>{ q=0; if(rdrLast && Math.abs(document.documentElement.scrollHeight-rdrLast.H)<=1 && document.documentElement.scrollHeight<=rdrLast.H+1 && rdrLast.H===rdrViewH()) return; rdrFitBattle(); }); }); rdrRO.observe(st); } }
+}
+// 表示の数字（不具合の報告用・テスト用）
+window.rdrViewInfo=()=>({ innerHeight:window.innerHeight, clientHeight:document.documentElement.clientHeight, vvHeight:window.visualViewport?Math.round(window.visualViewport.height):null, safe:rdrSafe(), last:rdrLast });
 function resize(){ views.main.uy1 = coopOne() ? UY1_COOP : UY1_STD; document.body.classList.toggle('coopv', coopOne());
   document.documentElement.style.setProperty('--rdr-h', rdrViewH()+'px');
-  // いったん横幅いっぱいで大きさを決める
   for(const c of [cv, cvO]){ c.style.width=''; c.style.maxWidth=''; }
   sizeView(cv, views.main); if(oppGame && !coopOne()) sizeView(cvO, views.opp);
-  // 試合の画面：全体（相手の盤面・帯・自分の盤面・ボタン・ダイスの列）が使える高さに入るように、盤面だけを小さくする
-  if(document.body.classList.contains('nui-on') && document.body.dataset.scr==='battle'){
-    const big=oppGame && !coopOne() && $('oppBox').classList.contains('big'), cvs=[cv].concat(big?[cvO]:[]);
-    // ページ全体の高さ（.app の上下のあき・盤面のあとの物も入れる）が見えている高さを超えた分だけ、盤面を縮める（2回まで詰める）
-    for(let k=0;k<3;k++){
-      const over=document.documentElement.scrollHeight-rdrViewH(), canv=cvs.reduce((a,c)=>a+c.getBoundingClientRect().height,0);
-      if(over<=1 || canv<=0) break;
-      const f=Math.max(0.45, Math.min(1, (canv-over-1)/canv)), w=Math.floor(cv.clientWidth*f);
-      for(const c of cvs){ c.style.width=w+'px'; c.style.maxWidth='100%'; c.style.display='block'; c.style.marginLeft='auto'; c.style.marginRight='auto'; }
-      sizeView(cv, views.main); if(oppGame && !coopOne()) sizeView(cvO, views.opp);
-    }
-    // 試合を始めた直後は、ボタン・ダイスの列などがあとから入って高さが変わるので、少し待ってもう一度だけ詰める
-    if(!resize._later){ resize._later=true; requestAnimationFrame(()=>setTimeout(()=>{ resize(); setTimeout(()=>{ resize(); resize._later=false; }, 350); }, 30)); }
-  }
+  rdrFitBattle();
+  // 試合の始め：ボタン・ダイスの列があとから入るので、少しあとにもう一度（ResizeObserver が使えないときのため）
+  if(document.body.dataset.scr==='battle' && !resize._later){ resize._later=true; setTimeout(()=>{ rdrFitBattle(); setTimeout(()=>{ rdrFitBattle(); resize._later=false; }, 400); }, 60); }
 }
 // 相手盤面の拡大（自分と同じ大きさ・情報は下に1行）／縮小（これまでどおり・情報は右）。初期は拡大。選んだ方を覚える
 // ログ・リプレイの保存（3.15.0〜）：初期設定はどちらも保存しない。このブラウザに覚える
@@ -17257,13 +17275,19 @@ for(const ev of ['gesturestart','gesturechange','gestureend']) document.addEvent
 document.addEventListener('touchmove',e=>{ if(e.touches.length>1) e.preventDefault(); },{passive:false});
 // ダブルタップの拡大を確実に止める（4.3.8〜。ウェブアプリ・対戦版と同じ対策）：0.35秒以内の2回目のタップは、ブラウザの既定の動き（拡大・スクロールの移動）を止める。
 //   ボタンの連打が効かなくならないように、止めたときはボタンのクリックをこちらで起こす。入力欄・選択欄・コード欄は止めない
-{ let lastEnd=0;
+{ let lastEnd=0, sup=null; // sup：こちらで click() を起こしたボタンと時刻（リリース版 0.14.4〜。そのタップの本来の click を1回だけ止める）
   document.addEventListener('touchend',e=>{
     const now=performance.now(), t=e.target, quick=now-lastEnd<350; lastEnd=now;
+    sup=null; // 新しいタップ：前のタップの「止める」は消す（このタップの本来の click は通す）
     if(!quick || e.touches.length || (t.closest && t.closest('input,textarea,select,[contenteditable],a,label,summary'))) return;
     e.preventDefault();
-    const b=t.closest && t.closest('button'); if(b && !b.disabled) b.click();
+    const b=t.closest && t.closest('button'); if(b && !b.disabled){ b.click(); sup={ b, at:performance.now() }; }
   },{passive:false});
+  document.addEventListener('click',e=>{ // 捕捉の段階：こちらで起こしたタップの、本来の click（isTrusted）を止める
+    if(!sup || !e.isTrusted) return;
+    const b=e.target && e.target.closest && e.target.closest('button');
+    if(b===sup.b && performance.now()-sup.at<500){ sup=null; e.preventDefault(); e.stopImmediatePropagation(); }
+  },true);
   document.addEventListener('dblclick',e=>{ if(!(e.target.closest && e.target.closest('input,textarea,[contenteditable]'))) e.preventDefault(); },{passive:false}); }
 $('bPause').onclick=()=>{paused=!paused;$('bPause').textContent=paused?'▶':'⏸';};
 $('bAutoS').onclick=()=>{autoS=!autoS;$('bAutoS').classList.toggle('on',autoS);};
