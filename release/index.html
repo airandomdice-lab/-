@@ -546,10 +546,6 @@ body.nui-on[data-scr="battle"] .app{padding-top:calc(8px + env(safe-area-inset-t
           <button class="n-pill" id="nRoomMake">オンライン<br>ルーム作成</button>
           <button class="n-pill" id="nRoomJoin">オンライン<br>参加</button>
         </div>
-        <div class="n-sub" style="margin-top:14px">AI対戦</div>
-        <div class="n-two">
-          <button class="n-pill" id="nPick">相手を指定</button>
-        </div>
       </div>
     </div>
   </div>
@@ -10444,7 +10440,7 @@ for (const id of Object.keys(FAMILIES)) makeAgent(id, FAMILIES[id]);
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.14.2';
+RD.RELEASE_VERSION = '0.14.3';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
 RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '0.17.1', fp: '731e5c39c291cb17', hash: 'a1941a3256bf4e96' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
 </script>
@@ -10891,11 +10887,14 @@ RDR_DATA_FILE('catch', { version: '1.0.0', date: '2026-12-11' }, {
 });
 // ---- data/changes.js ----
 // ===== リリース版のデータ：友人向けの変更点（更新のあとに1回だけ出す） =====
-// 版 1.4.0・2026-12-11。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
+// 版 1.5.0・2026-12-11。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // versions：新しい版から順に。items は友人に見せる短い文（作業の細かい話は CHANGES_Release に書く）
-RDR_DATA_FILE('changes', { version: '1.4.0', date: '2026-12-11' }, {
+RDR_DATA_FILE('changes', { version: '1.5.0', date: '2026-12-11' }, {
   versions: [
+    { version: '0.14.3', date: '2026-12-11', items: [
+      '対戦の「相手を指定」をなくしました（対戦はクイックマッチとオンラインで遊んでください）',
+    ] },
     { version: '0.14.2', date: '2026-12-11', items: [
       '📱 iPhone で、上の時計のあたりがぼやける・下が見切れるのを直しました（ホーム画面から開いている人は、一度アプリを閉じて開き直してください）',
     ] },
@@ -18078,7 +18077,6 @@ function nInit(){
   // 協力モードの窓（8.0.0〜）
   $('nCo').onclick=()=>{ nOpen('mCoop'); nRenderCo(); };
   $('nCoQuick').onclick=()=>nStart('crpvai');
-  $('nPick').onclick=()=>openOpp('pvai');
   $('nOppGo').onclick=()=>nStart(nOppMode);
   // 試合中のメニュー・結果
   const spdChips=(box,get,set)=>{ box.innerHTML=[...$('spd').options].map(o=>`<button data-v="${o.value}">${o.textContent}</button>`).join('');
