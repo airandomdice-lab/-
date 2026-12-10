@@ -444,8 +444,9 @@ body.nui-on[data-scr="battle"] .n-shell{display:none}
 <div id="nui">
   <div class="n-shell">
     <div class="n-top">
-      <div class="n-badge" id="nBadge">1</div>
-      <div class="n-who"><b id="nTitle"></b><span id="nSub"></span></div>
+      <div class="n-badge" id="nBadge" style="display:none">1</div>
+      <div class="n-who" style="display:none"><b id="nTitle"></b><span id="nSub"></span></div>
+      <div id="rTop"></div>
       <button class="n-burger" id="nBurger" title="メニュー">≡</button>
     </div>
     <div class="n-body">
@@ -492,6 +493,7 @@ body.nui-on[data-scr="battle"] .n-shell{display:none}
       <!-- ガチャ（リリース版 0.3.0〜） -->
       <section class="n-scr" id="nGacha">
         <div class="g-top"><div class="g-gems">💎 ガチャ石 <b id="nGaGems">0</b></div><div class="g-aff" id="nGaAfford"></div></div>
+        <div class="g-tabs" id="nGaTabs"></div>
         <div class="g-box">
           <div class="g-hero" id="nGaHero"></div>
           <div class="g-btns">
@@ -612,7 +614,8 @@ body.nui-on[data-scr="battle"] .n-shell{display:none}
         <p id="nDDesc"></p>
         <div class="cl"><button id="nDMinus">−</button><span id="nDCls"></span><button id="nDPlus">＋</button></div>
         <div id="nDShop"></div>
-        <label id="nDTraitRow">特性<select id="nDTrait"></select></label>
+        <div id="nDTraitBox"></div>
+        <label id="nDTraitRow" style="display:none!important">特性<select id="nDTrait"></select></label>
         <div class="n-list" style="margin-top:8px"><button id="nDUse">デッキに入れる</button></div>
       </div>
     </div>
@@ -10435,7 +10438,7 @@ for (const id of Object.keys(FAMILIES)) makeAgent(id, FAMILIES[id]);
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.13.0';
+RD.RELEASE_VERSION = '0.14.0';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
 RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '0.17.1', fp: '731e5c39c291cb17', hash: 'a1941a3256bf4e96' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
 </script>
@@ -10444,9 +10447,9 @@ var RDR_DATA = (typeof RDR_DATA !== 'undefined' && RDR_DATA) || {};
 function RDR_DATA_FILE(name, meta, body) { RDR_DATA[name] = Object.assign({ _meta: meta }, body); }
 // ---- data/gacha.js ----
 // ===== リリース版のデータ：ダイスの一覧・クラス・ガチャ・伝説の手に入れ方（仕様書 2.1〜2.5） =====
-// 版 1.0.0・2026-12-10。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
+// 版 1.1.0・2026-12-10。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
-RDR_DATA_FILE('gacha', { version: '1.0.0', date: '2026-12-10' }, {
+RDR_DATA_FILE('gacha', { version: '1.1.0', date: '2026-12-10' }, {
   // レア度ごとのダイス（エンジンのID）。エンジンにないIDは飛ばす。L（伝説）は書かない：エンジンで rar:'L' かつ EX でないものを自動で集める
   rarity: {
     N: ["firen", "electric", "wind", "poison", "ice", "iron", "lock"],
@@ -10473,6 +10476,22 @@ RDR_DATA_FILE('gacha', { version: '1.0.0', date: '2026-12-10' }, {
     bonus10In100: true,             // 100連に10連のおまけ10個も付ける
     skipMaxedInRarity: false,       // レア度の中で、最大クラスのダイスを抽選から外すか
   },
+  // ピックアップガチャ（0.14.0〜）：値段・ふつうの分の確率は通常ガチャと同じ。おまけだけ入れ替える。
+  //   おまけ：temp（期限付きダイス）・H・L の %。期限付きダイスの中は pick（ピックアップ伝説 legend・ピックアップEX ex の %。残りは期限付きダイスの表〔data/shop.js の temp〕から）。
+  //   100連の「10連のおまけ10個」も 10 の表を使う。期限付きダイスのクラスは data/shop.js の temp.legendClass（EX は minExClass から）。
+  //   ピックアップは毎週（月曜0時）入れ替え：anchor の週を0番目として、legends・ex の順に回す
+  pickup: {
+    on: true,
+    bonus: {
+      10:  { temp: 50, H: 45, L: 5, pick: { legend: 40, ex: 10 } },
+      100: { temp: 100, H: 0, L: 0, pick: { legend: 45, ex: 45 } },
+    },
+    anchor: '2026-12-07',   // 月曜日（端末の時計の0時）
+    legends: ['sun', 'blizzard', 'yinyang', 'moon', 'typhoon', 'scope', 'growth', 'atom_650', 'assassin', 'lightsword', 'joker', 'combo_672', 'hell', 'nutrient', 'nuke', 'summon', 'charge', 'royal', 'overheat', 'earthquake', 'shield', 'silence', 'flow_672', 'time', 'ix10', 'sand', 'guardian', 'bubble', 'transfer_650'],
+    ex: ['ax_omega', 'bloodmoon', 'ax_comet', 'sirius', 'ax_andromeda', 'ax_sakuya', 'blessdice', 'rd2combo', 'ax_aya', 'rd2gear', 'gear', 'ax_rukana'],
+  },
+  // ダイスの特性（0.14.0〜）：そのダイスのクラスが minClass 以上で使える。特性ごとに price（ガチャ石）で解放し、解放すれば付け外しはただ
+  trait: { minClass: 10, price: 500 },
   // 伝説の手に入れ方（仕様書 2.5.1）
   legend: {
     unlock: {"overheat": 8, "earthquake": 15, "yinyang": 17, "charge": 20},   // ② ガチャのプールに入るトロフィークラス（最高トロフィーで見る）。書いていない伝説は最初から
@@ -10482,15 +10501,39 @@ RDR_DATA_FILE('gacha', { version: '1.0.0', date: '2026-12-10' }, {
 });
 // ---- data/rewards.js ----
 // ===== リリース版のデータ：トロフィー・ガチャ石の報酬（仕様書 2.6・2.7） =====
-// 版 1.0.0・2026-12-10。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
+// 版 1.1.0・2026-12-10。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
-RDR_DATA_FILE('rewards', { version: '1.0.0', date: '2026-12-10' }, {
+RDR_DATA_FILE('rewards', { version: '1.1.0', date: '2026-12-10' }, {
   // トロフィー（仕様書 2.7）。連勝ボーナス：n連勝目（n ≥ streakFrom）は streakBase ＋ streakStep ×（n − streakFrom）。頭打ちの上限は release_game.js の TUNE.trophyCap
   trophy: {"win": 50, "lose": -30, "streakFrom": 2, "streakBase": 5, "streakStep": 2, "floor": 0},
   // トロフィークラス 1〜20 の区切り（その値以上で所属）
   trophyClass: [0, 300, 600, 1000, 1300, 1600, 2000, 2300, 2600, 3000, 3300, 3600, 4000, 4500, 5000, 5500, 6000, 7000, 8000, 9000],
   // ランク帯の名前と区切り（仮。表示とテスト画面だけ。機能の入り切り features.rankBand）
   rankBand: [{"name": "グランド", "from": 9200}, {"name": "マスター", "from": 9400}, {"name": "チャレンジャー", "from": 9600}, {"name": "チャンピオン", "from": 9800}],
+  // トロフィークラスの報酬のアイテム（0.14.0〜）：最高トロフィーで初めてそのクラスに上がったときにもらえる（受け取りは claimed['item_tc◯']）。
+  //   頭打ち（TUNE.trophyCap）より上のクラスは「準備中」で配らない。伝説ダイスの報酬は gacha.js の legend.rewards（別に配る）
+  //   kind：gems（ガチャ石 n）・stone（rar の原石 n）・classUp（期限付きの伝説のクラスアップ原石 n）・chest（伝説の宝箱 n）・legacy（king＝王の遺産・queen＝王妃の遺産）
+  trophyItems: {
+    2:  [{ kind: 'gems', n: 1000 }],
+    3:  [{ kind: 'gems', n: 2000 }],
+    4:  [{ kind: 'stone', rar: 'H', n: 2 }, { kind: 'classUp', n: 1 }],
+    5:  [{ kind: 'stone', rar: 'H', n: 2 }],
+    6:  [{ kind: 'stone', rar: 'R', n: 12 }],
+    7:  [{ kind: 'chest', n: 1 }],
+    8:  [{ kind: 'stone', rar: 'H', n: 4 }, { kind: 'classUp', n: 1 }],
+    9:  [{ kind: 'legacy', which: 'king' }],
+    10: [{ kind: 'stone', rar: 'L', n: 1 }],
+    11: [{ kind: 'legacy', which: 'queen' }, { kind: 'stone', rar: 'H', n: 4 }],
+    12: [{ kind: 'chest', n: 1 }],
+    13: [{ kind: 'stone', rar: 'H', n: 6 }],
+    14: [{ kind: 'stone', rar: 'L', n: 1 }],
+    15: [{ kind: 'legacy', which: 'king' }, { kind: 'stone', rar: 'H', n: 6 }],
+    16: [{ kind: 'chest', n: 2 }],
+    17: [{ kind: 'legacy', which: 'queen' }, { kind: 'stone', rar: 'L', n: 1 }],
+    18: [{ kind: 'stone', rar: 'L', n: 2 }],
+    19: [{ kind: 'legacy', which: 'king' }, { kind: 'legacy', which: 'queen' }],
+    20: [{ kind: 'stone', rar: 'L', n: 3 }],
+  },
   reward: {
     coop: {"normal": 40, "mid": 40, "boss": 80, "rushFast": 40, "rushBoss": 160},   // 協力：越えたウェーブ1つごと（normal・mid＝雑魚、boss、rushFast、rushBoss）
     battle: {"perTrophy": 12, "perWave": 20},   // 対戦：獲得トロフィー × perTrophy ＋ 到達ウェーブ × perWave
@@ -10683,18 +10726,21 @@ RDR_DATA_FILE('coop_pool', { version: '1.0.0', date: '2026-12-10' }, {
 });
 // ---- data/release_ex.js ----
 // ===== リリース版のデータ：EXダイスの数値の上書き（入れ物）（仕様書 2.16、「EX調整_仕様（案）」） =====
-// 版 0.0.0・2026-12-10。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
+// 版 0.1.0・2026-12-10。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // いまは空。EXの調整のときに { ダイスのID: { 上書きする値 } } を書く（エンジンの関数は書き換えない。性能値の表・classMin・fixedClass まで）
-RDR_DATA_FILE('release_ex', { version: '0.0.0', date: '2026-12-10' }, {
-  dice: {},
+RDR_DATA_FILE('release_ex', { version: '0.1.0', date: '2026-12-10' }, {
+  // name：表示名。descReplace：説明の文字の置きかえ（[前, 後] を上から順に）。0.14.0〜
+  dice: {
+    ax_omega: { name: 'とあのダイス', descReplace: [['オメガ指数', 'とあ指数'], ['オメガ', 'とあのダイス']] },   // 0.14.0：オメガを「とあのダイス」に（ユーザー決定）
+  },
 });
 // ---- data/shop.js ----
 // ===== リリース版のデータ：デイリーショップ（仕様書 2.15・「デイリーショップ_仕様（案）」0.5 の §1・§3） =====
-// 版 1.0.0・2026-12-10。数値と一覧だけを書く（動きは release_shop.js）。make_release.py が data/_order.json の順に埋め込む。
+// 版 1.1.0・2026-12-10。数値と一覧だけを書く（動きは release_shop.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // 値段・重み・クラスの分布は「一度作ってみる」値。遊んでここを直す。
-RDR_DATA_FILE('shop', { version: '1.0.0', date: '2026-12-10' }, {
+RDR_DATA_FILE('shop', { version: '1.1.0', date: '2026-12-10' }, {
   slots: 6,                    // 枠の数。どの枠も同じ表から独立に抽選する（同じ品物が並んでもよい）
   strongSlots: [5],            // w6（強い品物の重み）を使う枠（0から数える。6枠目＝5）
   times: [0, 12],              // 品ぞろえが入れ替わる時刻（端末の時計の時）
@@ -10726,8 +10772,8 @@ RDR_DATA_FILE('shop', { version: '1.0.0', date: '2026-12-10' }, {
     // クラスの分布（%）。EX は minExClass より下の分を minExClass に回す
     legendClass: { 7: 2, 8: 7, 9: 18, 10: 50, 11: 17, 12: 4.5, 13: 1.2, 14: 0.25, 15: 0.05 },
     minExClass: 10,
-    // 出る EX（EX調整_仕様（案）の11種。強さは今のエンジンのまま。クラスが決まっている EX〔強化歯車・アヤ・ルカナ〕はエンジンがそのクラスにする）
-    ex: ['sirius', 'bloodmoon', 'ax_comet', 'ax_sakuya', 'ax_andromeda', 'blessdice', 'rd2combo', 'rd2gear', 'gear', 'ax_aya', 'ax_rukana'],
+    // 出る EX（EX調整_仕様（案）の11種＋とあのダイス〔ax_omega。0.14.0〜〕。強さは今のエンジンのまま。クラスが決まっている EX〔強化歯車・アヤ・ルカナ〕はエンジンがそのクラスにする）
+    ex: ['sirius', 'bloodmoon', 'ax_comet', 'ax_sakuya', 'ax_andromeda', 'blessdice', 'rd2combo', 'rd2gear', 'gear', 'ax_aya', 'ax_rukana', 'ax_omega'],
   },
   // 王の遺産（火力系）・王妃の遺産（補助・支援系）。系統の中から同じ確率（押し上げなし・まだプールにない伝説は出ない）。出せるものがなければ伝説のプール全体から
   legacy: {
@@ -10735,13 +10781,121 @@ RDR_DATA_FILE('shop', { version: '1.0.0', date: '2026-12-10' }, {
     queen: { name: '王妃の遺産', ids: ['moon', 'blizzard', 'growth', 'joker', 'nutrient', 'summon', 'royal', 'silence', 'transfer_650', 'bubble', 'shield', 'sand', 'time', 'guardian'] },
   },
 });
+// ---- data/catch.js ----
+// ===== リリース版のデータ：ダイスのキャッチフレーズ（0.14.0〜。プロジェクトの「ダイスのキャッチフレーズ」） =====
+// 版 1.0.0・2026-12-11。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
+// 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
+// いまはピックアップガチャに出す。{ ダイスのID: 'ひとこと' } か { text, note }（note は小さい注記）。ひとこと説明は下の desc（同じ資料から）。ノーマル・レア・英雄はまだない
+RDR_DATA_FILE('catch', { version: '1.0.0', date: '2026-12-11' }, {
+  dice: {
+    // 伝説：火力
+    sun: '撃つほどに、燃え上がる。',
+    combo_672: '合成のたびに、伝説は加速する。',
+    yinyang: 'そろえた者だけが見る、極の調和。',
+    atom_650: 'どんな巨体も、削り取る。',
+    typhoon: '静寂のあとに、嵐が来る。',
+    lightsword: '天から降る、裁きの刃。',
+    earthquake: '大地ごと、揺るがせ。',
+    charge: 'ためた力は、裏切らない。',
+    overheat: '限界の先へ、焼き切れ。',
+    nuke: 'すべてを、無に帰す。',
+    hell: '触れたものに、死を。',
+    // 伝説：盤面を支える
+    moon: { text: '仲間の火力、約200倍超え。', note: 'クラス12のとき。クリダメによって変わります' },
+    scope: '狙いは、ひとつじゃない。',
+    blizzard: '凍える風が、戦場を支配する。',
+    growth: '待てば、化ける。',
+    joker: 'その力、いただく。',
+    nutrient: '自らを捧げ、仲間を伸ばす。',
+    summon: 'ひとつの合成が、ふたつを生む。',
+    shield: 'ここから先へは、通さない。',
+    sand: '砂は、すべてを鈍らせる。',
+    bubble: 'この泡が、仲間を守る。',
+    guardian: '攻撃を受けるほど、強くなる。',
+    // 伝説：相手を崩す（対戦）
+    assassin: '気づいた時には、もう遅い。',
+    royal: '王の命令で、盤面は塗り替わる。',
+    silence: '黙れ。',
+    transfer_650: 'その怪物、そちらへ送ろう。',
+    ix10: 'お前の攻撃は、もう味方じゃない。',
+    flow_672: '流れは、止められない。',
+    time: 'お前の時計だけ、遅れていく。',
+    // EX
+    gear: 'つながるほど、止まらない。',
+    bloodmoon: '赤い月が昇るとき、仲間は狂う。',
+    sirius: '夜空でいちばん、明るい星。',
+    ax_sakuya: '時よ、止まれ。',
+    ax_comet: '尾を引いて、降り注ぐ。',
+    ax_andromeda: '銀河の果てまで、撃ち抜く。',
+    rd2combo: '111の先に、極限がある。',
+    kyokugen: '超越した者だけが、たどり着く。',
+    blessdice: 'その祝福は、自分のためだけに。',
+    rd2gear: '9つ集えば、次の段階へ。',
+    gear2: '歯車は、さらに回る。',
+    ax_omega: 'この盤面、崩せるものなら。',
+    ax_rukana: '元・世界最強、ダイスになって参戦。',
+    ax_aya: '最強の隣に、いつもいた。',
+  },
+  desc: {
+    sun: '同じ敵を撃ち続けるほど火力が上がる。そろえれば灼熱のスプラッシュ。',
+    combo_672: '合成するたびにコンボが積み上がり、一撃が際限なく重くなる。',
+    yinyang: '縦で攻撃力、横で攻撃速度。十字にそろえば桁違いの一撃。',
+    atom_650: '周囲の敵の今のHPを割合で削る。硬いボスほど真価を発揮。',
+    typhoon: 'ためて、連射して、会心確定。3拍子のリズムで畳みかける。',
+    lightsword: '敵の今のHPを半分持っていく一閃。まれに天上の剣となり、空から剣を降らせる。',
+    earthquake: '敵の足元を揺らし続けて足止めする。合成すれば地ならしで、フィールド全体が崩れる。',
+    charge: '敵から力を吸ってレベルを上げ、放出で一気に解き放つ。長い戦いの切り札。',
+    overheat: 'SPを注ぐほど段階が上がり、攻撃力も会心ダメージも跳ね上がる。冷める前に回し続けろ。',
+    nuke: '合成の瞬間に核を撃ち込み、雑魚も中ボスも一撃で消し飛ばす。ボスにも大打撃。',
+    hell: '自分は撃たないが、隣のダイスの弾に即死の力を宿す。',
+    moon: '月明かりの下で、隣のダイスが覚醒する。攻撃速度も会心率も攻撃力も、まとめて底上げ。',
+    scope: '隣のダイスが、ほかの敵にも追加弾を放つ。追加弾は会心も出やすい。',
+    blizzard: '7秒ごとに通路の敵すべてを減速。重ねるほど敵は止まっていく。',
+    growth: '時間がたつと出目が1つ上がる。育てて、盤面を一気に強くする。',
+    joker: '重ねたダイスに化ける万能の切り札。どんなデッキの潤滑油にもなる。',
+    nutrient: 'ほかのダイスに重ねると、相手の出目を1つ上げる。',
+    summon: '合成するたびに、空いたマスへ新しいダイスを呼び出す。',
+    shield: '通路に盾を張り、敵もレオンの突進も止める。',
+    sand: '通路に砂をまいて敵を減速。砂嵐は相手の盤面にも吹き荒れる。',
+    bubble: '仲間を泡で包んで会心率を上げ、ボスや相手のスキルを1回はじく。',
+    guardian: 'スキルを受けたり周りで合成したりすると強化が積み上がる。逆境で輝く守り手。',
+    assassin: '合成すると相手のダイスに刺客を放ち、出目を1つ下げる。',
+    royal: '合成すると、相手のダイスをまとめて別の種類に変えてしまう。',
+    silence: '合成すると、相手のダイスを出目の数だけ沈黙させる。',
+    transfer_650: '合成すると、相手の盤面に中ボスを送り込む。ボス転移ならボスが現れる。',
+    ix10: '相手のダイスをハッキングし、その攻撃で敵を回復させる。',
+    flow_672: '攻撃はしないが、相手の通路の敵をどこまでも加速させる。',
+    time: '自分より出目の低い相手のダイスの攻撃を、遅くしていく。',
+    gear: 'つながった歯車の数だけ攻撃力も攻撃回数も上がる。8個つながれば、1つが活性の歯車となって暴れ出す。',
+    bloodmoon: '隣のダイスの攻撃回数を出目の数だけ増やす。活性すれば攻撃力も上がり、弾はスプラッシュになる。',
+    sirius: '同じ敵を撃つたびに攻撃力が上がり続ける。活性すれば倍速で、ボスの今のHPを削っていく。',
+    ax_sakuya: '合成した瞬間に、時が止まる。相手の盤面も、こちらの敵も、ボスのスキルも。',
+    ax_comet: '隣のダイスを加速させ、撃つたびに追加の流星を降らせる。当たった敵は足が鈍る。',
+    ax_andromeda: '撃つほど火力が上がり、狙いが変わっても止まらない。活性すれば攻撃速度3倍、ボスには1.5倍。',
+    rd2combo: '合成でコンボを積み上げ、一撃を重くしていく。コンボ111で超越し、極限のダイスへ。',
+    kyokugen: 'RD2コンボが超越した姿。積み上げた力のすべてを一撃に込める。',
+    blessdice: '祝福を独り占めして伸びていく。最初から最終ダメージ+200%、ミシックの祝福を引けば別次元へ。',
+    rd2gear: 'つながった歯車が多いほど強くなる。9個つながると超越し、ギアセカンドへ。',
+    gear2: 'RD2歯車が超越した姿。強化・変速・パワーの3つの力が、つながった仲間すべてに行き渡る。',
+    ax_omega: '縦横にそろえて極の調和を作れば、とあ指数が火力に変わる。ただし崩されれば、盤面ごと崩れる。腕が試されるダイス。',
+    ax_rukana: '出るたびに姿が変わる、7種類のルカナ。すべてを使いこなした者だけが、最強の名を受け継ぐ。',
+    ax_aya: '元・世界最強の相棒が、ダイスになって登場。魔力を操り、さまざまなダイスを呼び出す。',
+  },
+});
 // ---- data/changes.js ----
 // ===== リリース版のデータ：友人向けの変更点（更新のあとに1回だけ出す） =====
-// 版 1.1.0・2026-12-10。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
+// 版 1.2.0・2026-12-10。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // versions：新しい版から順に。items は友人に見せる短い文（作業の細かい話は CHANGES_Release に書く）
-RDR_DATA_FILE('changes', { version: '1.1.0', date: '2026-12-10' }, {
+RDR_DATA_FILE('changes', { version: '1.2.0', date: '2026-12-10' }, {
   versions: [
+    { version: '0.14.0', date: '2026-12-10', items: [
+      '🏆 トロフィー報酬にアイテムを足しました（ガチャ石・原石・伝説の宝箱・王の遺産・王妃の遺産など）。もう届いているクラスの分は、開いたときにもらえます',
+      '上の帯にトロフィークラスとガチャ石を出しました。左上のクラスをタップすると、トロフィーの状況が見られます',
+      '🌟 ピックアップガチャができました。おまけで期限付きのピックアップ（伝説とEX）が出ます。毎週月曜0時に入れ替わります',
+      'ダイスの特性はクラス10から。ガチャ石500で解放すると、あとは何度でもただで付け外しできます',
+      'オメガは「とあのダイス」になりました（期限付きダイスにも出ます）',
+    ] },
     { version: '0.13.0', date: '2026-12-10', items: [
       '🛒 デイリーショップができました。毎日0時と12時に6つの品物が入れ替わります（ガチャ石で入れ替えることもできます。1日3回まで）',
       '原石（そのレア度の持っているダイスに使える）・伝説の宝箱・王の遺産・王妃の遺産・期限付きダイス・期限付きのクラスアップ原石が買えます',
@@ -10847,7 +11001,7 @@ RDR_DATA_FILE('ai_files', { version: '1.0.0', date: '2026-12-10' }, { list:
 const SAVE = (function () {
 'use strict';
 const KEY = 'rdr_save', KEY_BROKEN = 'rdr_save_broken', KEY_PREV = 'rdr_save_prev';
-const FORMAT = 5;                 // 保存の形の版（中身の形を変えたら上げて、MIGRATIONS に直し方を足す。tools/fixtures に見本を足す）。2：連勝数 streak（0.7.0）。3：フィールドスキン skins（0.9.0）。4：shop・bag・rank・gachaLog・seenVersion（0.12.0）。5：bag.useTemp（0.13.0）
+const FORMAT = 6;                 // 保存の形の版（中身の形を変えたら上げて、MIGRATIONS に直し方を足す。tools/fixtures に見本を足す）。2：連勝数 streak（0.7.0）。3：フィールドスキン skins（0.9.0）。4：shop・bag・rank・gachaLog・seenVersion（0.12.0）。5：bag.useTemp（0.13.0）。6：traits（0.14.0）
 const CODE_FORMAT = 1;            // セーブコードの形式の版
 const CODE_PREFIX = 'RDR-';
 const SECRET = 'rdr•another-random-dice•release•save';   // 検査値の鍵（変えると今までのコードが読めなくなる）
@@ -10865,7 +11019,8 @@ const MIGRATIONS = {
   // 版3 → 版4（0.12.0）：デイリーショップ・カバン・ランク帯・ガチャの履歴・最後に見た版の枠を足す（中身は次の版から使う）。
   //   すでに遊んでいたセーブなので、最後に見た版は 0.11.0 にしておく（0.12.0 の変更点を1回だけ出す。初回の案内は出さない）
   3: d => { d.shop = freshShop(); d.bag = freshBag(); d.rank = freshRank(); d.gachaLog = freshGachaLog(); d.seenVersion = '0.11.0'; return d; },
-  4: d => { if (isObj(d.bag)) d.bag.useTemp = []; return d; },   // 版4 → 版5：持っているダイスの期限付きのほうをデッキで使うかの記録（0.13.0）
+  4: d => { if (isObj(d.bag)) d.bag.useTemp = []; return d; },
+  5: d => { d.traits = {}; return d; },   // 版5 → 版6：解放した特性（0.14.0）   // 版4 → 版5：持っているダイスの期限付きのほうをデッキで使うかの記録（0.13.0）
 };
 
 const now = () => Date.now();
@@ -10958,6 +11113,7 @@ function fresh() {
     bag: freshBag(),              // カバンの原石・期限付きダイス（0.12.0〜。枠だけ）
     rank: freshRank(),            // ランク帯（0.12.0〜。枠だけ。形は未決）
     gachaLog: freshGachaLog(),    // ガチャの履歴・回数（0.12.0〜）
+    traits: {},                   // 解放した特性（0.14.0〜）：{ ダイスID: [特性ID] }
     seenVersion: '',              // 最後に見た本体の版（0.12.0〜。変更点を1回だけ出す。空なら初めて遊ぶ人）
   };
 }
@@ -10988,6 +11144,8 @@ function normalize(d) {
   r.skins = normSkins(o.skins);
   r.shop = normShop(o.shop); r.bag = normBag(o.bag); r.rank = normRank(o.rank); r.gachaLog = normGachaLog(o.gachaLog);
   r.seenVersion = str(o.seenVersion, '', 32);
+  r.traits = {}; const tr = isObj(o.traits) ? o.traits : {};
+  for (const k of Object.keys(tr)) { const L = arr(tr[k]).filter(x => typeof x === 'string').slice(0, 8); if (L.length) r.traits[String(k).slice(0, 64)] = [...new Set(L)]; }
   return r;
 }
 // 版を見て今の形へ。新しすぎる版（この本体より後の版で保存したもの）は読まない（null）。
@@ -11234,6 +11392,7 @@ function buildConfig(D) {
   const strip = o => { const x = clone0(o) || {}; delete x._meta; return x; };
   const C = Object.assign(strip(g), {
     trophy: Object.assign(strip(rw.trophy), { cap: TUNE.trophyCap }),
+    trophyItems: clone0(rw.trophyItems) || {},
     trophyClass: clone0(rw.trophyClass) || [0], rankBand: clone0(rw.rankBand) || [], reward: clone0(rw.reward) || {},
     hp: clone0(ob.hp) || { top: 20, perClass: 0 },
     opp: { handicap: clone0(ob.handicap) || {}, control: clone0(ob.control) || {}, bands: clone0(ob.bands) || [],
@@ -11241,7 +11400,7 @@ function buildConfig(D) {
       pools: (() => { const x = strip(op); return x; })() },
     skins: strip(D.skins), boss: clone0((D.bosses || {}).boss) || [],
     coop: Object.assign(strip(co), { interval: TUNE.coopInterval }),
-    features: clone0(TUNE.features), ex: strip(D.release_ex), shop: strip(D.shop),
+    features: clone0(TUNE.features), ex: strip(D.release_ex), shop: strip(D.shop), catch: strip(D.catch),
   });
   if (C.opp.randomRules.ultralow) C.opp.randomRules.ultralow.mergeFirst = clone0(TUNE.band1MergeFirst);
   return C;
@@ -11386,11 +11545,12 @@ function drawOne(d, base, rnd, bonus) {
   if (!id) id = pickW(candidates(r, d), rnd);
   const res = give(d, id); res.bonus = !!bonus; res.boosted = boosted; return res;
 }
-function drawsFor(kind) { // [{ base, bonus }]
-  const G = CONFIG.gacha, n = +kind, list = [];
+function drawsFor(kind, mode) { // [{ base, bonus }]。mode 'pickup'（0.14.0〜）：おまけは { pick: data の pickup.bonus }
+  const G = CONFIG.gacha, n = +kind, list = [], P = mode === 'pickup' && PU() ? PU().bonus || {} : null;
+  const bon = k => P ? (P[k] ? { pick: P[k], bonus: true } : null) : (G.bonus[k] ? { base: G.bonus[k], bonus: true } : null);
   for (let i = 0; i < n; i++) list.push({ base: G.rates, bonus: false });
-  if (n === 100 && G.bonus10In100 && G.bonus[10]) for (let i = 0; i < 10; i++) list.push({ base: G.bonus[10], bonus: true });
-  if (G.bonus[n]) list.push({ base: G.bonus[n], bonus: true });
+  if (n === 100 && G.bonus10In100 && bon(10)) for (let i = 0; i < 10; i++) list.push(bon(10));
+  if (bon(n)) list.push(bon(n));
   return list;
 }
 function canPull(kind, d) {
@@ -11401,18 +11561,19 @@ function canPull(kind, d) {
   return { ok: true, price };
 }
 // 引く：石を減らし、結果をすぐセーブする。{ ok, why, results:[…], price }
-function pull(kind, rnd) {
+function pull(kind, rnd, mode) {
   rnd = rnd || Math.random;
   const c = canPull(kind); if (!c.ok) return c;
+  if (mode === 'pickup' && !pickupOn()) return { ok: false, why: 'ピックアップガチャはいまありません' };
   let results = [];
   SAVE.update(d => {
     d.gems -= c.price;
-    for (const x of drawsFor(kind)) { const r = drawOne(d, x.base, rnd, x.bonus); results.push(r || { id: null, rar: null, wasted: true, bonus: x.bonus }); }
+    for (const x of drawsFor(kind, mode)) { const r = x.pick ? drawPickupBonus(d, x.pick, rnd) : drawOne(d, x.base, rnd, x.bonus); results.push(r || { id: null, rar: null, wasted: true, bonus: x.bonus }); }
     // ガチャの履歴（0.12.0〜。セーブの版4 gachaLog）：回数・引いた個数・最近の結果
-    const G = d.gachaLog; if (G) { G.counts[kind] = (G.counts[kind] || 0) + 1; for (const x of results) if (x.id) { G.total++; G.byRar[x.rar] = (G.byRar[x.rar] || 0) + 1; }
-      G.recent.unshift({ t: Date.now(), kind: +kind, ids: results.filter(x => x.id).map(x => x.id) }); if (G.recent.length > (SAVE.RECENT_N || 30)) G.recent.length = SAVE.RECENT_N || 30; }
+    const G = d.gachaLog; if (G) { G.counts[kind] = (G.counts[kind] || 0) + 1; for (const x of results) if (x.id && !x.temp) { G.total++; G.byRar[x.rar] = (G.byRar[x.rar] || 0) + 1; }
+      G.recent.unshift({ t: Date.now(), kind: +kind, ids: results.filter(x => x.id && !x.temp).map(x => x.id) }); if (G.recent.length > (SAVE.RECENT_N || 30)) G.recent.length = SAVE.RECENT_N || 30; }
   });
-  return { ok: true, price: c.price, results, summary: summarize(results) };
+  return { ok: true, price: c.price, results, summary: summarize(results.filter(x => !x.temp)), temps: results.filter(x => x.temp), mode: mode || 'normal' };
 }
 // ダイスごとにまとめる：[{ id, rar, count, isNew, from, to, wasted }]（レア度の高い順）
 function summarize(results) {
@@ -11421,6 +11582,40 @@ function summarize(results) {
     let s = by.get(r.id); if (!s) { s = { id: r.id, rar: r.rar, count: 0, isNew: false, from: r.from, to: r.to, wasted: 0, bonus: 0 }; by.set(r.id, s); }
     s.count++; if (r.isNew) s.isNew = true; if (r.wasted) s.wasted++; if (r.bonus) s.bonus++; s.to = r.to; }
   return [...by.values()].sort((a, b) => RARS.indexOf(b.rar) - RARS.indexOf(a.rar) || b.count - a.count);
+}
+// ######################## ピックアップガチャ（0.14.0〜） ########################
+// おまけだけ通常ガチャと違う（data/gacha.js の pickup）。ピックアップは毎週（月曜0時）、伝説1つ・EX1つを入れ替える
+const PU = () => CONFIG.pickup || null;
+const DAY = 24 * 3600 * 1000;
+function pickupWeekStart(w) { const a = new Date((PU().anchor || '2026-12-07') + 'T00:00:00'); return new Date(a.getFullYear(), a.getMonth(), a.getDate() + 7 * w).getTime(); }
+function pickupWeek(t) { const a = new Date((PU().anchor || '2026-12-07') + 'T00:00:00'), D = new Date(t), d0 = new Date(D.getFullYear(), D.getMonth(), D.getDate()); return Math.floor(Math.round((d0 - a) / DAY) / 7); }
+// 今のピックアップ：{ week, legend, ex, until（次の入れ替えの時刻） }
+function pickupNow(t) {
+  const P = PU(); if (!P) return null; t = t == null ? now() : t;
+  const L = (P.legends || []).filter(id => E().DICE[id] && rarityOf(id) === 'L'), X = (P.ex || []).filter(id => E().DICE[id]);
+  const w = pickupWeek(t), mod = (a, n) => ((a % n) + n) % n;
+  return { week: w, legend: L.length ? L[mod(w, L.length)] : null, ex: X.length ? X[mod(w, X.length)] : null, until: pickupWeekStart(w + 1) };
+}
+const pickupOn = () => !!(PU() && PU().on);
+// ダイスのキャッチフレーズ（0.14.0〜。data/catch.js）：{ text, note } か null
+function catchOf(id) { const C0 = CONFIG.catch || {}, c = (C0.dice || {})[id], ds = (C0.desc || {})[id] || ''; return !c ? null : typeof c === 'string' ? { text: c, note: '', desc: ds } : { text: c.text || '', note: c.note || '', desc: ds }; }
+// ピックアップのおまけ1個：期限付きダイス（カバンへ）か、英雄・伝説
+function drawPickupBonus(d, B, rnd) {
+  const tempP = +B.temp || 0;
+  if (rnd() * 100 < tempP) {
+    const pu = pickupNow(now(d)), pk = B.pick || {}, x = rnd() * 100, SH = RDR.SHOP, T = CONFIG.shop.temp || {};
+    let id = null, pickup = null;
+    if (x < (+pk.legend || 0) && pu.legend) { id = pu.legend; pickup = 'legend'; }
+    else if (x < (+pk.legend || 0) + (+pk.ex || 0) && pu.ex) { id = pu.ex; pickup = 'ex'; }
+    let cls;
+    if (id) cls = SH.pickCls(T.legendClass, rnd, E().DICE[id].ex ? (T.minExClass || 10) : 0);
+    else { const tp = SH.tempPick(rnd); id = tp.id; cls = tp.cls; }
+    d.bag.temp.push({ id, cls });
+    return { id, cls, temp: true, pickup, rar: E().DICE[id].ex ? 'X' : 'L', bonus: true };
+  }
+  const base = { H: +B.H || 0, L: +B.L || 0 };
+  if (!(base.H + base.L > 0)) base.H = 1;
+  return drawOne(d, base, rnd, true);
 }
 // テスト用：セーブを変えずに引いた結果のレア度を数える（d の写しで回す）
 function simulate(kind, times, d, rnd) {
@@ -11553,7 +11748,8 @@ function applyBattle(d, win, wave) {
   const tcTo = trophyClassOf(d.trophyMax);
   const rewards = tcTo > tcFrom ? grantTrophyRewards(d) : [];  // トロフィークラスが上がったら報酬の伝説（2.5.1①）
   const skinRewards = tcTo > tcFrom ? grantSkinRewards(d) : [];  // 報酬のスキン（楽園。0.9.0〜）
-  return { win, base, bonus, streak: d.streak, dTrophy, trophy: d.trophy, trophyMax: d.trophyMax, gemsT, gemsW, gems: gemsT + gemsW, wave: wave | 0, tcFrom, tcTo, cFrom: trophyClassOf(t0), rankFrom: rankOf(t0), tc: trophyClassOf(d.trophy), rank: rankOf(d.trophy), rewards, skinRewards, capped, atCap0, gainT, cap, atCap: cap != null && d.trophy >= cap, first };
+  const itemRewards = grantTrophyItems(d);                       // 報酬のアイテム（0.14.0〜。まだ受け取っていない分）
+  return { win, base, bonus, streak: d.streak, dTrophy, trophy: d.trophy, trophyMax: d.trophyMax, gemsT, gemsW, gems: gemsT + gemsW, wave: wave | 0, tcFrom, tcTo, cFrom: trophyClassOf(t0), rankFrom: rankOf(t0), tc: trophyClassOf(d.trophy), rank: rankOf(d.trophy), rewards, skinRewards, itemRewards, capped, atCap0, gainT, cap, atCap: cap != null && d.trophy >= cap, first };
 }
 // 対戦の試合で1回だけ（クイックマッチの結果の窓・途中で降参したとき）。my：自分の盤面（Game）
 function payBattle(match, my, surrender) {
@@ -11839,6 +12035,51 @@ function settleLevels(d) {
 // ランダムなデスウェーブと凶暴化（2.9.3）：対戦のクイックマッチで、トロフィークラスが deathWave.tcMin 以上なら cfg に足す値。切なら null
 function deathWaveFor(tc) { const W = CONFIG.opp.deathWave; if (!CONFIG.features.deathWave || !W || !(tc >= W.tcMin)) return null; return clone0(W.cfg); }
 
+// ######################## ダイスの特性（0.14.0〜）：クラス10から・特性ごとに石で解放・解放すれば付け外しはただ ########################
+const TRC = () => CONFIG.trait || { minClass: 10, price: 500 };
+function traitList(t) { const D = E().DICE[t], T = (D && D.traits) || {}; return Object.keys(T).filter(id => !E().availableIn || E().availableIn(T[id], E().MIX)).map(id => Object.assign({ id }, T[id])); }
+const traitUnlocked = (t, id, d) => ((d || S()).traits[t] || []).includes(id);
+const traitReady = (t, d) => playCls(t, d) >= TRC().minClass;
+function canUnlockTrait(t, id, d) {
+  d = d || S();
+  if (!traitList(t).some(x => x.id === id)) return { ok: false, why: 'その特性はありません' };
+  if (traitUnlocked(t, id, d)) return { ok: false, why: 'もう解放しています' };
+  if (!owned(t, d)) return { ok: false, why: '持っているダイスだけ解放できます' };
+  if (cls(t, d) < TRC().minClass) return { ok: false, why: `クラス${TRC().minClass}から解放できます` };
+  if ((d.gems || 0) < TRC().price) return { ok: false, why: `ガチャ石が足りません（${TRC().price} 個いります）` };
+  return { ok: true, price: TRC().price };
+}
+function unlockTrait(t, id) { const c = canUnlockTrait(t, id); if (!c.ok) return c; SAVE.update(d => { d.gems -= c.price; (d.traits[t] = d.traits[t] || []).push(id); }); return { ok: true, price: c.price }; }
+// 試合で使う特性（選んでいても、解放していない・クラスが足りないときは「なし」）
+function traitFor(t, sel, d) { return sel && traitUnlocked(t, sel, d) && traitReady(t, d) && traitList(t).some(x => x.id === sel) ? sel : ''; }
+
+// ######################## トロフィークラスの報酬のアイテム（0.14.0〜。data/rewards.js の trophyItems） ########################
+// 最高トロフィーのクラスまでの、まだ受け取っていない分（頭打ちより上のクラスは配らない）。d を直接書き換える：[{ tc, item, got }]
+const itemCapClass = () => { const c = trophyCap(); return c == null ? 99 : trophyClassOf(c); };
+function grantTrophyItems(d) {
+  const SH = RDR.SHOP; if (!SH || !SH.grantItem) return [];
+  const tc = Math.min(trophyClassOf(Math.max(d.trophyMax || 0, d.trophy || 0)), itemCapClass()), out = [], T = CONFIG.trophyItems || {};
+  for (const k of Object.keys(T).sort((a, b) => a - b)) { const c = +k, key = 'item_tc' + c;
+    if (c > tc || d.claimed[key]) continue; d.claimed[key] = Date.now();
+    for (const it of T[k]) out.push({ tc: c, item: it, got: SH.grantItem(d, it) }); }
+  return out;
+}
+function ensureTrophyItems() { const d0 = S(), tc = Math.min(trophyClassOf(Math.max(d0.trophyMax || 0, d0.trophy || 0)), itemCapClass());
+  if (!Object.keys(CONFIG.trophyItems || {}).some(k => +k <= tc && !d0.claimed['item_tc' + k])) return []; let out = []; SAVE.update(d => { out = grantTrophyItems(d); }); return out; }
+
+// ######################## リリース版だけのダイスの上書き（0.14.0〜。data/release_ex.js の dice） ########################
+// name（表示名）・descReplace（説明の置きかえ）。エンジンの <script> は書き換えず、読み込んだ後のダイスの表に当てる
+function applyDiceOverrides() {
+  const R = E(), X = (CONFIG.ex && CONFIG.ex.dice) || {}, done = [];
+  if (!R || !R.DICE) return done;
+  for (const id of Object.keys(X)) { const D = R.DICE[id], o = X[id]; if (!D || !o) continue;
+    if (o.name) D.name = o.name;
+    if (Array.isArray(o.descReplace)) for (const [a, b] of o.descReplace) if (typeof D.desc === 'string') D.desc = D.desc.split(a).join(b);
+    done.push(id); }
+  return done;
+}
+applyDiceOverrides();
+
 // ######################## データの検査（0.12.0〜。読み込むとき） ########################
 //   見つかったら：そのデッキは使わない（_bad に理由）。AIがなければ standard に置き換える。#rdrtest のときはテスト画面に赤く出す。友人の画面では止めない
 function validateData() {
@@ -11848,6 +12089,13 @@ function validateData() {
   for (const k of ['gacha', 'rewards', 'skins', 'bosses', 'opp_bands', 'opp_pool', 'coop_pool']) if (!DATA[k]) err(`データ ${k} がない`);
   if (!R) { err('エンジンがない'); return out; }
   const agent = id => !!(R.AGENTS && R.AGENTS[id]);
+  // 0.14.0〜：ピックアップ・トロフィー報酬のアイテム・期限付きのEX・ダイスの上書き
+  { const P = CONFIG.pickup; if (P) { for (const id of P.legends || []) if (!R.DICE[id] || rarityOf(id) !== 'L') warn(`ピックアップ：伝説 ${id} がない（飛ばす）`); for (const id of P.ex || []) if (!R.DICE[id]) warn(`ピックアップ：EX ${id} がない（飛ばす）`); } }
+  for (const k of Object.keys(CONFIG.trophyItems || {})) for (const it of CONFIG.trophyItems[k]) if (!['gems', 'stone', 'classUp', 'chest', 'legacy'].includes(it.kind) || (it.kind === 'stone' && !RARS.includes(it.rar))) err(`トロフィー報酬 クラス${k}：知らないアイテム ${JSON.stringify(it)}`);
+  for (const id of ((CONFIG.shop || {}).temp || {}).ex || []) if (!R.DICE[id]) warn(`期限付きダイス：EX ${id} がない（飛ばす）`);
+  for (const id of Object.keys((CONFIG.ex || {}).dice || {})) if (!R.DICE[id]) warn(`ダイスの上書き：${id} がない`);
+  for (const id of Object.keys((CONFIG.catch || {}).dice || {})) if (!R.DICE[id]) warn(`キャッチフレーズ：${id} がない`);
+  { const P = CONFIG.pickup; if (P) for (const id of [...(P.legends || []), ...(P.ex || [])]) if (R.DICE[id] && !catchOf(id)) warn(`ピックアップ：${id} のキャッチフレーズがない`); }
   const ids = new Set();
   const checkEntry = (e, where, needTc) => {
     const bad = [];
@@ -11901,7 +12149,7 @@ function validateData() {
 if (typeof SAVE !== 'undefined' && SAVE.setStarter) SAVE.setStarter(starterDice);
 
 const CHECK = validateData();
-return { CONFIG, DATA, TUNE, CHECK, BANDS, bandFor, poolList, pickEntry, sourceFor, pickForced, settleLevels, deathWaveFor, validateData, setClock, now, rawNow, tempOf, activeTemps, upOf, canUse, usingTemp, playCls, deckUsesTemp, noReward, pickW, RARS, RAR_NAME, pools, rarityOf, obtainable, allIds, owned, cls, unlockCls, needFor, progress, isMax, give, crit, critOf,
+return { CONFIG, DATA, TUNE, CHECK, BANDS, bandFor, poolList, pickEntry, sourceFor, pickForced, settleLevels, deathWaveFor, validateData, setClock, now, rawNow, pickupNow, pickupWeek, pickupOn, catchOf, drawPickupBonus, traitList, traitUnlocked, traitReady, canUnlockTrait, unlockTrait, traitFor, grantTrophyItems, ensureTrophyItems, itemCapClass, applyDiceOverrides, tempOf, activeTemps, upOf, canUse, usingTemp, playCls, deckUsesTemp, noReward, pickW, RARS, RAR_NAME, pools, rarityOf, obtainable, allIds, owned, cls, unlockCls, needFor, progress, isMax, give, crit, critOf,
   starterIds, starterDice, ensureStarter, legendPool, legendTarget, trophyClassOf, grantTrophyRewards, effRates, canPull, pull, summarize, simulate, drawsFor, fixDeck, deckOk, bagList, coopReward, payCoop,
   streakBonus, applyBattle, payBattle, curTc, hpScaleFor, bandOf, randomDeck, makeOpponent, oppParts, compose, pickFor, deckLists, KIND_LABEL,
   rankOf, tcInfo, firstTable, payFirst, trophyCap, capNextClass, dicePoint, deckPoint, myDeckPoint, spreadCls, spreadCrit, distWeight, pickByDistance, coopBand, coopRandomDeck, makeCoopMate, COOP_LABEL, skinList, skinCap, skinOwned, skinLevel, skinPlayLevel, canBuySkin, buySkin, canLevelUpSkin, levelUpSkin, skinSel, setSkinSel, setBlessLv, grantSkinRewards, ensureSkinRewards, bossListFor };
@@ -11915,6 +12163,53 @@ if (typeof document === 'undefined') return;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const TEST = /rdrtest/.test(location.hash);
+// ######## アイテムの絵（0.14.0〜。原石・宝箱・遺産・クラスアップ・期限付きの箱・ガチャ石・トロフィー。SVG） ########
+// RDR_ICON.svg(kind, opt) → SVG の文字列。kind：stone（opt.rar N/R/H/L）・chest・king・queen・classUp・tempBox・gems・trophy・skin
+const RDR_ICON = (function () {
+  let seq = 0;
+  const STONE = { N: ['#f1f3f8', '#c9cfdf', '#a7aec6', '#6b7194'], R: ['#e2f0ff', '#8cc4ff', '#4f93e6', '#1f5ea8'], H: ['#fbeaff', '#e2b6f5', '#c07ae6', '#7a2fb0'], L: ['#fff8dc', '#ffe08a', '#f0b43c', '#d0402a'] };
+  // ? の立方体（原石）
+  function cube(top, left, right, q, extra) {
+    return `<polygon points="50,12 88,32 50,52 12,32" fill="${top}" stroke="#0002" stroke-width="1.5"/>`
+      + `<polygon points="12,32 50,52 50,92 12,72" fill="${left}" stroke="#0002" stroke-width="1.5"/>`
+      + `<polygon points="88,32 50,52 50,92 88,72" fill="${right}" stroke="#0002" stroke-width="1.5"/>`
+      + `<polygon points="50,14 84,32 50,49 16,32" fill="#fff" opacity=".35"/>`
+      + (q ? `<text x="31" y="74" font-size="26" font-weight="900" fill="${q}" text-anchor="middle" transform="skewY(27) translate(0,-16)" font-family="Arial Black,Arial,sans-serif">?</text>`
+        + `<text x="69" y="74" font-size="26" font-weight="900" fill="${q}" text-anchor="middle" transform="skewY(-27) translate(0,40)" font-family="Arial Black,Arial,sans-serif">?</text>`
+        + `<text x="50" y="38" font-size="18" font-weight="900" fill="${q}" text-anchor="middle" font-family="Arial Black,Arial,sans-serif">?</text>` : '') + (extra || '');
+  }
+  function stone(rar) { const c = STONE[rar] || STONE.N; return cube(c[0], c[1], c[2], c[3]); }
+  // 宝箱（色・飾り）
+  function box(body, lid, trim, inner, deco) {
+    return `<rect x="14" y="46" width="72" height="40" rx="5" fill="${body}" stroke="#0003" stroke-width="2"/>`
+      + `<path d="M14 46 Q50 18 86 46 Z" fill="${lid}" stroke="#0003" stroke-width="2"/>`
+      + `<rect x="14" y="44" width="72" height="7" fill="${trim}"/><rect x="45" y="44" width="10" height="42" fill="${trim}"/>`
+      + `<rect x="18" y="80" width="64" height="5" fill="${trim}" opacity=".9"/>`
+      + `<rect x="44" y="54" width="12" height="13" rx="2" fill="${inner}" stroke="#0004"/>`
+      + (deco || '');
+  }
+  const crown = (y, col) => `<path d="M30 ${y} L36 ${y - 16} L44 ${y - 6} L50 ${y - 20} L56 ${y - 6} L64 ${y - 16} L70 ${y} Z" fill="${col}" stroke="#a06a00" stroke-width="2"/><circle cx="50" cy="${y - 21}" r="3" fill="#ff4f6b"/><circle cx="36" cy="${y - 17}" r="2.5" fill="#4fc3ff"/><circle cx="64" cy="${y - 17}" r="2.5" fill="#4fc3ff"/>`;
+  const tiara = (y, col) => `<path d="M30 ${y} Q50 ${y - 26} 70 ${y} Q50 ${y - 10} 30 ${y} Z" fill="${col}" stroke="#a06a00" stroke-width="2"/><circle cx="50" cy="${y - 15}" r="4" fill="#ff7ad9"/><circle cx="40" cy="${y - 10}" r="2.5" fill="#fff"/><circle cx="60" cy="${y - 10}" r="2.5" fill="#fff"/>`;
+  const coins = `<circle cx="26" cy="40" r="7" fill="#ffd24a" stroke="#b8860b" stroke-width="2"/><circle cx="74" cy="40" r="7" fill="#ffd24a" stroke="#b8860b" stroke-width="2"/><circle cx="50" cy="30" r="8" fill="#ffe27a" stroke="#b8860b" stroke-width="2"/>`;
+  const sparkle = (x, y, s) => `<path d="M${x} ${y - s} L${x + s * .3} ${y - s * .3} L${x + s} ${y} L${x + s * .3} ${y + s * .3} L${x} ${y + s} L${x - s * .3} ${y + s * .3} L${x - s} ${y} L${x - s * .3} ${y - s * .3} Z" fill="#fff"/>`;
+  function svg(kind, opt) {
+    opt = opt || {}; const id = 'ri' + (++seq);
+    let g = '';
+    if (kind === 'stone') g = stone(opt.rar || 'N');
+    else if (kind === 'chest') g = box('#c98a2e', '#e0a43c', '#ffd24a', '#7a4a10', coins + sparkle(84, 22, 7));
+    else if (kind === 'king') g = box('#c0283c', '#d8384c', '#ffcf4d', '#7a1020', crown(40, '#ffd24a') + sparkle(16, 24, 6));
+    else if (kind === 'queen') g = box('#8a3cc8', '#a64fe0', '#ffcf4d', '#4a1a7a', tiara(40, '#ffd9f2') + sparkle(84, 24, 6));
+    else if (kind === 'classUp') g = cube('#fff8dc', '#ffe08a', '#f0b43c', null, `<path d="M50 20 L72 46 L60 46 L60 70 L40 70 L40 46 L28 46 Z" fill="#3fd46a" stroke="#0a7a2a" stroke-width="3"/>`);
+    else if (kind === 'tempBox') g = `<rect x="16" y="40" width="68" height="46" rx="6" fill="#7a5cff" stroke="#0003" stroke-width="2"/><rect x="12" y="32" width="76" height="14" rx="4" fill="#9b84ff"/><rect x="45" y="32" width="10" height="54" fill="#ffcf4d"/>`
+      + `<path d="M50 32 C38 14 24 22 36 32 Z M50 32 C62 14 76 22 64 32 Z" fill="#ffcf4d"/><text x="70" y="80" font-size="22" text-anchor="middle">⏳</text>`;
+    else if (kind === 'gems') g = `<polygon points="50,14 82,38 50,88 18,38" fill="#5fd3ff" stroke="#1f7ab8" stroke-width="3"/><polygon points="50,14 82,38 18,38" fill="#a8ecff"/><polygon points="18,38 50,38 50,88" fill="#3ab0ee"/>` + sparkle(78, 20, 7);
+    else if (kind === 'trophy') g = `<path d="M30 18 H70 V40 Q70 62 50 64 Q30 62 30 40 Z" fill="#ffcf4d" stroke="#b8860b" stroke-width="3"/><path d="M30 24 H18 Q18 44 32 46" fill="none" stroke="#ffcf4d" stroke-width="5"/><path d="M70 24 H82 Q82 44 68 46" fill="none" stroke="#ffcf4d" stroke-width="5"/><rect x="44" y="62" width="12" height="12" fill="#e0a43c"/><rect x="32" y="74" width="36" height="10" rx="3" fill="#c98a2e"/><polygon points="50,28 54,38 64,38 56,44 59,54 50,48 41,54 44,44 36,38 46,38" fill="#fff6c8"/>`;
+    else if (kind === 'skin') g = `<rect x="14" y="18" width="72" height="64" rx="8" fill="#3fb36a" stroke="#0a5a2a" stroke-width="3"/><path d="M14 60 Q40 44 86 64 V74 Q86 82 78 82 H22 Q14 82 14 74 Z" fill="#2a8a4a"/><circle cx="70" cy="34" r="8" fill="#fff6a8"/>`;
+    return `<svg viewBox="0 0 100 100" class="ri ri-${kind}${opt.cls ? ' ' + opt.cls : ''}" aria-hidden="true" id="${id}">${g}</svg>`;
+  }
+  return { svg };
+})();
+window.RDR_ICON = RDR_ICON;
 RDR.ensureStarter();
 RDR.ensureSkinRewards(); // 0.9.0〜：もうトロフィークラス20に届いているセーブにも楽園を渡す
 // 0.9.0〜：ルールはリリース版が決める（2.13）。前の版で覚えた限界突破・シーズンのダイスは消す
@@ -11954,6 +12249,26 @@ const GA_CSS = `
 .g-rates details{margin-top:6px}.g-rates summary{cursor:pointer;color:#9fb0ff;font-size:12px;font-weight:900}
 .g-log{margin-top:10px;background:rgba(8,10,34,.55);border-radius:12px;padding:8px 10px;color:#c9d0ff;font-size:12px;line-height:1.6}
 .g-log b{color:#fff}.g-log .lg{display:inline-flex;align-items:center;gap:3px;background:#3a3010;color:#ffe08a;border-radius:8px;padding:1px 6px;margin:2px 3px 0 0;font-weight:900;font-size:11px}
+/* ピックアップ（0.14.0〜） */
+.g-tabs{display:flex;gap:6px;margin:0 0 8px}.g-tabs button{flex:1;border:none;border-radius:12px 12px 4px 4px;padding:8px 4px;font-weight:900;font-size:14px;background:#2a3290;color:#aab2e8;border-bottom:3px solid #1a2060}
+.g-tabs button.act{background:linear-gradient(#6f84ff,#3b4bd0);color:#fff;border-bottom-color:#ffd66b}.g-tabs button.pkup.act{background:linear-gradient(#ff7ab8,#c0306e);border-bottom-color:#ffd66b}
+.g-tabs button.pkup{position:relative}.g-tabs button.pkup::after{content:'NEW';position:absolute;top:-7px;right:8px;background:#ffd66b;color:#7a3a00;font-size:9px;border-radius:6px;padding:0 4px}
+#nGacha .g-box.pkup{background:radial-gradient(120% 90% at 50% 0%,#ff8ac8 0%,#c0306e 45%,#5a1040 100%);border-color:#ffd66b}
+.pu-h{text-align:center;color:#fff;margin:2px 0 12px}.pu-t{font-size:20px;font-weight:900;letter-spacing:.06em;text-shadow:0 2px 0 #7a1040,0 0 12px #ffd66b;animation:gaPulse 1.6s ease-in-out infinite}
+@keyframes gaPulse{50%{transform:scale(1.06)}}
+.pu-row{display:flex;gap:10px;justify-content:center;margin:8px 0 6px}
+.pu-c{position:relative;width:44%;max-width:170px;border-radius:14px;padding:16px 6px 8px;background:radial-gradient(circle at 50% 35%,#fff6c8 0%,#ffcf4d55 40%,#0000 70%),rgba(60,10,40,.55);border:2px solid #ffd66b;box-shadow:0 0 18px #ffd66b88}
+.pu-c.ex{border-color:#ff9db0;box-shadow:0 0 18px #ff6b8599;background:radial-gradient(circle at 50% 35%,#ffe0ea 0%,#ff6b8555 40%,#0000 70%),rgba(60,10,40,.55)}
+.pu-c canvas{width:84px;height:84px;background:none;display:block;margin:0 auto;animation:gaFloat 2.4s ease-in-out infinite}
+@keyframes gaFloat{50%{transform:translateY(-5px)}}
+.pu-c .rb{position:absolute;top:-10px;left:50%;transform:translateX(-50%);white-space:nowrap;background:linear-gradient(#ffe27a,#f0a020);color:#7a3a00;font-size:11px;font-weight:900;border-radius:8px;padding:1px 9px;box-shadow:0 2px 0 #0004}
+.pu-c.ex .rb{background:linear-gradient(#ffb3c8,#e0475b);color:#fff}
+.pu-c b{display:block;font-size:15px;margin-top:3px;text-shadow:0 1px 0 #000}
+.pu-c q.cp{display:block;margin:4px 2px 3px;font-size:12.5px;font-weight:900;color:#fff;line-height:1.35;quotes:'「' '」';text-shadow:0 0 6px #ff4f9b,0 1px 0 #000;animation:gaFloat 3s ease-in-out infinite}.pu-c small.cn{font-size:9.5px;color:#ffd0e4}.pu-c .cd{display:block;font-size:10.5px;color:#ffe9f4;line-height:1.4;margin:2px 2px 3px;text-align:left}.pu-c small{display:block;font-size:10.5px;color:#ffe9a8}
+.pu-n{font-size:11.5px;color:#ffe9f4;line-height:1.5}.pu-n b{color:#ffd66b}
+#nGrList .g-card.tmpc{border-bottom-color:#e0475b}#nGrList .g-card.tmpc.rL{border-bottom-color:#c9992e}
+#nGrList .g-card .pk{position:absolute;top:-6px;right:-4px;background:linear-gradient(#ffe27a,#f0a020);color:#7a3a00;font-size:9px;font-weight:900;border-radius:6px;padding:0 4px;z-index:2}
+.g-tsec{margin:8px 0 4px;font-weight:900;font-size:13px;color:#b0203a}
 /* 結果の窓 */
 #mGacha .n-wh.L{background:linear-gradient(90deg,#ffcf4d,#ff9a3c,#ffcf4d);background-size:200% 100%;animation:gaShine 2s linear infinite}
 #mGacha .n-wh.H{background:linear-gradient(#c58cf5,#8a4dd8)}
@@ -11978,11 +12293,16 @@ function render() {
   if (!$('nGacha')) return;
   if (!render.css) { render.css = true; const s = document.createElement('style'); s.textContent = GA_CSS; document.head.appendChild(s); }
   const d = SAVE.get(), G = RDR.CONFIG.gacha;
+  if (gaMode === 'pickup' && !RDR.pickupOn()) gaMode = 'normal';
+  const PUm = gaMode === 'pickup', pu = PUm ? RDR.pickupNow() : null;
+  if ($('nGaTabs')) { $('nGaTabs').innerHTML = RDR.pickupOn() ? `<button data-m="normal" class="${PUm ? '' : 'act'}">🎲 ダイスガチャ</button><button data-m="pickup" class="pkup${PUm ? ' act' : ''}">🌟 ピックアップ</button>` : '';
+    $('nGaTabs').querySelectorAll('button').forEach(b => b.onclick = () => { gaMode = b.dataset.m; render(); }); }
+  const gbox = document.querySelector('#nGacha .g-box'); if (gbox) gbox.classList.toggle('pkup', PUm);
   $('nGaGems').textContent = fmt(d.gems);
-  const bonusN = k => RDR.drawsFor(k).filter(x => x.bonus).length;
+  const bonusN = k => RDR.drawsFor(k, gaMode).filter(x => x.bonus).length;
   for (const k of [1, 10, 100]) { const b = $('nGa' + k); if (!b) continue; const c = RDR.canPull(k), bn = bonusN(k);
     b.disabled = !c.ok; b.querySelector('small').textContent = `💎 ${fmt(G.price[k])}`; b.title = c.ok ? '' : c.why;
-    let em = b.querySelector('em'); if (bn) { if (!em) { em = document.createElement('em'); b.appendChild(em); } em.textContent = `おまけ+${bn}`; } else if (em) em.remove(); }
+    let em = b.querySelector('em'); if (bn) { if (!em) { em = document.createElement('em'); b.appendChild(em); } em.textContent = PUm ? (k === 100 ? `おまけ+${bn}・⏳確定` : `おまけ+${bn}・⏳50%`) : `おまけ+${bn}`; } else if (em) em.remove(); }
   const all = RDR.canPull(1);
   $('nGaNote').textContent = all.ok || /石/.test(all.why) ? '' : all.why;
   // 回せる回数
@@ -11990,7 +12310,14 @@ function render() {
     $('nGaAfford').innerHTML = n100 ? `100連なら <b>${n100}</b> 回` : n10 ? `10連なら <b>${n10}</b> 回` : n1 ? `単発なら <b>${n1}</b> 回` : `100連まで あと 💎${fmt(G.price[100] - d.gems)}`; }
   // 目標の伝説
   const tg = RDR.legendTarget(), pl = RDR.legendPool(), allL = RDR.pools().L.length;
-  if ($('nGaHero')) {
+  if ($('nGaHero') && PUm) {
+    const lf = ms => { const dd = Math.floor(ms / 864e5), hh = Math.floor(ms % 864e5 / 36e5); return dd ? `${dd}日${hh}時間` : `${hh}時間${Math.floor(ms % 36e5 / 6e4)}分`; };
+    const P = RDR.CONFIG.pickup || {}, b10 = (P.bonus || {})[10] || {}, b100 = (P.bonus || {})[100] || {};
+    $('nGaHero').innerHTML = `<div class="pu-h"><div class="pu-t">🌟 PICK UP ガチャ 🌟</div><div class="pu-row">`
+      + [['legend', pu.legend, '伝説'], ['ex', pu.ex, 'EX']].filter(x => x[1]).map(([k, id, lb]) => `<div class="pu-c ${k}"><span class="rb">PICK UP ${lb}</span><canvas data-t="${esc(id)}"></canvas><b>${esc(DN(id))}</b>${(c => c ? `<q class="cp">${esc(c.text)}</q>${c.desc ? `<span class="cd">${esc(c.desc)}</span>` : ''}${c.note ? `<small class="cn">※${esc(c.note)}</small>` : ''}` : '')(RDR.catchOf(id))}<small>期限付き（24時間）</small></div>`).join('')
+      + `</div><div class="pu-n">おまけで <b>期限付きのピックアップ</b> が出る！<br>10連のおまけ：期限付き ${b10.temp}%（うちピックアップ伝説 ${(b10.pick || {}).legend}%・EX ${(b10.pick || {}).ex}%）<br>100連のおまけ：期限付き <b>確定</b>（ピックアップ伝説 ${(b100.pick || {}).legend}%・EX ${(b100.pick || {}).ex}%）<br>入れ替えまで <b>${lf(pu.until - RDR.now())}</b>（毎週月曜0時）</div></div>`;
+    $('nGaHero').querySelectorAll('canvas[data-t]').forEach(c => icon(c, c.dataset.t));
+  } else if ($('nGaHero')) {
     $('nGaHero').innerHTML = `<div class="ring">${tg ? `<canvas data-t="${esc(tg.id)}"></canvas>` : '<span class="em">🎲</span>'}</div><div class="tx"><div class="t1">ダイスガチャ</div>`
       + (tg ? `<div class="t2">次の伝説の目標：${esc(DN(tg.id))}</div><div class="t3">伝説が出たら ${Math.round(tg.boost * 100)}% でこの伝説（おまけも同じ）。<br>伝説のプール ${pl.length}/${allL} 体</div>`
             : `<div class="t2">伝説のプール ${pl.length}/${allL} 体</div><div class="t3">伝説はプールから同じ確率で出ます</div>`) + `</div>`;
@@ -12001,8 +12328,12 @@ function render() {
     + `<div class="g-lg">${RDR.RARS.filter(r => er[r] > 0).map(r => `<span style="--c:${RCOL[r]}">${RDR.RAR_NAME[r]} ${pct(er[r])}</span>`).join('')}</div>`
     + `<details><summary>確率のくわしい説明</summary>`
     + `<div><b>出るレア度</b>　${esc(rateLine(G.rates))}</div>`
-    + `<div><b>10連のおまけ</b>　1個（${esc(rateLine(G.bonus[10]))}）</div>`
-    + `<div><b>100連のおまけ</b>　1個（${esc(rateLine(G.bonus[100]))}）${G.bonus10In100 ? '＋10連のおまけ10個（おまけは合計11個）' : ''}</div>`
+    + (PUm ? (() => { const P = RDR.CONFIG.pickup || {}, b10 = (P.bonus || {})[10] || {}, b100 = (P.bonus || {})[100] || {};
+        return `<div><b>10連のおまけ</b>　1個（期限付きダイス ${b10.temp}%・英雄 ${b10.H}%・伝説 ${b10.L}%）。期限付きダイスのうち ピックアップ伝説 ${(b10.pick || {}).legend}%・ピックアップEX ${(b10.pick || {}).ex}%、残りは期限付きダイスの表から</div>`
+          + `<div><b>100連のおまけ</b>　期限付きダイス1個（ピックアップ伝説 ${(b100.pick || {}).legend}%・ピックアップEX ${(b100.pick || {}).ex}%、残りは表から）${G.bonus10In100 ? '＋10連のおまけ10個（おまけは合計11個）' : ''}</div>`
+          + `<div class="sm">期限付きダイスはカバンにたまり、開けてから24時間使えます（使った試合は報酬なし）。クラスはデイリーショップの期限付きダイスと同じ確率（EXはクラス10以上）。</div>`; })()
+      : `<div><b>10連のおまけ</b>　1個（${esc(rateLine(G.bonus[10]))}）</div>`
+        + `<div><b>100連のおまけ</b>　1個（${esc(rateLine(G.bonus[100]))}）${G.bonus10In100 ? '＋10連のおまけ10個（おまけは合計11個）' : ''}</div>`)
     + `<div><b>伝説</b>　プール ${pl.length}/${allL} 体${tg ? `・いまの目標 <b>${esc(DN(tg.id))}</b>（伝説が出たら ${Math.round(tg.boost * 100)}% でこれ。おまけも同じ）` : '・目標なし（プールから同じ確率）'}</div>`
     + (pl.length < allL ? `<div class="sm">まだプールにない伝説：${RDR.pools().L.filter(id => !pl.some(x => x.id === id)).sort((a, b) => (RDR.CONFIG.legend.unlock[a] || 0) - (RDR.CONFIG.legend.unlock[b] || 0)).map(id => `${esc(DN(id))}（クラス${RDR.CONFIG.legend.unlock[id]}〜）`).join('・')}</div>` : '')
     + `<div class="sm">レア度の中のダイスは同じ確率。そのレア度のダイスが全部最大クラスなら、その確率は1つ上のレア度へ回ります。最大クラスのダイスが出たときは、その分はもらえません。</div></details>`;
@@ -12015,11 +12346,11 @@ function render() {
       + (rec.length ? `<br><b>最近の伝説</b>　${rec.map(x => `<span class="lg">★ ${esc(DN(x.id))}</span>`).join('')}` : ''); }
   if ($('nSetAdv')) $('nSetAdv').style.display = TEST ? '' : 'none'; // 0.9.0〜：オンラインの接続設定は #rdrtest のときだけ
 }
-let lastKind = 10;
+let lastMode = 'normal', lastKind = 10, gaMode = 'normal';   // gaMode：'normal'（通常ガチャ）・'pickup'（ピックアップ。0.14.0〜）
 function showResult(res) {
-  const s = res.summary, n = res.results.filter(r => r.id).length, kind = res.results.length === 1 ? 1 : res.results.length <= 11 ? 10 : 100;
+  const s = res.summary, n = res.results.filter(r => r.id && !r.temp).length + (res.temps || []).length, kind = res.results.length === 1 ? 1 : res.results.length <= 11 ? 10 : 100;
   lastKind = kind;
-  const cnt = { N: 0, R: 0, H: 0, L: 0 }; for (const r of res.results) if (r.id) cnt[r.rar]++;
+  const cnt = { N: 0, R: 0, H: 0, L: 0 }; for (const r of res.results) if (r.id && !r.temp) cnt[r.rar]++;
   const best = cnt.L ? 'L' : cnt.H ? 'H' : '';
   $('nGrTitle').textContent = `${kind === 1 ? '単発' : kind === 10 ? '10連' : '100連'}の結果（${n} 個）`;
   const wh = $('nGrTitle').parentNode; wh.classList.remove('L', 'H'); if (best) wh.classList.add(best);
@@ -12037,14 +12368,17 @@ function showResult(res) {
       + `<div class="nm">${esc(DN(x.id))}</div><div class="rr">${RDR.RAR_NAME[x.rar]}${x.bonus ? '・おまけ' : ''}</div>`
       + `<div class="cl">${x.isNew ? `クラス ${x.to}` : x.to > x.from ? `<b class="up">クラス ${x.from}→${x.to}</b>` : `クラス ${x.to}`}</div>`
       + `<div class="pg">${pg.max ? '最大' : `${pg.n}/${pg.need}`}${x.wasted ? `・捨て ${x.wasted}` : ''}</div></div>`; }).join('');
+  const TM = res.temps || [];   // 期限付きダイス（ピックアップのおまけ。0.14.0〜）
+  if (TM.length) list.innerHTML += `<div class="g-tsec" style="grid-column:1/-1">⏳ 期限付きダイス（カバンへ）</div>` + TM.map((x, i) => `<div class="g-card tmpc r${x.rar}" style="--i:${s.length + i}">${x.pickup ? '<b class="pk">PICK UP</b>' : ''}<div class="ic"><canvas data-t="${esc(x.id)}"></canvas><b class="ct">⏳</b></div><div class="nm">${esc(DN(x.id))}</div><div class="rr">期限付き${x.rar === 'X' ? '・EX' : '・伝説'}</div><div class="cl">クラス ${x.cls}</div><div class="pg">おまけ</div></div>`).join('');
+  if (TM.some(x => x.pickup)) $('nGrSum').insertAdjacentHTML('afterbegin', `<div class="g-hit">🌟 PICK UP！ ${TM.filter(x => x.pickup).map(x => esc(DN(x.id))).join('・')}</div>`);
   list.onclick = () => list.classList.add('skip');   // タップでめくりを飛ばす
   list.querySelectorAll('canvas[data-t]').forEach(c => icon(c, c.dataset.t));
-  const ag = $('nGrAgain'); if (ag) { const c = RDR.canPull(kind); ag.disabled = !c.ok; ag.textContent = `もう一回（${kind === 1 ? '単発' : kind + '連'} 💎${fmt(RDR.CONFIG.gacha.price[kind])}）`; }
+  const ag = $('nGrAgain'); if (ag) { const c = RDR.canPull(kind); ag.disabled = !c.ok; lastMode = res.mode || 'normal'; ag.textContent = `もう一回（${kind === 1 ? '単発' : kind + '連'} 💎${fmt(RDR.CONFIG.gacha.price[kind])}）`; }
   document.querySelectorAll('#nui .n-ov.act').forEach(x => x.classList.remove('act'));
   $('mGacha').classList.add('act'); $('mGacha').scrollTop = 0;
 }
-function doPull(k) {
-  const r = RDR.pull(k);
+function doPull(k, mode) {
+  const r = RDR.pull(k, null, mode || gaMode);
   if (!r.ok) { toast(r.why); render(); return; }
   render(); showResult(r);
   if (window.RDR_UI && window.RDR_UI.refresh) window.RDR_UI.refresh();
@@ -12053,7 +12387,7 @@ function init() {
   if (!$('nGacha')) return;
   for (const k of [1, 10, 100]) { const b = $('nGa' + k); if (b) b.onclick = () => doPull(k); }
   $('nGrOk').onclick = () => { $('mGacha').classList.remove('act'); render(); };
-  if ($('nGrAgain')) $('nGrAgain').onclick = () => doPull(lastKind);   // 0.13.0〜：もう一回
+  if ($('nGrAgain')) $('nGrAgain').onclick = () => doPull(lastKind, lastMode);   // 0.13.0〜：もう一回
   render();
 }
 window.RDR_GACHA = { render, showResult };
@@ -12087,6 +12421,8 @@ function battleHtml(r) {
     h += `<div class="g-cls ${up ? 'up' : 'dn'}">${up ? '▲' : '▼'} ${cn(r.cFrom, r.rankFrom)} → <b>${cn(r.tc, r.rank)}</b></div>`; }
   for (const x of r.rewards) h += `<div class="g-up">🎁 報酬：伝説 <b>${esc(DN(x.id))}</b>${x.isNew ? '（新しく解放）' : x.to > x.from ? `（クラス ${x.from}→${x.to}）` : '（1個）'}</div>`;
   for (const x of r.skinRewards || []) h += `<div class="g-up">🎁 報酬：フィールドスキン <b>${esc(FN(x.id))}</b>${x.isNew ? '（新しく解放）' : ''}</div>`;
+  { const by = {}; for (const x of r.itemRewards || []) (by[x.tc] = by[x.tc] || []).push(x);   // 0.14.0〜：トロフィー報酬のアイテム
+    for (const c of Object.keys(by)) h += `<div class="g-up">🎁 クラス ${c} の報酬：${by[c].map(x => esc(itemLabel(x.item)) + (x.item.kind === 'chest' || x.item.kind === 'legacy' ? `（${x.got.map(g => g.kind === 'dice' ? esc(DN(g.id)) + (g.stone ? '→原石' : '') : '伝説の原石').join('・')}）` : '')).join('・')}</div>`; }
   return `<div class="g-rw">${h}</div>`;
 }
 // 対戦のクイックマッチの相手・HPの補正（0.8.0〜）。画面の drawOpponent・newGame・オンラインから呼ぶ
@@ -12216,36 +12552,132 @@ window.RDR_APP = { apStart, reportText, copyReport };
 
 window.RDR_HOME = {
   render() {
+    renderTop();
     const box = $('nTcls'); if (!box) return;
     const I = RDR.tcInfo(), f = n => n.toLocaleString('en-US');
-    const title = I.rank ? `ランク帯 <b>${esc(I.rank)}</b>` : `トロフィークラス <b>${I.tc}</b>`;
-    const w = I.hi == null ? 100 : Math.max(0, Math.min(100, (I.trophy - I.lo) / (I.hi - I.lo) * 100));
     const cap = RDR.trophyCap(), capC = RDR.capNextClass(), wall = cap != null && !I.rank && I.tc >= capC - 1;
-    box.innerHTML = `<div class="tc-t">${title}</div><div class="tc-bar"><i style="width:${w.toFixed(1)}%"></i></div>`
-      + `<div class="tc-n">🏆 ${f(I.trophy)}${I.hi == null ? '' : ` / ${f(I.hi)}`}<small>${I.hi == null ? '' : `　次：${esc(I.next)}${wall && I.tc < capC ? '（準備中）' : ''}`}</small></div>`
+    const nx = nextReward();
+    box.innerHTML = `<button class="tc-rw" id="trBtn">${RDR_ICON.svg('trophy')}<span class="tx"><b>トロフィー報酬</b><small>${nx ? `次：クラス ${nx.c}　${esc(nx.label)}` : 'すべて受け取りました'}</small></span><span class="ar">›</span></button>`
       + (wall ? `<div class="tc-cap">🔒 クラス ${capC} は準備中（いまはトロフィー ${f(cap)} まで）</div>` : '')
-      + `<button class="tc-road" id="trBtn">🏆 トロフィーの道 ›</button>`
       + (window.RDR_SHOP ? window.RDR_SHOP.homeNote() : '');   // 0.13.0〜：期限付きダイスを使っているデッキは報酬なし
     $('trBtn').onclick = trOpen;
     if (TEST) twHomeBtn();
   },
 };
+// ######## 上の帯（0.14.0〜）：左上にトロフィークラス（タップでトロフィーの状況）・トロフィーと次のクラスまでの棒・ガチャ石 ########
+const TIER = c => c >= 17 ? ['#ff6b85', '#b0203a'] : c >= 13 ? ['#c58cf5', '#6b2fa0'] : c >= 9 ? ['#ffd66b', '#c08a10'] : c >= 5 ? ['#dfe6f5', '#7a86a8'] : ['#f0b78a', '#9a5a2a'];
+const badge = (c, big) => { const [a, b] = TIER(c); return `<span class="rt-sh${big ? ' big' : ''}" style="--a:${a};--b:${b}"><b>${c}</b></span>`; };
+function renderTop() {
+  const el = $('rTop'); if (!el) return;
+  const d = SAVE.get(), I = RDR.tcInfo(d), f = n => (n | 0).toLocaleString('en-US');
+  const w = I.hi == null ? 100 : Math.max(0, Math.min(100, (I.trophy - I.lo) / (I.hi - I.lo) * 100));
+  el.innerHTML = `<button class="rt-cls" id="rtCls" title="トロフィーの状況">${badge(I.tc)}<span class="lb">${I.rank ? esc(I.rank) : 'クラス'}</span></button>`
+    + `<div class="rt-mid"><div class="rt-tro">🏆 <b>${f(I.trophy)}</b>${d.streak >= 2 ? `<span class="st">${d.streak}連勝</span>` : ''}</div><div class="rt-bar"><i style="width:${w.toFixed(1)}%"></i><span>${I.hi == null ? '最大' : `${f(I.trophy)} / ${f(I.hi)}`}</span></div></div>`
+    + `<button class="rt-gem" id="rtGem" title="ガチャ石">${RDR_ICON.svg('gems')}<b>${f(d.gems)}</b><span class="pl">＋</span></button>`;
+  $('rtCls').onclick = pfOpen;
+  $('rtGem').onclick = () => { const b = document.querySelector('#nNav button[data-s="shop"]'); if (b && b.style.display !== 'none') b.click(); else { const g = document.querySelector('#nNav button[data-s="gacha"]'); if (g) g.click(); } };
+}
+// プロフィール（トロフィーの状況）
+function pfOpen() {
+  const d = SAVE.get(), I = RDR.tcInfo(d), f = n => (n | 0).toLocaleString('en-US'), T = RDR.CONFIG.trophyClass, cap = RDR.trophyCap(), capC = RDR.capNextClass();
+  const maxTc = RDR.trophyClassOf(Math.max(d.trophyMax || 0, d.trophy || 0)), all = d.battle.win + d.battle.lose;
+  // 横に並ぶクラスの道：棒はいまのトロフィーまで
+  const pos = t => { let i = 0; while (i + 1 < T.length && t >= T[i + 1]) i++; const lo = T[i], hi = i + 1 < T.length ? T[i + 1] : lo + 1000; return i + Math.min(1, (t - lo) / (hi - lo)); };
+  const W = 86, fill = (pos(d.trophy) + 0.5) * W, mx = (pos(d.trophyMax || 0) + 0.5) * W;
+  const nodes = T.map((t, i) => `<div class="pf-nd${i + 1 === I.tc ? ' now' : ''}${cap != null && t > cap ? ' wip' : ''}" style="left:${i * W}px">${badge(i + 1)}<span>クラス${i + 1}</span><small>${f(t)}</small></div>`).join('');
+  const w = document.createElement('div'); w.id = 'pfWin';
+  w.innerHTML = `<div class="pf-in"><div class="pf-h">プロフィール<button class="pf-x" id="pfX">✕</button></div>`
+    + `<div class="pf-me">${badge(I.tc, true)}<div><b>${I.rank ? esc(I.rank) : 'トロフィークラス ' + I.tc}</b><br><span>🏆 ${f(d.trophy)}${I.hi == null ? '' : `（次のクラスまで あと ${f(I.hi - d.trophy)}）`}</span></div></div>`
+    + `<div class="pf-st"><div><small>いまのトロフィー</small><b>${f(d.trophy)}</b></div><div><small>最高トロフィー</small><b>${f(d.trophyMax || 0)}</b></div><div><small>連勝</small><b>${d.streak || 0}</b></div></div>`
+    + `<div class="pf-tr" id="pfTr"><div class="pf-rail" style="width:${T.length * W}px">${nodes}<div class="pf-line"><i style="width:${fill}px"></i><em style="left:${mx}px" title="最高"></em></div></div></div>`
+    + (cap != null ? `<div class="pf-cap">🔒 クラス ${capC} から上は準備中（トロフィー ${f(cap)} まで）</div>` : '')
+    + `<div class="pf-bx"><div class="pf-t">対戦モード</div><div class="pf-row"><div><small>勝利</small><b>${f(d.battle.win)}</b></div><div><small>敗北</small><b>${f(d.battle.lose)}</b></div><div><small>勝率</small><b>${all ? Math.round(100 * d.battle.win / all) : 0}%</b></div></div></div>`
+    + `<div class="pf-bx"><div class="pf-t">協力モード</div><div class="pf-row"><div><small>最高ウェーブ</small><b>${f(d.coop.best)}</b></div><div><small>遊んだ回数</small><b>${f(d.coop.plays)}</b></div></div></div>`
+    + `<button class="pf-rw" id="pfRw">${RDR_ICON.svg('trophy')} トロフィー報酬を見る ›</button></div>`;
+  document.body.appendChild(w);
+  const close = () => w.remove();
+  w.addEventListener('click', e => { if (e.target === w) close(); });
+  $('pfX').onclick = close; $('pfRw').onclick = () => { close(); trOpen(); };
+  const tr = $('pfTr'); tr.scrollLeft = Math.max(0, fill - tr.clientWidth / 2);
+}
+// 次にもらえる報酬（ホームのボタンに出す）
+function rewardsOf(c) {
+  const C = RDR.CONFIG, out = [];
+  const lg = C.legend.rewards[c]; if (lg) out.push({ key: 'legend_tc' + c, kind: 'die', id: lg, label: `伝説 ${DN(lg)}` });
+  for (const k of Object.keys(C.skins.rewards)) if (+k === c) out.push({ key: 'skin_tc' + c, kind: 'skin', id: C.skins.rewards[k], label: `スキン ${FN(C.skins.rewards[k])}` });
+  for (const it of (C.trophyItems || {})[c] || []) out.push({ key: 'item_tc' + c, kind: 'item', it, label: itemLabel(it) });
+  for (const id of Object.keys(C.legend.unlock)) if (C.legend.unlock[id] === c) out.push({ key: null, kind: 'pool', id, label: `プールに ${DN(id)}` });
+  return out;
+}
+const RN = { N: 'ノーマル', R: 'レア', H: '英雄', L: '伝説' };
+function itemLabel(it) {
+  if (it.kind === 'gems') return `ガチャ石 ${(it.n | 0).toLocaleString('en-US')}`;
+  if (it.kind === 'stone') return `${RN[it.rar]}の原石×${it.n}`;
+  if (it.kind === 'classUp') return `クラスアップ原石${it.n > 1 ? '×' + it.n : ''}`;
+  if (it.kind === 'chest') return `伝説の宝箱${it.n > 1 ? '×' + it.n : ''}`;
+  if (it.kind === 'legacy') return it.which === 'king' ? '王の遺産' : '王妃の遺産';
+  return it.kind;
+}
+function itemIcon(it) { return it.kind === 'gems' ? RDR_ICON.svg('gems') : it.kind === 'stone' ? RDR_ICON.svg('stone', { rar: it.rar }) : it.kind === 'legacy' ? RDR_ICON.svg(it.which === 'king' ? 'king' : 'queen') : RDR_ICON.svg(it.kind); }
+function nextReward() {
+  const d = SAVE.get(), maxTc = RDR.trophyClassOf(Math.max(d.trophyMax || 0, d.trophy || 0)), lim = RDR.capNextClass() || 99;
+  for (let c = maxTc + 1; c <= RDR.CONFIG.trophyClass.length && c < lim; c++) { const R = rewardsOf(c).filter(x => x.kind !== 'pool'); if (R.length) return { c, label: R.map(x => x.label).join('・') }; }
+  return null;
+}
 
-// ######## トロフィーの道（0.11.0〜）：クラスごとの区切り・報酬・受け取り・準備中・今いる所 ########
+// ######## トロフィー報酬（0.11.0 のトロフィーの道を 0.14.0 で作り直した）：クラスごとの報酬・受け取り・準備中・今いる所 ########
 function trInit() {
   const st = document.createElement('style');
-  st.textContent = `#trWin{position:fixed;inset:0;z-index:99970;background:rgba(10,14,40,.6);overflow:auto;-webkit-overflow-scrolling:touch}
-#trWin .tr-in{background:#f3f5fc;color:#22284a;max-width:520px;margin:14px auto 40px;border-radius:14px;padding:10px 10px 14px;font-size:13px}
-#trWin .tr-top{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#f3f5fc;padding:4px 2px 6px;z-index:1;font-weight:900;font-size:16px}
-#trWin .tr-top button{font-size:13px;padding:5px 12px}
-#trWin .tr-sum{font-size:12px;color:#4a5280;margin:0 2px 8px;line-height:1.5}
-#trWin .tr-row{display:flex;gap:8px;align-items:flex-start;background:#fff;border-radius:10px;padding:7px 8px;margin:5px 0;border-left:5px solid #c9cde4}
-#trWin .tr-row .c{min-width:64px;font-weight:900;font-size:14px}#trWin .tr-row .c small{display:block;font-size:11px;font-weight:700;color:#6a7090}
-#trWin .tr-row .r{flex:1;line-height:1.55}#trWin .tr-row .r .it{display:block}
-#trWin .tr-row.done{border-left-color:#4cbf6b}#trWin .tr-row.now{border-left-color:#f0a020;background:#fff7e4;box-shadow:0 0 0 2px #f0c060 inset}
-#trWin .tr-row.lock{opacity:.55;border-left-color:#9aa0bf}#trWin .tr-row.lock .c::after{content:' 🔒'}
-#trWin .ok{color:#2a9a4a;font-weight:900}#trWin .ng{color:#b5650a;font-weight:900}#trWin .wip{color:#6a7090;font-weight:900}
-#trWin .tr-wall{text-align:center;font-weight:900;color:#7a4a10;background:#ffe9c2;border-radius:8px;padding:5px;margin:8px 0}`;
+  st.textContent = `#trWin{position:fixed;inset:0;z-index:99970;background:rgba(10,14,40,.72);overflow:auto;-webkit-overflow-scrolling:touch}
+#trWin .tr-in{background:linear-gradient(#26308f,#151a52);color:#e8ebff;max-width:520px;margin:10px auto 40px;border-radius:16px;padding:0 10px 14px;font-size:13px;border:2px solid #5a6cff}
+#trWin .tr-top{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:linear-gradient(#2e3aa8,#26308f);padding:10px 4px 8px;z-index:2;font-weight:900;font-size:18px;border-bottom:1px solid #5a6cff}
+#trWin .tr-top .ri{width:28px;height:28px;vertical-align:-7px}#trWin .tr-top button{font-size:13px;padding:5px 14px;border-radius:9px;border:none;background:#e0475b;color:#fff;font-weight:900}
+#trWin .tr-sum{font-size:12px;color:#c9d0ff;margin:8px 2px;line-height:1.5}
+#trWin .tr-row{position:relative;display:flex;gap:8px;align-items:center;padding:6px 0 6px 0;min-height:66px}
+#trWin .tr-row::before{content:'';position:absolute;left:31px;top:0;bottom:0;width:4px;background:#3a46b0}
+#trWin .tr-row.done::before{background:#5fd3ff}
+#trWin .tr-c{position:relative;z-index:1;width:66px;flex:none;text-align:center;font-size:10.5px;color:#aab2e8}
+#trWin .tr-c .rt-sh{margin:0 auto 1px}
+#trWin .tr-r{flex:1;display:flex;flex-wrap:wrap;gap:6px}
+#trWin .tl{position:relative;width:74px;background:rgba(8,10,34,.55);border:2px solid #3a46b0;border-radius:10px;padding:4px 2px 3px;text-align:center;font-size:10px;font-weight:900;line-height:1.2;color:#dfe3ff}
+#trWin .tl .ri,#trWin .tl canvas{width:44px;height:44px;display:block;margin:0 auto 2px;background:none}
+#trWin .tl.got{border-color:#3fd46a}#trWin .tl.got::after{content:'✔';position:absolute;left:4px;top:2px;font-size:22px;color:#3fd46a;text-shadow:0 0 3px #000}
+#trWin .tl.lock::after{content:'🔒';position:absolute;right:3px;top:2px;font-size:12px}
+#trWin .tl.pool{background:none;border-style:dashed;color:#aab2e8}
+#trWin .tr-row.now .tr-c b.here{display:block;color:#ffd66b;font-size:11px}
+#trWin .tr-row.now{background:linear-gradient(90deg,#ffd66b33,#0000);border-radius:10px}
+#trWin .tr-row.wip{opacity:.45}#trWin .tr-wall{text-align:center;font-weight:900;color:#7a4a10;background:#ffe9c2;border-radius:8px;padding:5px;margin:8px 0}
+#trWin .tr-none{color:#7a84c0;font-size:11px}
+.rt-sh{display:inline-flex;align-items:center;justify-content:center;width:34px;height:38px;background:linear-gradient(var(--a),var(--b));clip-path:polygon(50% 0,100% 22%,100% 70%,50% 100%,0 70%,0 22%);color:#fff;font-weight:900;font-size:16px;text-shadow:0 1px 0 #0008}
+.rt-sh.big{width:58px;height:64px;font-size:28px}
+#rTop{flex:1;min-width:0;display:flex;align-items:center;gap:6px}
+.rt-cls{border:none;background:none;padding:0;display:flex;flex-direction:column;align-items:center;color:#fff;font-weight:900;font-size:10px;line-height:1.1;flex:none}
+.rt-cls .lb{margin-top:1px;text-shadow:0 1px 0 #000}
+.rt-mid{flex:1;min-width:0;background:rgba(8,10,34,.7);border-radius:10px;padding:4px 8px}
+.rt-tro{font-size:13px;font-weight:900;color:#ffe08a;white-space:nowrap}.rt-tro b{color:#fff;font-size:15px}.rt-tro .st{margin-left:6px;font-size:10.5px;color:#ff9db0}
+.rt-bar{position:relative;height:12px;border-radius:6px;background:#2d356e;overflow:hidden;margin-top:2px}.rt-bar i{display:block;height:100%;background:linear-gradient(90deg,#f6c445,#e59a1b)}
+.rt-bar span{position:absolute;inset:0;text-align:center;font-size:9.5px;font-weight:900;color:#fff;line-height:12px;text-shadow:0 1px 0 #000}
+.rt-gem{flex:none;display:flex;align-items:center;gap:3px;border:1px solid #3b4bb5;border-radius:16px;background:rgba(8,10,34,.7);color:#fff;font-weight:900;font-size:14px;padding:3px 6px 3px 3px}
+.rt-gem .ri{width:22px;height:22px}.rt-gem .pl{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#3fd46a;color:#fff;font-size:13px;line-height:1}
+.tc-rw{display:flex;align-items:center;gap:8px;width:100%;max-width:420px;margin:8px auto 0;border:2px solid #ffcf4d;border-radius:14px;background:linear-gradient(90deg,#3a2a6e,#1f2a7e);color:#fff;padding:6px 10px;text-align:left}
+.tc-rw .ri{width:42px;height:42px;flex:none}.tc-rw .tx{flex:1;min-width:0}.tc-rw b{display:block;font-size:16px}.tc-rw small{display:block;font-size:11.5px;color:#ffe08a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tc-rw .ar{font-size:22px;font-weight:900;color:#ffcf4d}
+#pfWin{position:fixed;inset:0;z-index:99975;background:rgba(10,14,40,.7);overflow:auto;display:flex;align-items:flex-start;justify-content:center}
+#pfWin .pf-in{width:min(94vw,480px);margin:24px auto;background:#e9ecf7;border-radius:16px;color:#22284a;padding:0 0 12px;overflow:hidden}
+#pfWin .pf-h{position:relative;background:linear-gradient(#cfd5ea,#b9c1de);text-align:center;font-weight:900;font-size:19px;padding:9px}
+#pfWin .pf-x{position:absolute;right:8px;top:6px;width:32px;height:32px;border-radius:50%;border:2px solid #6a7090;background:#fff;font-weight:900}
+#pfWin .pf-me{display:flex;align-items:center;gap:12px;padding:10px 14px}#pfWin .pf-me b{font-size:17px}#pfWin .pf-me span{font-size:12.5px;color:#4a5280}
+#pfWin .pf-st{display:flex;gap:6px;margin:0 12px}#pfWin .pf-st div,#pfWin .pf-row div{flex:1;background:#fff;border-radius:10px;text-align:center;padding:5px 2px}
+#pfWin small{display:block;font-size:10.5px;color:#6a7090;font-weight:700}#pfWin .pf-st b,#pfWin .pf-row b{font-size:17px}
+#pfWin .pf-tr{margin:10px 0 4px;overflow-x:auto;background:linear-gradient(#1c2260,#2a3290);padding:10px 0 12px;-webkit-overflow-scrolling:touch}
+#pfWin .pf-rail{position:relative;height:96px;margin:0 10px}
+#pfWin .pf-nd{position:absolute;top:0;width:86px;text-align:center;color:#dfe3ff;font-size:10.5px;font-weight:900}#pfWin .pf-nd span,#pfWin .pf-nd small{display:block}#pfWin .pf-nd .rt-sh{display:flex;margin:0 auto 2px}#pfWin .pf-nd small{color:#aab2e8}
+#pfWin .pf-nd.now span{color:#ffd66b}#pfWin .pf-nd.wip{opacity:.45}
+#pfWin .pf-line{position:absolute;left:0;right:0;bottom:4px;height:10px;border-radius:5px;background:#0e1240}#pfWin .pf-line i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#f6c445,#ff8a3c)}
+#pfWin .pf-line em{position:absolute;top:-4px;width:4px;height:18px;background:#5fd3ff;border-radius:2px}
+#pfWin .pf-cap{margin:2px 12px 0;font-size:11.5px;font-weight:900;color:#7a4a10;background:#ffe9c2;border-radius:8px;padding:4px 8px}
+#pfWin .pf-bx{margin:8px 12px 0;background:#d6dbee;border-radius:12px;padding:6px}#pfWin .pf-t{text-align:center;font-weight:900;font-size:12.5px;color:#4a5280;margin-bottom:4px}#pfWin .pf-row{display:flex;gap:6px}
+#pfWin .pf-rw{display:flex;align-items:center;justify-content:center;gap:6px;margin:10px 12px 0;width:calc(100% - 24px);border:none;border-radius:12px;background:linear-gradient(#ffc24a,#f08a1c);color:#fff;font-weight:900;font-size:15px;padding:8px;border-bottom:4px solid #b9600c;text-shadow:0 1px 0 #8a4a00}
+#pfWin .pf-rw .ri{width:26px;height:26px}`;
   document.head.appendChild(st);
   const w = document.createElement('div'); w.id = 'trWin'; w.style.display = 'none'; w.innerHTML = '<div class="tr-in" id="trIn"></div>'; document.body.appendChild(w);
   w.addEventListener('click', e => { if (e.target === w) trClose(); });
@@ -12256,28 +12688,22 @@ function trRender() {
   const C = RDR.CONFIG, d = SAVE.get(), I = RDR.tcInfo(d), f = n => n.toLocaleString('en-US');
   const maxTc = RDR.trophyClassOf(Math.max(d.trophyMax || 0, d.trophy || 0)), cap = RDR.trophyCap(), capC = RDR.capNextClass();
   const T = C.trophyClass, h = [];
-  h.push(`<div class="tr-top">🏆 トロフィーの道<button id="trX">閉じる</button></div>`);
-  h.push(`<div class="tr-sum">いま 🏆 <b>${f(d.trophy)}</b>（${I.rank ? esc(I.rank) : 'クラス ' + I.tc}）・最高 ${f(d.trophyMax || 0)}（クラス ${maxTc}）${cap != null ? `<br>クラス ${capC} から上は準備中です（トロフィーは ${f(cap)} まで）` : ''}<br>報酬はクラスに初めて上がったときにもらえます（最高トロフィーで数えます）。</div>`);
-  const st = (ok, wip, yes, no) => wip ? `<span class="wip">準備中</span>` : ok ? `<span class="ok">${yes}</span>` : `<span class="ng">${no}</span>`;
-  const rows = [];
-  for (let c = 1; c <= T.length; c++) {
-    const lo = T[c - 1], wip = cap != null && lo > cap, items = [];
-    const lg = C.legend.rewards[c]; if (lg) items.push(`🎁 伝説 <b>${esc(DN(lg))}</b>　${st(!!d.claimed['legend_tc' + c], wip, '受け取り済み', 'まだ')}`);
-    for (const k of Object.keys(C.skins.rewards)) if (+k === c) items.push(`🎁 フィールドスキン <b>${esc(FN(C.skins.rewards[k]))}</b>　${st(!!d.claimed['skin_tc' + c], wip, '受け取り済み', 'まだ')}`);
-    for (const id of Object.keys(C.legend.unlock)) if (C.legend.unlock[id] === c) items.push(`🔓 ガチャの伝説のプールに <b>${esc(DN(id))}</b>　${st(maxTc >= c, wip, '解放済み', 'まだ')}`);
-    rows.push({ c, lo, wip, items, now: !I.rank && I.tc === c, done: maxTc >= c });
+  h.push(`<div class="tr-top"><span>${RDR_ICON.svg('trophy')} トロフィー報酬</span><button id="trX">閉じる</button></div>`);
+  h.push(`<div class="tr-sum">いま 🏆 <b>${f(d.trophy)}</b>（${I.rank ? esc(I.rank) : 'クラス ' + I.tc}）・最高 ${f(d.trophyMax || 0)}（クラス ${maxTc}）<br>報酬は、クラスに初めて上がったときに自動でもらえます（最高トロフィーで数えます）。${cap != null ? `<br>クラス ${capC} から上は準備中です（トロフィーは ${f(cap)} まで）。` : ''}</div>`);
+  const tile = (x, c, wip) => {
+    const got = x.key && d.claimed[x.key], lock = !got && !wip && c > maxTc;
+    const ic = x.kind === 'die' ? `<canvas data-t="${esc(x.id)}"></canvas>` : x.kind === 'skin' ? RDR_ICON.svg('skin') : x.kind === 'item' ? itemIcon(x.it) : `<canvas data-t="${esc(x.id)}"></canvas>`;
+    return `<div class="tl${x.kind === 'pool' ? ' pool' : ''}${got ? ' got' : ''}${lock ? ' lock' : ''}">${ic}${esc(x.kind === 'pool' ? `${DN(x.id)}（プール）` : x.label)}</div>`;
+  };
+  let wallShown = false; const rows = [];
+  for (let c = T.length; c >= 1; c--) {
+    const wip = cap != null && T[c - 1] > cap, R = rewardsOf(c);
+    rows.push(`<div class="tr-row${!I.rank && I.tc === c ? ' now' : ''}${wip ? ' wip' : ''}${maxTc >= c ? ' done' : ''}"><div class="tr-c">${badge(c)}<br>${f(T[c - 1])}${!I.rank && I.tc === c ? '<b class="here">📍いまここ</b>' : ''}</div><div class="tr-r">${R.length ? R.map(x => tile(x, c, wip)).join('') : '<span class="tr-none">報酬なし</span>'}</div></div>`);
+    if (wip && (c === 1 || !(cap != null && T[c - 2] > cap)) && !wallShown) { rows.push(`<div class="tr-wall">🔒 ここから上は準備中（クラス ${c}〜）</div>`); wallShown = true; }
   }
-  let wallShown = false;
-  for (const R of rows) {
-    if (R.wip && !wallShown) { h.push(`<div class="tr-wall">🔒 ここから上は準備中（クラス ${R.c}〜）</div>`); wallShown = true; }
-    h.push(`<div class="tr-row${R.now ? ' now' : R.wip ? ' lock' : R.done ? ' done' : ''}"><div class="c">クラス ${R.c}<small>${f(R.lo)}〜</small></div><div class="r">${R.now ? '<span class="it">📍 <b>いまここ</b></span>' : ''}${R.items.length ? R.items.map(x => `<span class="it">${x}</span>`).join('') : '<span class="it" style="color:#8a90b0">報酬なし</span>'}</div></div>`);
-  }
-  for (const B of C.features.rankBand ? C.rankBand : []) {
-    const wip = cap != null && B.from > cap, now = I.rank === B.name;
-    if (wip && !wallShown) { h.push(`<div class="tr-wall">🔒 ここから上は準備中</div>`); wallShown = true; }
-    h.push(`<div class="tr-row${now ? ' now' : wip ? ' lock' : ''}"><div class="c">${esc(B.name)}<small>${f(B.from)}〜（仮）</small></div><div class="r">${now ? '<span class="it">📍 <b>いまここ</b></span>' : ''}<span class="it" style="color:#8a90b0">ランク帯（報酬は未定）</span></div></div>`);
-  }
+  h.push(rows.join(''));
   $('trIn').innerHTML = h.join('');
+  $('trIn').querySelectorAll('canvas[data-t]').forEach(cv => icon(cv, cv.dataset.t));
   $('trX').onclick = trClose;
 }
 
@@ -12739,6 +13165,19 @@ function buy(i, rnd) {
   return { ok: true, price: c.price, slot: c.slot, got };
 }
 
+// ---------- 報酬のアイテムを渡す（トロフィー報酬。0.14.0〜）：d を直接書き換える。it：{ kind, n, rar, which } ----------
+function grantItem(d, it, rnd) {
+  rnd = rnd || Math.random; const n = Math.max(1, it.n | 0 || 1), got = [];
+  if (it.kind === 'gems') { d.gems += n; got.push({ kind: 'gems', n }); }
+  else if (it.kind === 'stone') { d.bag.stones[it.rar] += n; got.push({ kind: 'stone', rar: it.rar, n }); }
+  else if (it.kind === 'classUp') { d.bag.classUp += n; got.push({ kind: 'classUp', n }); }
+  else if (it.kind === 'chest' || it.kind === 'legacy') {
+    for (let k = 0; k < n; k++) { const id = pickLegend(d, rnd, it.kind === 'legacy' ? it.which : null);
+      if (id) got.push(Object.assign({ kind: 'dice', from: it.kind === 'legacy' ? 'legacy_' + it.which : 'chest' }, giveOrStone(d, id))); else { d.bag.stones.L += 1; got.push({ kind: 'stone', rar: 'L', n: 1 }); } }
+  }
+  return got;
+}
+
 // ---------- カバンのアイテムを使う ----------
 function canUseStone(rar, id, d) {
   d = d || S();
@@ -12801,7 +13240,7 @@ function tally(n, rnd) {
   return out;
 }
 
-return { C, HOUR, itemDef, defOf, periodKey, dayKey, nextChange, pickCls, tempPick, rollSlot, stock, tick, rerollInfo, canReroll, reroll,
+return { C, HOUR, grantItem, pickLegend, itemDef, defOf, periodKey, dayKey, nextChange, pickCls, tempPick, rollSlot, stock, tick, rerollInfo, canReroll, reroll,
   canBuy, buy, canUseStone, useStone, openTemp, canClassUp, useClassUp, setUseTemp, tally, isEx, on };
 })();
 if (typeof RDR !== 'undefined') RDR.SHOP = RDR_SHOP_CORE;
@@ -12851,6 +13290,16 @@ const ST = `
 .sh-items{display:block;width:100%;margin-top:10px;border:1px solid #6f84ff;border-radius:12px;background:rgba(30,40,110,.7);color:#dfe6ff;font-weight:900;font-size:14px;padding:9px}
 .stn{display:inline-block}.stn.sN{filter:grayscale(1) brightness(1.15)}.stn.sH{filter:hue-rotate(75deg) saturate(1.3)}.stn.sL{filter:sepia(1) saturate(4) hue-rotate(-12deg) brightness(1.05)}
 #nShop{padding-bottom:96px}
+.sh-card .ic .ri{width:58px;height:58px}#shWin .em .ri{width:36px;height:36px;display:block}#shWin .got .em .ri{width:46px;height:46px;margin:0 auto}#shWin .got .ri{width:46px;height:46px;display:block;margin:0 auto}
+#nDTraitBox .tb{display:flex;align-items:center;gap:8px;margin-top:6px;background:#eef1ff;border-radius:10px;padding:5px 8px}#nDTraitBox .lb{font-size:12px;font-weight:900;color:#4a5280}
+#nDTraitBox button{flex:1;display:flex;align-items:center;gap:6px;border:2px solid #c7cbe6;border-radius:10px;background:#fff;font-weight:900;font-size:13px;color:#2a3566;padding:4px 8px}#nDTraitBox button.on{border-color:#e0a43c;background:#fff7dc}
+.hx{width:26px;height:26px;flex:none}
+#shWin .tr-cards{display:flex;flex-direction:column;gap:6px;background:#d6dbee;border-radius:10px;padding:8px}
+#shWin .trc{display:flex;align-items:flex-start;gap:8px;text-align:left;background:#fff;border:2px solid #c7cbe6;border-radius:10px;padding:8px;font-size:12.5px;color:#2a3566;position:relative}
+#shWin .trc[data-id=""]{justify-content:center;font-weight:900;font-size:14px}#shWin .trc.sel{border-color:#e0a43c;box-shadow:0 0 0 2px #ffd66b}#shWin .trc.dim{opacity:.6}
+#shWin .trc .hx{width:40px;height:40px;margin-top:12px}#shWin .trc .cl{position:absolute;left:8px;top:4px;font-size:10px;font-weight:900;color:#6a7090}
+#shWin .trc .tx b{color:#b5650a;font-size:14px}#shWin .trc .inf{font-style:normal;margin-left:6px;color:#1a8a3a;font-weight:900;border:2px solid #3fd46a;border-radius:10px;padding:0 5px}
+#shWin .trc .lk{font-style:normal;margin-left:6px;color:#7a4a10;font-weight:900;font-size:11px}#shWin .trc small{color:#4a5280;line-height:1.4}
 .sh-off{color:#c9d0ff;text-align:center;padding:30px 10px}
 #nBagItems{margin:0 0 6px}#nBagItems button{width:100%;border:1px solid #9aa6e6;border-radius:10px;background:#eef1ff;color:#2a3a8a;font-weight:900;font-size:13px;padding:6px}
 #nBagItems button.has{background:linear-gradient(#fff3c4,#ffe08a);border-color:#e0b040;color:#7a4a10}
@@ -12881,17 +13330,18 @@ function style() { if (styled) return; styled = true; const s = document.createE
 
 // ---------- 品物の見た目 ----------
 const STONE_EM = '💠';
-const stoneEm = r => `<span class="stn s${r}">💠</span>`;   // 原石（レア度で色を変える）
+const IC = (k, o) => window.RDR_ICON ? window.RDR_ICON.svg(k, o) : '';   // 0.14.0〜：アイテムの絵（release_game.js の RDR_ICON）
+const stoneEm = r => IC('stone', { rar: r });   // 原石（レア度で色を変える）
 // { em（絵文字）か die（ダイスのID）, name, sub, rar }
 function look(s) {
   const def = SH.defOf(s) || {}, k = def.kind;
   if (/^stone_/.test(s.item)) { const r = s.item.slice(6); return { em: stoneEm(r), name: `${RNAME[r]}の原石`, sub: `×${s.n}`, rar: r }; }
   if (k === 'dice') return { die: s.ids[0], name: DN(s.ids[0]), sub: `${RNAME[def.rar]}ダイス ×${s.n}`, rar: def.rar };
-  if (k === 'legacy') { const L = (SH.C().legacy || {})[s.item.slice(7)] || {}; return { em: s.item === 'legacy_king' ? '👑' : '💍', name: L.name || '遺産', sub: s.item === 'legacy_king' ? '火力系の伝説1個' : '補助・支援系の伝説1個', rar: 'L' }; }
-  if (k === 'chest') return { em: '🧰', name: '伝説の宝箱', sub: '伝説1個', rar: 'L' };
-  if (k === 'classUp') return { em: '⏫', name: 'クラスアップ原石', sub: `伝説を${SH.C().classUpHours || 24}時間 +1`, rar: 'H' };
+  if (k === 'legacy') { const L = (SH.C().legacy || {})[s.item.slice(7)] || {}; return { em: IC(s.item === 'legacy_king' ? 'king' : 'queen'), name: L.name || '遺産', sub: s.item === 'legacy_king' ? '火力系の伝説1個' : '補助・支援系の伝説1個', rar: 'L' }; }
+  if (k === 'chest') return { em: IC('chest'), name: '伝説の宝箱', sub: '伝説1個', rar: 'L' };
+  if (k === 'classUp') return { em: IC('classUp'), name: 'クラスアップ原石', sub: `伝説を${SH.C().classUpHours || 24}時間 +1`, rar: 'H' };
   if (k === 'temp') return { die: s.ids[0], tm: true, name: DN(s.ids[0]), sub: `期限付き クラス${s.cls}`, rar: SH.isEx(s.ids[0]) ? 'X' : 'L' };
-  if (k === 'tempBox') return { em: '🎁', name: '期限付きダイスの箱', sub: '期限付きダイス1つ', rar: 'R' };
+  if (k === 'tempBox') return { em: IC('tempBox'), name: '期限付きダイスの箱', sub: '期限付きダイス1つ', rar: 'R' };
   return { em: '❔', name: s.item, sub: '', rar: 'N' };
 }
 const icHtml = L => L.die ? `<canvas data-t="${esc(L.die)}"></canvas>${L.tm ? '<span class="tm">⏳</span>' : ''}` : `<span>${L.em}</span>`;
@@ -12940,8 +13390,9 @@ async function buyUI(i) {
   showGot(r.got, '購入しました');
 }
 function gotCell(g) {
+  if (g.kind === 'gems') return `<div class="rR">${IC('gems')}ガチャ石 ${f(g.n)}</div>`;
   if (g.kind === 'stone') return `<div class="r${g.rar}"><span class="em">${stoneEm(g.rar)}</span>${RNAME[g.rar]}の原石 ×${g.n}</div>`;
-  if (g.kind === 'classUp') return `<div class="rH"><span class="em">⏫</span>クラスアップ原石 ×${g.n}</div>`;
+  if (g.kind === 'classUp') return `<div class="rH"><span class="em">${IC('classUp')}</span>クラスアップ原石 ×${g.n}</div>`;
   if (g.kind === 'temp') return `<div class="r${SH.isEx(g.id) ? 'X' : 'L'}"><canvas data-t="${esc(g.id)}"></canvas><br>⏳ ${esc(DN(g.id))}<br>クラス${g.cls}</div>`;
   return `<div class="r${g.rar}"><canvas data-t="${esc(g.id)}"></canvas><br>${esc(DN(g.id))}<br>${g.stone ? `最大クラス → ${RNAME[g.rar]}の原石` : g.isNew ? 'NEW！' : g.to > g.from ? `クラス ${g.from}→${g.to}` : `クラス ${g.to}`}</div>`;
 }
@@ -12965,7 +13416,7 @@ function items() {
   h.push(`<h4>⏳ 期限付きダイス（まだ開けていない）</h4><p class="mut">開けてから${SH.C().tempHours || 24}時間、デッキに入れて使えます。使った試合は報酬なし（トロフィー・石・連勝・初達成が動きません）。</p>`);
   h.push(b.temp.length ? b.temp.map((x, k) => `<div class="row"><canvas data-t="${esc(x.id)}"></canvas><span class="tx"><b>${esc(DN(x.id))}</b>${SH.isEx(x.id) ? '（EX）' : ''}<br><small>クラス ${x.cls}${RDR.owned(x.id) ? `・持っているほうはクラス ${RDR.cls(x.id)}` : ''}</small></span><button data-open="${k}">開ける</button></div>`).join('') : '<p class="mut">なし</p>');
   h.push(`<h4>⏫ 期限付きの伝説のクラスアップ原石</h4><p class="mut">持っている伝説1つのクラスを、${SH.C().classUpHours || 24}時間だけ1上げます（報酬はふつうどおり）。クリダメには入りません。</p>`);
-  h.push(b.classUp > 0 ? `<div class="row"><span class="em">⏫</span><span class="tx"><b>クラスアップ原石</b> ×${b.classUp}</span><button data-up="1">使う</button></div>` : '<p class="mut">なし</p>');
+  h.push(b.classUp > 0 ? `<div class="row"><span class="em">${IC('classUp')}</span><span class="tx"><b>クラスアップ原石</b> ×${b.classUp}</span><button data-up="1">使う</button></div>` : '<p class="mut">なし</p>');
   const act = RDR.activeTemps(d), up = b.activeUp.filter(a => a.until > t);
   h.push(`<h4>使っているもの</h4>`);
   if (!act.length && !up.length) h.push('<p class="mut">なし</p>');
@@ -13018,7 +13469,35 @@ function bagBar() {
   el.innerHTML = `<button class="${any ? 'has' : ''}">🎒 アイテム：原石 ${st}・期限付き ${b.temp.length}${act ? `（使用中 ${act}）` : ''}・クラスアップ ${b.classUp} ›</button>`;
   el.querySelector('button').onclick = items;
 }
+// ---------- 特性（0.14.0〜）：クラス10から・特性ごとにガチャ石で解放・解放すれば付け外しはただ ----------
+const HEX = '<svg viewBox="0 0 40 40" class="hx"><polygon points="20,2 37,11 37,29 20,38 3,29 3,11" fill="#e0a43c" stroke="#7a4a10" stroke-width="2.5"/><polygon points="20,9 30,14 30,26 20,31 10,26 10,14" fill="#3a2a10"/></svg>';
+function traitBox(t) {
+  const el = $('nDTraitBox'); if (!el) return; style();
+  const L = RDR.traitList(t), UI = window.RDR_UI;
+  if (!L.length || !UI || !UI.trait) { el.innerHTML = ''; return; }
+  const sel = UI.trait(t), use = RDR.traitFor(t, sel), cur = L.find(x => x.id === sel);
+  el.innerHTML = `<div class="tb"><span class="lb">ダイスの特性</span><button id="dtBtn" class="${use ? 'on' : ''}">${HEX}<span>${cur ? esc(cur.name) + (use ? '' : '（いまは使えない）') : '特性選択'}</span></button></div>`;
+  $('dtBtn').onclick = () => traitWin(t);
+}
+function traitWin(t) {
+  const L = RDR.traitList(t), UI = window.RDR_UI, sel = UI.trait(t), TC = RDR.CONFIG.trait || { minClass: 10, price: 500 }, c = RDR.playCls(t);
+  win(`<h3>${esc(DN(t))} 特性<button data-x>✕</button></h3><p class="mut">ダイスの特性を選んでください。∞ のマークがある特性は、何度でも付け外しできます。</p>`
+    + `<div class="tr-cards"><button class="trc${!sel ? ' sel' : ''}" data-id="">特性なし</button>`
+    + L.map(x => { const un = RDR.traitUnlocked(t, x.id), ok = c >= TC.minClass;
+        return `<button class="trc${sel === x.id ? ' sel' : ''}${ok ? '' : ' dim'}" data-id="${esc(x.id)}"><span class="cl">クラス${TC.minClass}</span>${HEX}<span class="tx"><b>${esc(x.name)}</b>${un ? '<i class="inf">∞</i>' : `<i class="lk">🔒 💎${f(TC.price)}</i>`}<br><small>${esc(x.desc || '')}</small></span></button>`; }).join('')
+    + `</div><p class="mut">TIP：ダイスがクラス${TC.minClass}になると特性を選べます。特性はガチャ石 ${f(TC.price)} 個で解放し、解放すればいつでも、ただで付け外しできます。</p>`,
+    w => w.querySelectorAll('.trc').forEach(b => b.onclick = async () => {
+      const id = b.dataset.id;
+      if (!id) { if (sel && !await ask('特性解除', '<p>特性を外しますか？</p>', '外す')) { traitWin(t); return; } UI.trait(t, ''); done(); return; }
+      if (RDR.traitUnlocked(t, id)) { if (c < TC.minClass) { toast(`クラス${TC.minClass}から使えます（いまクラス ${c}）`); return; } UI.trait(t, id); toast('特性を付けました'); done(); return; }
+      const ck = RDR.canUnlockTrait(t, id); if (!ck.ok) { toast(ck.why); return; }
+      if (!await ask('特性選択', `<p>特性を装着しますか？</p><p><b>無制限</b>（解放すると何度でも付け外しできます）　💎 <b>${f(ck.price)}</b></p><p class="mut">のこり 💎${f(SAVE.get().gems - ck.price)}</p>`, `💎 ${f(ck.price)} で解放`)) { traitWin(t); return; }
+      const x = RDR.unlockTrait(t, id); if (!x.ok) { toast(x.why); return; } UI.trait(t, id); toast('特性を解放して付けました'); done();
+    }));
+  function done() { const w = $('shWin'); if (w) w.style.display = 'none'; refreshAll(); traitBox(t); }
+}
 function detail(t) {
+  traitBox(t);
   style(); const el = $('nDShop'); if (!el) return;
   const d = SAVE.get(), now = RDR.now(d), own = RDR.owned(t), tp = RDR.tempOf(t), up = RDR.upOf(t), r = RDR.rarityOf(t), h = [];
   if (tp) { const use = RDR.usingTemp(t);
@@ -13110,6 +13589,9 @@ function testBind(done) {
 function init() {
   style();
   SH.tick();
+  // トロフィー報酬のアイテム（0.14.0〜）：もう届いているクラスの分を受け取る（前の版から遊んでいる人にも）
+  setTimeout(() => { const got = RDR.ensureTrophyItems(); if (got.length) { const cs = [...new Set(got.map(x => x.tc))];
+    showGot(got.flatMap(x => x.got), `トロフィー報酬（クラス ${cs.length > 1 ? cs[0] + '〜' + cs[cs.length - 1] : cs[0]}）`); } }, 600);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
   setInterval(check, 30 * 1000);
 }
@@ -17329,7 +17811,7 @@ const nAvail=t=>RDR.canUse(t); /* 0.13.0〜：使っている期限付きダイ�
 // 持ち物 → 入力欄（試合を始める前・管理者モードへ切り替える前）
 function nApplyForm(){
   const D=nDeck();
-  buildDeckRows('deckUI','d',cfg.deck,DECK_NOTE, D.t.map(t=>({t, c:nCls(t), l:NS.lv[t]||1, tr:NS.traits[t]||''})));
+  buildDeckRows('deckUI','d',cfg.deck,DECK_NOTE, D.t.map(t=>({t, c:nCls(t), l:NS.lv[t]||1, tr:RDR.traitFor(t, NS.traits[t])})));
   if(window.RDR_SKIN) window.RDR_SKIN.sync(NS.decks);
   $('cCd').value=RDR.crit(); $('cFLv').value=window.RDR_SKIN?window.RDR_SKIN.playLevel(D.field):NS.fieldLv; // クリダメは基礎＋クラス合計。スキンのレベルは持っているレベル（祝福は選んだレベル。0.9.0〜）
   const f=RD.fieldFor(D.field, curVer()); $('cField').value=[...$('cField').options].some(o=>o.value===f)?f:'none';
@@ -17434,7 +17916,7 @@ function nRenderDice(){
   if(window.RDR_SHOP) window.RDR_SHOP.detail(t); // 0.13.0〜：期限付き・原石・クラスアップ
   $('nDMinus').style.display=$('nDPlus').style.display='none'; // リリース版 0.3.0〜：クラスは集めた個数で上がる
   const T=D.traits||{}, ids=Object.keys(T).filter(id=>RD.availableIn(T[id],v)), s=$('nDTrait');
-  $('nDTraitRow').style.display=ids.length?'':'none';
+  $('nDTraitRow').style.display='none'; /* 0.14.0〜：特性は nDTraitBox（release_shop.js） */
   s.innerHTML='<option value="">なし</option>'+ids.map(id=>`<option value="${id}">${esc(T[id].name)}${T[id].minClass?`（クラス${T[id].minClass}〜）`:''}</option>`).join('');
   s.value=ids.includes(NS.traits[t])?NS.traits[t]:'';
   const inD=nDeck().t.some(x=>x===t);
@@ -17582,7 +18064,7 @@ function nInit(){
   $('nVerInfo').textContent=`ランダムダイス リリース版 v${RD.RELEASE_VERSION}（もと：${RD.BASE_VERSION}）`;
   // 最初の画面：前に選んだ方。URL に #admin・#mode=…・#demo があれば、その回だけ管理者モード
   nSetMode(true, {import:false, save:false}); // リリース版：いつも新しいUI（管理者モードはない）
-  window.RDR_UI = { refresh: ()=>{ for(const D of NS.decks) RDR.fixDeck(D); nSave(); nRender(); }, state: ()=>({ mode: mode(), curEntry, match, oppGame, oppAi }), thumb: (c,f)=>nFieldThumb(c,f), deck: ()=>nDeck().t.slice(), setField: f=>{ nDeck().field=f; nSave(); nRender(); } }; // ガチャ・テスト用のボタンから、上の帯・カバンを描き直す
+  window.RDR_UI = { refresh: ()=>{ for(const D of NS.decks) RDR.fixDeck(D); nSave(); nRender(); }, state: ()=>({ mode: mode(), curEntry, match, oppGame, oppAi }), thumb: (c,f)=>nFieldThumb(c,f), trait: (t,v)=>{ if(v!==undefined){ if(v) NS.traits[t]=v; else delete NS.traits[t]; nSave(); } return NS.traits[t]||''; } /* 0.14.0〜：選んでいる特性 */, deck: ()=>nDeck().t.slice(), setField: f=>{ nDeck().field=f; nSave(); nRender(); } }; // ガチャ・テスト用のボタンから、上の帯・カバンを描き直す
   window.addEventListener('resize',()=>{ if(nOn&&nHold) nRender(); });
 }
 function nRenderSet(){
