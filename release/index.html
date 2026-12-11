@@ -468,6 +468,9 @@ body.rdr-compact .pu canvas.pi{width:52%;max-width:34px}
 body.rdr-compact .pu .plv{font-size:11px;line-height:1.15}
 body.rdr-compact .pu .pcost{font-size:10px;line-height:1.3}
 body.rdr-compact .pu .pcls{font-size:10px;line-height:14px;min-width:15px;padding:0 3px}
+/* リリース版 0.15.1：最初の召喚まで PU ボタンを薄くする（押すと案内が出る） */
+.pu button.rdr-lock{opacity:.38;filter:grayscale(.6)}
+#rdrPuHint{pointer-events:none;z-index:85}
 #rdrSafe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
 </style>
 </head>
@@ -10477,7 +10480,7 @@ for (const id of Object.keys(FAMILIES)) makeAgent(id, FAMILIES[id]);
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.15.0';
+RD.RELEASE_VERSION = '0.15.1';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
 RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '0.19.0', fp: '0cb96b12f148a470', hash: '86f082c6466969d2' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
 </script>
@@ -10930,8 +10933,11 @@ RDR_DATA_FILE('catch', { version: '1.0.0', date: '2026-12-11' }, {
 // 版 1.6.0・2026-12-11。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // versions：新しい版から順に。items は友人に見せる短い文（作業の細かい話は CHANGES_Release に書く）
-RDR_DATA_FILE('changes', { version: '1.8.0', date: '2026-12-11' }, {
+RDR_DATA_FILE('changes', { version: '1.9.0', date: '2026-12-11' }, {
   versions: [
+    { version: '0.15.1', date: '2026-12-11', items: [
+      '試合で最初にダイスを召喚するまで、レベルアップ（PU）のボタンは押せません（最初のSPでレベルアップしてしまい、ダイスを出せずに負けるのを防ぎます）',
+    ] },
     { version: '0.15.0', date: '2026-12-11', items: [
       'ゲームの本体（エンジン）を新しくしました。フィールドスキンの見た目が新しくなっています',
       '神々の楽園が新しい版（7.1.0）になりました：会心マスの会心率が 4%×Lv（Lv20 で 80%）',
@@ -11461,7 +11467,8 @@ const TUNE = {
   coopInterval: 0.5,                          // 協力の味方AI（rdr_co_*）の操作の間隔（秒）。デッキの options.interval が優先
   // 試合の画面（0.14.5〜）。compactH：使える高さ（見えている高さ − 上下の safe-area）がこれ未満なら、詰めた並べ方にする
   //   oppTrim：対戦の相手の盤面の上下の余白を切る（盤面の座標の y の範囲。もとは -0.25〜4.55。null で切らない）。いつも効く
-  ui: { compactH: 720, oppTrim: { y0: 0.15, y1: 4.15 } },
+  //   puLockUntilSummon：試合で自分が初めて召喚するまで PU（充電の切り替えも）を押せない（0.15.1〜。false で止めない）
+  ui: { compactH: 720, oppTrim: { y0: 0.15, y1: 4.15 }, puLockUntilSummon: true },
 };
 const clone0 = o => JSON.parse(JSON.stringify(o == null ? null : o));
 function buildConfig(D) {
@@ -16413,7 +16420,7 @@ function buildPU(){
     const T=game.trait(t); b.title=(DICE[t].name)+(T?'（特性：'+T.name+'）':'')+'\n'+(DICE[t].desc||'');
     const lb=RD.limitBreakOn(game.cfg,t); if(lb) b.title+='\n限界突破：'+DICE[t].limitBreak.desc;
     b.innerHTML=`<canvas class="pi"></canvas>${lb?LB_MARK:''}<span class="pcls">${game.cls(t)}</span>${T?`<span class="ptr" title="${T.name}">✦</span>`:''}<span class="plv"></span><span class="pcost"></span>`;
-    b.onclick=()=>{ if(onl.sess) onl.sess.input('powerUp',t); else game.powerUp(t); }; box.appendChild(b);
+    b.onclick=()=>{ if(rdrPuLocked()){ rdrPuHint(); return; } /* リリース版 0.15.1：最初の召喚まで PU を止める */ if(onl.sess) onl.sess.input('powerUp',t); else game.powerUp(t); }; box.appendChild(b);
     iconDie(b.querySelector('canvas'), game, t); });
 }
 function refreshPU(){
@@ -16425,8 +16432,15 @@ function refreshPU(){
     else { lh = l>=mx ? 'MAX' : `LV.${l}`; ch = l>=mx ? '' : `SP ${isFinite(c)?c:'-'}`; }
     if(lv.innerHTML!==lh){ lv.innerHTML=lh; lv.classList.toggle('max', lh==='MAX'); }
     if(co.textContent!==ch){ co.textContent=ch; co.style.visibility=ch?'':'hidden'; }
-    { const dis = l>=mx || !isFinite(c) || game.sp<c || game.over; if(b.disabled!==dis) b.disabled=dis; } }
+    { const dis = l>=mx || !isFinite(c) || game.sp<c || game.over; if(b.disabled!==dis) b.disabled=dis; }
+    { const lk = rdrPuLocked(); if(b.classList.contains('rdr-lock')!==lk) b.classList.toggle('rdr-lock', lk); } }
 }
+// リリース版 0.15.1：この試合で自分がまだ1回も召喚していない間は、PU（充電の切り替えも）を止める
+function rdrPuLocked(){ return RDR_UI_CFG.puLockUntilSummon!==false && !!game && !game.over && !(game.summonCount>0); }
+// 案内は自分の窓で、召喚ボタンの上に出す（押す邪魔をしないように、タップは下へ通す）
+function rdrPuHint(){ let t=$('rdrPuHint'); if(!t){ t=document.createElement('div'); t.id='rdrPuHint'; t.className='n-toast'; document.body.appendChild(t); }
+  const s=$('bSum'), r=s&&s.getBoundingClientRect(); t.style.bottom = r&&r.height ? Math.round(window.innerHeight-r.top+8)+'px' : '';
+  t.textContent='まずダイスを召喚しよう'; t.style.display='block'; clearTimeout(rdrPuHint.h); rdrPuHint.h=setTimeout(()=>{ t.style.display='none'; },1600); }
 // ダイスの絵を小さなキャンバスに描く（PUボタン・相手のデッキ）（3.10.0〜）。出目なし
 function iconDie(c, g, t, pips){
   const w=c.clientWidth||48, h=c.clientHeight||w, dpr=window.devicePixelRatio||1; c.width=w*dpr; c.height=h*dpr;
@@ -18874,7 +18888,7 @@ function onlInit() {
     else if (st.role === 'guest') setTimeout(() => onlJoinOpen(st.code), 100);
   }
 }
-window.RDONL = { onl, leave: onlLeave }; // 確認用（開発者ツール）
+window.RDONL = { onl, leave: onlLeave, begin: onlBegin, mySide: onlMySide, readCfg }; // 確認用（開発者ツール）。begin・mySide・readCfg はテスト用（リリース版 0.15.1〜。tools/r0151_pu.js）
 
 // ---------- ループ ----------
 let last=performance.now(), acc=0, autoAcc=0;
