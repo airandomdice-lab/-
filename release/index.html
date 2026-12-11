@@ -441,6 +441,33 @@ body.nui-on[data-scr="battle"] .n-shell{display:none}
 .n-ov{padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .n-toast{bottom:calc(90px + env(safe-area-inset-bottom))}
 body.nui-on[data-scr="battle"] .app{padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+/* リリース版 0.14.5：画面が低いとき（body.rdr-compact）の試合の画面。押すボタンは 44px 以上 */
+body.nui-on.rdr-compact[data-scr="battle"] .app{padding-top:calc(4px + env(safe-area-inset-top));padding-bottom:calc(4px + env(safe-area-inset-bottom))}
+body.rdr-compact .opp.big{gap:2px;margin-bottom:3px}
+body.rdr-compact .ohead{height:28px;padding:0 2px;gap:6px}
+body.rdr-compact .ohead .hearts{font-size:13px}
+body.rdr-compact .ohead .odeck div{width:26px}
+body.rdr-compact .ohead .odeck canvas{width:20px;height:20px}
+body.rdr-compact .ohead .odeck span{font-size:8px;line-height:1}
+body.rdr-compact .band{height:24px;min-height:24px;max-height:24px;margin:1px -8px 3px}
+body.rdr-compact .band .bw b{font-size:16px}
+body.rdr-compact .band canvas{width:22px;height:22px}
+body.rdr-compact .band .bst.tm{font-size:16px}
+body.rdr-compact .row.own{margin-top:3px;margin-bottom:3px}
+body.rdr-compact button.sumbtn{width:68px;height:68px;gap:0;border-width:2px;box-shadow:0 2px 0 #8d97aa}
+body.rdr-compact button.sumbtn svg{width:34px;height:28px}
+body.rdr-compact button.sumbtn .sc{font-size:12px}
+body.rdr-compact .ostat{gap:2px}
+body.rdr-compact .hearts{font-size:17px}
+body.rdr-compact .sppill{font-size:14px;padding:2px 10px 2px 3px}
+body.rdr-compact .sppill i{width:20px;height:20px}
+body.rdr-compact #nMenu{min-width:44px;min-height:44px}
+body.rdr-compact .pu{gap:3px}
+body.rdr-compact .pu button{padding:3px 2px 3px;gap:0;min-height:44px}
+body.rdr-compact .pu canvas.pi{width:52%;max-width:34px}
+body.rdr-compact .pu .plv{font-size:11px;line-height:1.15}
+body.rdr-compact .pu .pcost{font-size:10px;line-height:1.3}
+body.rdr-compact .pu .pcls{font-size:10px;line-height:14px;min-width:15px;padding:0 3px}
 #rdrSafe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
 </style>
 </head>
@@ -10440,7 +10467,7 @@ for (const id of Object.keys(FAMILIES)) makeAgent(id, FAMILIES[id]);
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.14.4';
+RD.RELEASE_VERSION = '0.14.5';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
 RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '0.17.1', fp: '731e5c39c291cb17', hash: 'a1941a3256bf4e96' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
 </script>
@@ -10890,8 +10917,12 @@ RDR_DATA_FILE('catch', { version: '1.0.0', date: '2026-12-11' }, {
 // 版 1.6.0・2026-12-11。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // versions：新しい版から順に。items は友人に見せる短い文（作業の細かい話は CHANGES_Release に書く）
-RDR_DATA_FILE('changes', { version: '1.6.0', date: '2026-12-11' }, {
+RDR_DATA_FILE('changes', { version: '1.7.0', date: '2026-12-11' }, {
   versions: [
+    { version: '0.14.5', date: '2026-12-11', items: [
+      '画面が低い iPhone（SE など）では、試合の画面のボタン・帯などを少し詰めて、盤面を大きく表示するようにしました',
+      '対戦の相手の盤面の上下の余白を減らしました（その分、自分の盤面が大きくなります）',
+    ] },
     { version: '0.14.4', date: '2026-12-11', items: [
       'iPhone で召喚・強化のボタンを速く連打したとき、押した回数より多く効くことがあったのを直しました',
       '試合の盤面が小さくなりすぎて下にすき間が余っていたのを直しました（画面の高さにちょうど収まる大きさにします）',
@@ -11401,6 +11432,9 @@ const TUNE = {
   trophyCap: 4999,                            // トロフィーの頭打ち（2.7.1）。帯4を入れたら上げる（null で頭打ちなし）
   band1MergeFirst: { 1: 1, 2: 1, 3: 1, 4: 1 }, // 帯1：合成を召喚より先にする確率（超低クラス帯AI の options.mergeFirst）
   coopInterval: 0.5,                          // 協力の味方AI（rdr_co_*）の操作の間隔（秒）。デッキの options.interval が優先
+  // 試合の画面（0.14.5〜）。compactH：使える高さ（見えている高さ − 上下の safe-area）がこれ未満なら、詰めた並べ方にする
+  //   oppTrim：対戦の相手の盤面の上下の余白を切る（盤面の座標の y の範囲。もとは -0.25〜4.55。null で切らない）。いつも効く
+  ui: { compactH: 720, oppTrim: { y0: 0.15, y1: 4.15 } },
 };
 const clone0 = o => JSON.parse(JSON.stringify(o == null ? null : o));
 function buildConfig(D) {
@@ -11416,7 +11450,7 @@ function buildConfig(D) {
       pools: (() => { const x = strip(op); return x; })() },
     skins: strip(D.skins), boss: clone0((D.bosses || {}).boss) || [],
     coop: Object.assign(strip(co), { interval: TUNE.coopInterval }),
-    features: clone0(TUNE.features), ex: strip(D.release_ex), shop: strip(D.shop), catch: strip(D.catch),
+    features: clone0(TUNE.features), ui: clone0(TUNE.ui), ex: strip(D.release_ex), shop: strip(D.shop), catch: strip(D.catch),
   });
   if (C.opp.randomRules.ultralow) C.opp.randomRules.ultralow.mergeFirst = clone0(TUNE.band1MergeFirst);
   return C;
@@ -16130,9 +16164,12 @@ const UX0=-0.7, UX1=5.7, UY0=-0.25, UY1_STD=4.55, UY1_COOP=7.25; // 協力（8.0
 let UY1=UY1_STD; // いま描いている描画先の上端（render の中で描画先の値に入れ替える）
 let S=60, W=0, H=0;
 const views = { main:{ctx:ctxMain,S:60,W:0,H:0}, opp:{ctx:ctxOpp,S:30,W:0,H:0} };
+// リリース版 0.14.5：相手の盤面の上下の余白を切る（CONFIG.ui.oppTrim。y の範囲。null なら切らない）
+const RDR_UI_CFG=(typeof RDR!=='undefined' && RDR.CONFIG && RDR.CONFIG.ui) || {};
+if(RDR_UI_CFG.oppTrim){ views.opp.uy0=RDR_UI_CFG.oppTrim.y0; views.opp.uy1=RDR_UI_CFG.oppTrim.y1; }
 function sizeView(canvas, v){
   const w = canvas.clientWidth; if(!w) return; const dpr = window.devicePixelRatio||1;
-  v.S = w/(UX1-UX0); v.W=w; v.H=v.S*((v.uy1||UY1_STD)-UY0);
+  v.S = w/(UX1-UX0); v.W=w; v.H=v.S*((v.uy1||UY1_STD)-(v.uy0!=null?v.uy0:UY0)); /* uy0：描く範囲の下端（リリース版 0.14.5〜。相手の盤面の余白を切る） */
   canvas.width = w*dpr; canvas.height = v.H*dpr; canvas.style.height = v.H+'px';
   v.ctx.setTransform(dpr,0,0,dpr,0,0);
 }
@@ -16166,8 +16203,9 @@ function rdrFitBattle(){
   if(!rdrRO && window.ResizeObserver){ const st=document.querySelector('.stage'); if(st){ let q=0; rdrRO=new ResizeObserver(()=>{ if(rdrFitting||q) return; q=requestAnimationFrame(()=>{ q=0; if(rdrLast && Math.abs(document.documentElement.scrollHeight-rdrLast.H)<=1 && document.documentElement.scrollHeight<=rdrLast.H+1 && rdrLast.H===rdrViewH()) return; rdrFitBattle(); }); }); rdrRO.observe(st); } }
 }
 // 表示の数字（不具合の報告用・テスト用）
-window.rdrViewInfo=()=>({ innerHeight:window.innerHeight, clientHeight:document.documentElement.clientHeight, vvHeight:window.visualViewport?Math.round(window.visualViewport.height):null, safe:rdrSafe(), last:rdrLast });
+window.rdrViewInfo=()=>({ compact:document.body.classList.contains('rdr-compact'), availH:rdrAvailH(), innerHeight:window.innerHeight, clientHeight:document.documentElement.clientHeight, vvHeight:window.visualViewport?Math.round(window.visualViewport.height):null, safe:rdrSafe(), last:rdrLast });
 function resize(){ views.main.uy1 = coopOne() ? UY1_COOP : UY1_STD; document.body.classList.toggle('coopv', coopOne());
+  document.body.classList.toggle('rdr-compact', rdrAvailH() < (RDR_UI_CFG.compactH||720)); /* リリース版 0.14.5：画面が低いときは詰めた並べ方 */
   document.documentElement.style.setProperty('--rdr-h', rdrViewH()+'px');
   for(const c of [cv, cvO]){ c.style.width=''; c.style.maxWidth=''; }
   sizeView(cv, views.main); if(oppGame && !coopOne()) sizeView(cvO, views.opp);
@@ -16277,7 +16315,7 @@ function paintBg(TH, FV, flowOn){
   ctx.strokeStyle= flowOn ? '#e3f6e8' : TH.track; ctx.lineWidth=1.0*S; ctx.lineCap='round'; ctx.lineJoin='round';
   ctx.beginPath(); ctx.moveTo(X(0),Y(-0.2)); ctx.lineTo(X(0),Y(3.5)); ctx.lineTo(X(5),Y(3.5)); ctx.lineTo(X(5),Y(-0.2)); ctx.stroke();
   ctx.fillStyle=TH.label; ctx.font=`${0.22*S}px sans-serif`; ctx.textAlign='center';
-  { const ly=FLIP?Y(-0.15)+0.15*S:Y(-0.15)+0.1*S; ctx.fillText('入口',X(0),ly); ctx.fillText('ゴール',X(5),ly); }
+  { const top=UY1-H/S; /* いちばん上に見えている y（リリース版 0.14.5〜。相手の盤面の余白を切ったときは、文字を通路の中に下げる） */ const ly=FLIP?(top>-0.2?0.27*S:Y(-0.15)+0.15*S):Y(-0.15)+0.1*S; ctx.fillText('入口',X(0),ly); ctx.fillText('ゴール',X(5),ly); }
 }
 function paintCells(TH){
   { // 盤面の下地（白基調）
