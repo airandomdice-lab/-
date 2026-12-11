@@ -1135,8 +1135,8 @@ const INIT_CLASS = { N: 1, R: 3, H: 5, L: 7, D: 15 }; // D：デーモン（ア�
 const PU_COST = [0, 100, 200, 400, 700]; // Lv1→2:100 …
 const TRACK_LEN = 12.0;
 const AI_API_VERSION = 1; // 自動操作AIの観測・操作の形式の版（互換が崩れる変更で上げる）
-const SIM_NAME = 'AnotherRD';       // アナザーランダムダイス（AIRandomDicesim 6.0.0τ から分岐。0.1.0〜 名前を分けた。0.8.2〜 本筋 7.1.7、0.13.0〜 本筋 8.1.1 を取り込み。0.14.0〜 限界突破。0.14.1〜 本筋 8.1.4 の見た目。0.15.0〜 本筋 8.2.2、0.16.0〜 本筋 8.3.1 を取り込み。0.16.1〜 全体のHPの倍率 hpScale。0.17.0〜 本筋 8.5.2 を取り込み。0.17.1〜 EXダイスの数値を性能値の表に）
-const SIM_VERSION = '0.17.1';      // シミュレータ本体の版。エンジン・仕様を変えたら必ず上げる（REPLAY_GUIDE §6）
+const SIM_NAME = 'AnotherRD';       // アナザーランダムダイス（AIRandomDicesim 6.0.0τ から分岐。0.1.0〜 名前を分けた。0.8.2〜 本筋 7.1.7、0.13.0〜 本筋 8.1.1 を取り込み。0.14.0〜 限界突破。0.14.1〜 本筋 8.1.4 の見た目。0.15.0〜 本筋 8.2.2、0.16.0〜 本筋 8.3.1 を取り込み。0.16.1〜 全体のHPの倍率 hpScale。0.17.0〜 本筋 8.5.2 を取り込み。0.17.1〜 EXダイスの数値を性能値の表に。0.18.0〜 本筋 8.6.0、0.18.1〜 本筋 8.6.1 を取り込み。0.19.0〜 パープルクラブEX）
+const SIM_VERSION = '0.19.0';      // シミュレータ本体の版。エンジン・仕様を変えたら必ず上げる（REPLAY_GUIDE §6）
 const REPLAY_FORMAT_VERSION = 1;  // リプレイ（記録ファイル）の形式の版（練習 rd-replay）
 const BATTLE_REPLAY_FORMAT_VERSION = 1; // 対戦リプレイ（rd-replay-battle）の形式の版
 const COOP_REPLAY_FORMAT_VERSION = 1;   // 協力リプレイ（rd-replay-coop）の形式の版（8.0.0〜）
@@ -2295,9 +2295,8 @@ class Game {
   // フィールドによるSP補正（航海日記）
   fieldSP(amount) { const F = this.field(); return F.modifySP ? F.modifySP(this, amount) : amount; }
   // フィールドによるスキル無効（プラズマ）
-  skillBlocked() { const F = this.field(); if (F.blockSkill && F.blockSkill(this)) return true;
-    // ブラックホールβの出目7・αのシールドは、0.7.2 からそのダイス自身だけを守る（bubbleBlock → Game.axBhShield）
-    return false; }
+  skillBlocked() { const F = this.field(), b = F.blockSkill ? F.blockSkill(this) : false; if (b) this.addFx('plasmaBlock', {}, 0.9); return b; } // 防いだら盤面にシールドの演出（8.6.0〜）
+  // ブラックホールβの出目7・αのシールドは、0.7.2 からそのダイス自身だけを守る（bubbleBlock → Game.axBhShield）。盤面全体の防ぎ（skillBlocked）には入れない（AnotherRD）
 
   damage(e, amt, d) {
     if (!e.alive) return;
@@ -3852,7 +3851,7 @@ defineBoss('slime', { name: 'スライム', d: 1.12, cls: [7, 99], since: '6.5.0
 // =====================================================================
 defineField('none', { label: 'なし（基本）', short: 'なし',
   desc: '効果なし。' });
-defineField('paradise', { label: '神々の楽園', short: '楽園',
+defineField('paradise', { label: '神々の楽園', short: '楽園', until: '7.1.0', // 7.1.0 からは paradise_710（8.6.1〜）
   desc: 'ランダムな2マスの会心率が上がる（20%＋1.5%×Lv）。',
   init(g) { // 会心率が上がるマス（2つ）：g.vars.paradise = { マス番号: 会心率 }
     const L = g.cfg.fieldLv, P = g.vars.paradise = {};
@@ -3862,6 +3861,12 @@ defineField('paradise', { label: '神々の楽園', short: '楽園',
   cellCrit(g, i) { return g.vars.paradise[i] || 0; },
   observe(g) { const P = g.vars.paradise; return { paradise: Object.keys(P).map(i => ({ cell: +i, crit: P[i] })) }; },
   logLine(g) { return `楽園マス：${Object.keys(g.vars.paradise).map(i => g.cellName(+i)).join('、')}`; } });
+// 神々の楽園 7.1.0（8.6.1〜、ユーザー指定）：上方修正。会心マスの会心率が 4%×Lv（Lv20で80%）。ほかは同じ
+defineField('paradise_710', Object.assign({}, FIELDS.paradise, { family: 'paradise', since: '7.1.0', until: undefined,
+  desc: 'ランダムな2マスの会心率が上がる（4%×Lv）（7.1.0〜）。',
+  init(g) { const L = g.cfg.fieldLv, P = g.vars.paradise = {};
+    const cells = [...Array(15).keys()]; g.shuffle(cells);
+    P[cells[0]] = 0.04 * L; P[cells[1]] = 0.04 * L; } }));
 defineField('journal', { label: '五番目の航海日記', short: '航海日記',
   desc: '撃破・ボスのSPが確率で2倍（6%＋0.45%×Lv）。',
   modifySP(g, amount) { return g.rng() < 0.06 + 0.0045 * g.cfg.fieldLv ? amount * 2 : amount; } });
@@ -3935,6 +3940,11 @@ defineField('purple', { label: 'パープルクラブ', short: 'パープル',
   cellSpd(g, i) { return g.vars.purple.includes(i) ? this.spd(g) : 0; },
   observe(g) { return { purple: g.vars.purple.map(i => ({ cell: i, spd: this.spd(g) })) }; },
   logLine(g) { return `バフマス：${g.vars.purple.map(i => g.cellName(i)).join('、')}`; } });
+// パープルクラブEX（AnotherRD 0.19.0〜、ユーザー指定。EXフィールド：複合だけ）：パープルクラブと同じ仕組みで、バフマスの攻撃速度が 60%＋Lv×1.5%（Lv20で90%）。
+//   ランダムな2マス・月などの速度バフとは大きいほう・協力の時間とは重なる、はパープルクラブと同じ。状態も同じ g.vars.purple（見た目もパープルクラブと同じ絵）
+defineField('ax_purple_ex', Object.assign({}, FIELDS.purple, { label: 'パープルクラブEX', short: 'パープルEX', ex: true,
+  desc: 'EX。ランダムな2マスのダイスの攻撃速度＋(60%＋1.5%×Lv)（月などの速度バフとは大きいほう）。',
+  spd(g) { return 0.6 + 0.015 * g.cfg.fieldLv; } }));
 defineField('void', { label: '空虚', short: '空虚', since: '6.5.0',
   desc: '7秒ごとに先頭の敵の位置に空虚エリア（5秒・太陽の最大スプラッシュと同じ広さ）。中の敵へのダメージが+100%（割合ダメージも）。',
   params: { voidPct: { def: 1.0, label: '空虚：追加ダメージ（1＝+100%。Lv20の値）', step: 0.05, min: 0, ai: true, group: 'field' } },
@@ -10467,9 +10477,9 @@ for (const id of Object.keys(FAMILIES)) makeAgent(id, FAMILIES[id]);
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.14.5';
+RD.RELEASE_VERSION = '0.15.0';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
-RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '0.17.1', fp: '731e5c39c291cb17', hash: 'a1941a3256bf4e96' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
+RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '0.19.0', fp: '0cb96b12f148a470', hash: '86f082c6466969d2' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
 </script>
 <script>
 var RDR_DATA = (typeof RDR_DATA !== 'undefined' && RDR_DATA) || {};
@@ -10578,12 +10588,15 @@ RDR_DATA_FILE('rewards', { version: '1.1.0', date: '2026-12-10' }, {
 // ===== リリース版のデータ：フィールドスキン（仕様書 2.12） =====
 // 版 1.0.0・2026-12-10。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
-RDR_DATA_FILE('skins', { version: '1.0.0', date: '2026-12-10' }, {
-  list: ["none", "paradise", "journal", "plasma", "colosseum_710", "crystal", "blessing", "prism", "void", "purple"],   // 並び順。コロシアムは新しいほうだけ。水晶は仮に crystal
+RDR_DATA_FILE('skins', { version: '1.1.0', date: '2026-12-11' }, {
+  list: ["none", "paradise_710", "journal", "plasma", "colosseum_710", "crystal", "blessing", "prism", "void", "ax_purple_ex"],   // 並び順。コロシアム・楽園は新しいほう（7.1.0）だけ。パープルはパープルクラブEX（1.1.0〜）。水晶は仮に crystal
   price: 500, levelUp: 50, maxLv: 20,
-  notForSale: ["paradise"],   // 石では解放できない
-  rewards: {"20": "paradise"},   // { トロフィークラス: スキン }（受け取りは claimed['skin_tc◯']）
+  notForSale: ["paradise_710"],   // 石では解放できない
+  rewards: {"20": "paradise_710"},   // { トロフィークラス: スキン }（受け取りは claimed['skin_tc◯']）
   pickLevel: ["blessing"],   // 使うレベルを選べるスキン
+  // 古い版のフィールド → 入れ替えたあとのもの（1.1.0〜。リリース版 0.15.0）。データのどこにも古い版を書かない（check_data で見る）。
+  //   セーブの読み替えは release_save.js の MIGRATIONS[6]（版6 → 版7）。この一覧と同じにしておく
+  retired: {"paradise": "paradise_710", "purple": "ax_purple_ex"},
 });
 // ---- data/bosses.js ----
 // ===== リリース版のデータ：対戦のボスの種類（仕様書 2.9.2） =====
@@ -10603,7 +10616,7 @@ RDR_DATA_FILE('bosses', { version: '1.0.0', date: '2026-12-10' }, {
 // ===== リリース版のデータ：対戦のクイックマッチの帯・出し方・手加減・相手の値（仕様書 2.8・2.9.1・2.9.3） =====
 // 版 1.0.0・2026-12-10。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
-RDR_DATA_FILE('opp_bands', { version: '1.0.0', date: '2026-12-10' }, {
+RDR_DATA_FILE('opp_bands', { version: '1.1.0', date: '2026-12-11' }, {
   // モンスターのHPの補正（2.9.1）：倍率 ＝ 1 −（top − トロフィークラス）× perClass。top 以上は 1
   hp: {"top": 20, "perClass": 0.04},
   // ランダムなデスウェーブと凶暴化（2.9.3）：対戦のクイックマッチで、トロフィークラス tcMin 以上なら cfg に足す（数値はエンジンの既定）。協力には付けない。機能の入り切り features.deathWave
@@ -10633,7 +10646,7 @@ RDR_DATA_FILE('opp_bands', { version: '1.0.0', date: '2026-12-10' }, {
     // 帯1（2.8.0）：ランダムな5種類・解放時のクラス・クリダメ111%・基本スキン・超低クラス帯AI（mergeFirst は TUNE.band1MergeFirst）
     ultralow: { ai: 'rdr_ultralow', rarity: {"N": 50, "R": 30, "H": 19, "L": 1}, normalOnly: [1], cls: 'unlock', cd: 111, field: 'none', fieldLv: 0 },
     // 帯2の休憩回（2.8.3）：ランダム編成×組みこみAI・手加減なし。クラス・クリダメはプレイヤーと同じ。スキンは楽園を除くランダム（レベル＝tc）
-    rest: { ai: 'standard', rarity: {"5": {"N": 50, "R": 30, "H": 15, "L": 5}, "6": {"N": 40, "R": 35, "H": 15, "L": 10}, "7": {"N": 30, "R": 30, "H": 30, "L": 10}, "8": {"N": 20, "R": 30, "H": 30, "L": 20}}, cls: 'mine', cd: 'mine', fields: ["none", "journal", "plasma", "colosseum_710", "crystal", "blessing", "prism", "void", "purple"], fieldLv: 'tc' },
+    rest: { ai: 'standard', rarity: {"5": {"N": 50, "R": 30, "H": 15, "L": 5}, "6": {"N": 40, "R": 35, "H": 15, "L": 10}, "7": {"N": 30, "R": 30, "H": 30, "L": 10}, "8": {"N": 20, "R": 30, "H": 30, "L": 20}}, cls: 'mine', cd: 'mine', fields: ["none", "journal", "plasma", "colosseum_710", "crystal", "blessing", "prism", "void", "ax_purple_ex"], fieldLv: 'tc' },
   },
   // 相手のクラス・クリダメの決め方（2.8.2）：組みこみの値（伝説は legendCls、英雄以下はトロフィークラス。クリダメはデッキの vals.cd か tc×cdPerTc）と、
   //   自分の値の平均（min(組みこみ, ⌊(組みこみ＋自分)÷2⌋)）。スキンのレベル＝トロフィークラス
@@ -10648,7 +10661,7 @@ RDR_DATA_FILE('opp_bands', { version: '1.0.0', date: '2026-12-10' }, {
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // 1件の形：{ id, name, deck:[5], fields:[候補], ai, options, weight, tcMin, tcMax, enabled, note }（＋帯2は vals:{ cd: 組みこみのクリダメ }）
 //   id は一度決めたら変えない・使い回さない。外すときは消さずに enabled:false。ai は中のAI（手加減の包みは帯の hc で付く）
-RDR_DATA_FILE('opp_pool', { version: '1.0.0', date: '2026-12-10' }, {
+RDR_DATA_FILE('opp_pool', { version: '1.1.0', date: '2026-12-11' }, {
   // 帯2の15デッキ（帯2のプール・帯3で使う）。中のAIは帯2のプールAI
   b2: [
     {"id": "b2_01", "name": "デッキ1", "deck": ["sacrifice", "thorn", "iron", "lock", "poison"], "fields": ["none"], "ai": "rdr_pool2", "options": {}, "weight": 1, "tcMin": 5, "tcMax": 14, "enabled": true, "note": "", "vals": {"cd": 300}},
@@ -10671,16 +10684,16 @@ RDR_DATA_FILE('opp_pool', { version: '1.0.0', date: '2026-12-10' }, {
   b3: [
     {"id": "b3_01", "name": "デッキ1", "deck": ["cog", "nutrient", "growth", "joker", "brokengrowth"], "fields": ["blessing"], "ai": "rdr_b3_misc", "options": {}, "weight": 1, "tcMin": 9, "tcMax": 14, "enabled": true, "note": ""},
     {"id": "b3_02", "name": "デッキ2", "deck": ["yinyang", "nutrient", "growth", "joker", "brokengrowth"], "fields": ["journal"], "ai": "rdr_b3_yinyang", "options": {}, "weight": 1, "tcMin": 9, "tcMax": 14, "enabled": true, "note": ""},
-    {"id": "b3_03", "name": "デッキ3", "deck": ["yinyang", "sacrifice", "switch", "nutrient", "joker"], "fields": ["purple"], "ai": "rdr_b3_yinyang", "options": {}, "weight": 1, "tcMin": 9, "tcMax": 14, "enabled": true, "note": ""},
+    {"id": "b3_03", "name": "デッキ3", "deck": ["yinyang", "sacrifice", "switch", "nutrient", "joker"], "fields": ["ax_purple_ex"], "ai": "rdr_b3_yinyang", "options": {}, "weight": 1, "tcMin": 9, "tcMax": 14, "enabled": true, "note": ""},
     {"id": "b3_04", "name": "デッキ4", "deck": ["yinyang", "randomgrowth", "growth", "brokengrowth", "joker"], "fields": ["blessing"], "ai": "rdr_b3_yinyang", "options": {}, "weight": 1, "tcMin": 9, "tcMax": 14, "enabled": true, "note": ""},
     {"id": "b3_05", "name": "デッキ5", "deck": ["yinyang", "adaptive", "switch", "nutrient", "joker"], "fields": ["journal"], "ai": "rdr_b3_yinyang", "options": {}, "weight": 1, "tcMin": 9, "tcMax": 14, "enabled": true, "note": ""},
-    {"id": "b3_06", "name": "デッキ6", "deck": ["yinyang", "crack", "switch", "nutrient", "joker"], "fields": ["purple"], "ai": "rdr_b3_yinyang", "options": {}, "weight": 1, "tcMin": 9, "tcMax": 14, "enabled": true, "note": ""},
-    {"id": "b3_07", "name": "デッキ7", "deck": ["yinyang", "royal", "switch", "nutrient", "joker"], "fields": ["purple"], "ai": "rdr_b3_yinyang", "options": {}, "weight": 1, "tcMin": 9, "tcMax": 14, "enabled": true, "note": ""},
+    {"id": "b3_06", "name": "デッキ6", "deck": ["yinyang", "crack", "switch", "nutrient", "joker"], "fields": ["ax_purple_ex"], "ai": "rdr_b3_yinyang", "options": {}, "weight": 1, "tcMin": 9, "tcMax": 14, "enabled": true, "note": ""},
+    {"id": "b3_07", "name": "デッキ7", "deck": ["yinyang", "royal", "switch", "nutrient", "joker"], "fields": ["ax_purple_ex"], "ai": "rdr_b3_yinyang", "options": {}, "weight": 1, "tcMin": 9, "tcMax": 14, "enabled": true, "note": ""},
     {"id": "b3_08", "name": "デッキ8", "deck": ["thorn", "iron", "blizzard", "growth", "joker"], "fields": ["colosseum_710"], "ai": "rdr_b3_growth", "options": {}, "weight": 1, "tcMin": 9, "tcMax": 14, "enabled": true, "note": ""},
     {"id": "b3_09", "name": "デッキ9", "deck": ["atom_650", "blizzard", "typhoon", "growth", "joker"], "fields": ["none"], "ai": "rdr_b3_atom", "options": {}, "weight": 1, "tcMin": 9, "tcMax": 14, "enabled": true, "note": ""},
     {"id": "b3_10", "name": "デッキ10", "deck": ["atom_650", "blizzard", "speedgun", "growth", "joker"], "fields": ["colosseum_710"], "ai": "rdr_b3_atom", "options": {}, "weight": 1, "tcMin": 9, "tcMax": 14, "enabled": true, "note": ""},
     {"id": "b3_11", "name": "デッキ11", "deck": ["atom_650", "blizzard", "lightsword", "growth", "joker"], "fields": ["colosseum_710"], "ai": "rdr_b3_atom", "options": {}, "weight": 1, "tcMin": 9, "tcMax": 14, "enabled": true, "note": ""},
-    {"id": "b3_12", "name": "デッキ12", "deck": ["atom_650", "shield", "sun", "growth", "joker"], "fields": ["purple"], "ai": "rdr_b3_atom", "options": {}, "weight": 1, "tcMin": 9, "tcMax": 14, "enabled": true, "note": ""},
+    {"id": "b3_12", "name": "デッキ12", "deck": ["atom_650", "shield", "sun", "growth", "joker"], "fields": ["ax_purple_ex"], "ai": "rdr_b3_atom", "options": {}, "weight": 1, "tcMin": 9, "tcMax": 14, "enabled": true, "note": ""},
     {"id": "b3_13", "name": "デッキ13", "deck": ["atom_650", "berserker", "lightsword", "growth", "joker"], "fields": ["colosseum_710"], "ai": "rdr_b3_atom", "options": {}, "weight": 1, "tcMin": 9, "tcMax": 14, "enabled": true, "note": ""},
     {"id": "b3_14", "name": "デッキ14", "deck": ["speedgun", "blizzard", "atom_650", "randomgrowth", "switch"], "fields": ["colosseum_710"], "ai": "rdr_b3_atom", "options": {}, "weight": 1, "tcMin": 9, "tcMax": 14, "enabled": true, "note": ""},
     {"id": "b3_15", "name": "デッキ15", "deck": ["typhoon", "blizzard", "nuke", "growth", "joker"], "fields": ["journal"], "ai": "rdr_b3_typhoon", "options": {}, "weight": 1, "tcMin": 9, "tcMax": 14, "enabled": true, "note": ""},
@@ -10709,7 +10722,7 @@ RDR_DATA_FILE('opp_pool', { version: '1.0.0', date: '2026-12-10' }, {
 // ===== リリース版のデータ：協力のクイックマッチの味方（仕様書 2.10.1、「協力_ダイスポイント」0.7・「協力_味方プール」0.6・「協力味方AI_対応表と測定」0.1.0） =====
 // 版 1.0.0・2026-12-10。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
-RDR_DATA_FILE('coop_pool', { version: '1.0.0', date: '2026-12-10' }, {
+RDR_DATA_FILE('coop_pool', { version: '1.1.0', date: '2026-12-11' }, {
   ai: 'standard', aiOptions: {},     // 味方のAIの既定（デッキに ai がないときだけ）
   randomAi: 'rdr_co_any',          // ランダム編成の味方のAI。操作の間隔は TUNE.coopInterval（デッキの options.interval が優先）
   fieldLv: 20,                      // 味方のフィールドのレベル（一律。祝福の数値も同じ）
@@ -10724,7 +10737,7 @@ RDR_DATA_FILE('coop_pool', { version: '1.0.0', date: '2026-12-10' }, {
   legendShare: 0.1,                 // 伝説以下のランダム編成：1枠ごとに伝説を引く確率
   spread: {"0": 0.3, "1": 0.2, "2": 0.1, "3": 0.05},   // クラス・クリダメの散らし方（中心からのずれ：確率）
   critStep: 0.05, critMin: 111,        // クリダメの1段＝自分 × critStep（切り上げ）。下限
-  randomFields: ["none", "journal", "plasma", "colosseum_710", "crystal", "blessing", "prism", "void", "purple"],   // ランダム編成のフィールド（楽園以外）
+  randomFields: ["none", "journal", "plasma", "colosseum_710", "crystal", "blessing", "prism", "void", "ax_purple_ex"],   // ランダム編成のフィールド（楽園以外）
   dist: {"reach": 11, "upper": 0.5},      // 距離の重み（21以上のプールで使う予定。いまは使わない）
   // 低クラス帯の24デッキ（11〜20用）。1件の形は対戦と同じ（tcMin・tcMax は使わないので null）
   pool: [
@@ -10744,8 +10757,8 @@ RDR_DATA_FILE('coop_pool', { version: '1.0.0', date: '2026-12-10' }, {
     {"id": "co_B2", "name": "B2", "deck": ["yinyang", "nutrient", "switch", "adaptive", "iron"], "fields": ["journal", "blessing"], "ai": "rdr_co_yinyang", "options": {}, "weight": 1, "tcMin": null, "tcMax": null, "enabled": true, "note": ""},
     {"id": "co_B3", "name": "B3", "deck": ["yinyang", "randomgrowth", "nutrient", "brokengrowth", "adaptive"], "fields": ["journal", "blessing"], "ai": "rdr_co_yinyang", "options": {}, "weight": 1, "tcMin": null, "tcMax": null, "enabled": true, "note": ""},
     {"id": "co_B4", "name": "B4", "deck": ["sun", "randomgrowth", "light", "critical", "crack"], "fields": ["journal"], "ai": "rdr_co_sun", "options": {}, "weight": 1, "tcMin": null, "tcMax": null, "enabled": true, "note": ""},
-    {"id": "co_B5", "name": "B5", "deck": ["lightsword", "randomgrowth", "light", "typhoon", "crack"], "fields": ["purple"], "ai": "rdr_co_typhoon", "options": {}, "weight": 1, "tcMin": null, "tcMax": null, "enabled": true, "note": ""},
-    {"id": "co_B6", "name": "B6", "deck": ["joker", "guardian", "randomgrowth", "critical", "crack"], "fields": ["journal", "purple", "blessing"], "ai": "rdr_co_misc", "options": {}, "weight": 1, "tcMin": null, "tcMax": null, "enabled": true, "note": ""},
+    {"id": "co_B5", "name": "B5", "deck": ["lightsword", "randomgrowth", "light", "typhoon", "crack"], "fields": ["ax_purple_ex"], "ai": "rdr_co_typhoon", "options": {}, "weight": 1, "tcMin": null, "tcMax": null, "enabled": true, "note": ""},
+    {"id": "co_B6", "name": "B6", "deck": ["joker", "guardian", "randomgrowth", "critical", "crack"], "fields": ["journal", "ax_purple_ex", "blessing"], "ai": "rdr_co_misc", "options": {}, "weight": 1, "tcMin": null, "tcMax": null, "enabled": true, "note": ""},
     {"id": "co_B7", "name": "B7", "deck": ["typhoon", "hell", "moon", "randomgrowth", "atom_650"], "fields": ["journal"], "ai": "rdr_co_typhoon", "options": {}, "weight": 1, "tcMin": null, "tcMax": null, "enabled": true, "note": ""},
     {"id": "co_B8", "name": "B8", "deck": ["atom_650", "blizzard", "speedgun", "growth", "randomgrowth"], "fields": ["colosseum_710"], "ai": "rdr_co_typhoon", "options": {}, "weight": 1, "tcMin": null, "tcMax": null, "enabled": true, "note": ""},
     {"id": "co_B9", "name": "B9", "deck": ["transfer_650", "bounty", "adaptive", "summon", "sacrifice"], "fields": ["journal", "blessing", "prism"], "ai": "rdr_co_cast", "options": {}, "weight": 1, "tcMin": null, "tcMax": null, "enabled": true, "note": ""},
@@ -10917,8 +10930,14 @@ RDR_DATA_FILE('catch', { version: '1.0.0', date: '2026-12-11' }, {
 // 版 1.6.0・2026-12-11。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // versions：新しい版から順に。items は友人に見せる短い文（作業の細かい話は CHANGES_Release に書く）
-RDR_DATA_FILE('changes', { version: '1.7.0', date: '2026-12-11' }, {
+RDR_DATA_FILE('changes', { version: '1.8.0', date: '2026-12-11' }, {
   versions: [
+    { version: '0.15.0', date: '2026-12-11', items: [
+      'ゲームの本体（エンジン）を新しくしました。フィールドスキンの見た目が新しくなっています',
+      '神々の楽園が新しい版（7.1.0）になりました：会心マスの会心率が 4%×Lv（Lv20 で 80%）',
+      'パープルクラブがパープルクラブEXになりました：バフマスの攻撃速度が 60%＋1.5%×Lv（Lv20 で 90%）。相手や味方のパープルも強くなります',
+      '持っていた楽園・パープルクラブは、同じレベルのまま新しい版に移ります（デッキで選んでいたものもそのまま）',
+    ] },
     { version: '0.14.5', date: '2026-12-11', items: [
       '画面が低い iPhone（SE など）では、試合の画面のボタン・帯などを少し詰めて、盤面を大きく表示するようにしました',
       '対戦の相手の盤面の上下の余白を減らしました（その分、自分の盤面が大きくなります）',
@@ -11048,7 +11067,7 @@ RDR_DATA_FILE('ai_files', { version: '1.0.0', date: '2026-12-10' }, { list:
 const SAVE = (function () {
 'use strict';
 const KEY = 'rdr_save', KEY_BROKEN = 'rdr_save_broken', KEY_PREV = 'rdr_save_prev';
-const FORMAT = 6;                 // 保存の形の版（中身の形を変えたら上げて、MIGRATIONS に直し方を足す。tools/fixtures に見本を足す）。2：連勝数 streak（0.7.0）。3：フィールドスキン skins（0.9.0）。4：shop・bag・rank・gachaLog・seenVersion（0.12.0）。5：bag.useTemp（0.13.0）。6：traits（0.14.0）
+const FORMAT = 7;                 // 保存の形の版（中身の形を変えたら上げて、MIGRATIONS に直し方を足す。tools/fixtures に見本を足す）。2：連勝数 streak（0.7.0）。3：フィールドスキン skins（0.9.0）。4：shop・bag・rank・gachaLog・seenVersion（0.12.0）。5：bag.useTemp（0.13.0）。6：traits（0.14.0）。7：楽園・パープルクラブのスキンを新しい版のIDに読み替え（0.15.0）
 const CODE_FORMAT = 1;            // セーブコードの形式の版
 const CODE_PREFIX = 'RDR-';
 const SECRET = 'rdr•another-random-dice•release•save';   // 検査値の鍵（変えると今までのコードが読めなくなる）
@@ -11067,7 +11086,15 @@ const MIGRATIONS = {
   //   すでに遊んでいたセーブなので、最後に見た版は 0.11.0 にしておく（0.12.0 の変更点を1回だけ出す。初回の案内は出さない）
   3: d => { d.shop = freshShop(); d.bag = freshBag(); d.rank = freshRank(); d.gachaLog = freshGachaLog(); d.seenVersion = '0.11.0'; return d; },
   4: d => { if (isObj(d.bag)) d.bag.useTemp = []; return d; },
-  5: d => { d.traits = {}; return d; },   // 版5 → 版6：解放した特性（0.14.0）   // 版4 → 版5：持っているダイスの期限付きのほうをデッキで使うかの記録（0.13.0）
+  5: d => { d.traits = {}; return d; },
+  // 版6 → 版7（0.15.0）：エンジンが AnotherRD 0.19.0 になり、楽園・パープルクラブが新しい版に替わった。持っているレベルと、デッキで選んでいるものを移す。
+  //   楽園の受け取りの記録（claimed.skin_tc20）はそのまま。data/skins.js の retired と同じ一覧（ここはその時の形のまま固定）
+  6: d => { const M = { paradise: 'paradise_710', purple: 'ax_purple_ex' }, S = d.skins;
+    if (isObj(S)) {
+      if (isObj(S.own)) for (const o of Object.keys(M)) if (o in S.own) { const n = M[o], a = int(S.own[o], 0, 0, 20), b = int(S.own[n], 0, 0, 20); S.own[n] = Math.max(a, b); delete S.own[o]; }
+      if (Array.isArray(S.sel)) S.sel = S.sel.map(x => M[x] || x);
+    }
+    return d; },   // 版5 → 版6：解放した特性（0.14.0）   // 版4 → 版5：持っているダイスの期限付きのほうをデッキで使うかの記録（0.13.0）
 };
 
 const now = () => Date.now();
@@ -12148,6 +12175,12 @@ function validateData() {
   for (const id of Object.keys((CONFIG.ex || {}).dice || {})) if (!R.DICE[id]) warn(`ダイスの上書き：${id} がない`);
   for (const id of Object.keys((CONFIG.catch || {}).dice || {})) if (!R.DICE[id]) warn(`キャッチフレーズ：${id} がない`);
   { const P = CONFIG.pickup; if (P) for (const id of [...(P.legends || []), ...(P.ex || [])]) if (R.DICE[id] && !catchOf(id)) warn(`ピックアップ：${id} のキャッチフレーズがない`); }
+  // フィールド：古い版（skins.retired。楽園・パープルクラブ。0.15.0〜）はどこにも書かない。スキンの一覧・報酬・ランダムな編成のフィールドがエンジンにあり、リリース版（複合）で使えるか
+  const RET = (CONFIG.skins && CONFIG.skins.retired) || {}, fOk = f => !!(R.FIELDS && R.FIELDS[f]) && (!R.availableIn || R.availableIn(R.FIELDS[f], R.MIX));
+  const fieldWhere = [['スキンの一覧', (CONFIG.skins || {}).list || []], ['売らないスキン', (CONFIG.skins || {}).notForSale || []], ['報酬のスキン', Object.values((CONFIG.skins || {}).rewards || {})],
+    ['協力のランダム編成', (CONFIG.coop || {}).randomFields || []], ...Object.keys(CONFIG.opp.randomRules || {}).map(k => [`対戦のランダム編成 ${k}`, (CONFIG.opp.randomRules[k] || {}).fields || [(CONFIG.opp.randomRules[k] || {}).field].filter(Boolean)])];
+  for (const [w, fs] of fieldWhere) for (const f of fs) { if (RET[f]) err(`${w}：フィールド ${f} は古い版（${RET[f]} にする）`); else if (!fOk(f)) err(`${w}：フィールド ${f} がエンジンにない・使えない`); }
+  for (const f of Object.keys(RET)) if (!fOk(RET[f])) err(`入れ替えたあとのフィールド ${RET[f]} がエンジンにない・使えない`);
   const ids = new Set();
   const checkEntry = (e, where, needTc) => {
     const bad = [];
@@ -12157,7 +12190,7 @@ function validateData() {
       if (new Set(e.deck).size !== 5) bad.push('同じダイスがある');
       for (const t of e.deck) { if (!R.DICE[t]) bad.push(`ダイス ${t} がエンジンにない`); else if (!obtainable(t)) bad.push(`ダイス ${t} は獲得できる版でない`); }
     }
-    if (!Array.isArray(e.fields) || !e.fields.length) bad.push('フィールドの候補がない'); else for (const f of e.fields) if (!(R.FIELDS && R.FIELDS[f])) bad.push(`フィールド ${f} がない`);
+    if (!Array.isArray(e.fields) || !e.fields.length) bad.push('フィールドの候補がない'); else for (const f of e.fields) { if (!(R.FIELDS && R.FIELDS[f])) bad.push(`フィールド ${f} がない`); else if (RET[f]) bad.push(`フィールド ${f} は古い版（${RET[f]} にする）`); }
     if (!(+e.weight > 0)) bad.push('重みが正でない');
     if (needTc && !(Number.isInteger(e.tcMin) && Number.isInteger(e.tcMax) && e.tcMin <= e.tcMax)) bad.push('tc の範囲がおかしい');
     if (!agent(e.ai)) { warn(`${where} ${e.id || '?'}：AI ${e.ai} が登録されていない → standard にした`); e.ai = 'standard'; e._aiFix = true; }
@@ -13802,17 +13835,133 @@ V('enemy', 'snakeFast', { color: '#ffd166' });
 
 // ---------- フィールド（配色は本家のスキンを参考に、絵柄はオリジナル） ----------
 //   theme：{ bg:[上, 下], track, panel, cell, stroke, label, panelBorder }（省略した色は「なし」と同じ）
-//   deco(p)：背景の飾り／ under(p, g)：通路の上・敵の下に描く／ cell(p, g, i, box)：マスの下地の上に描く／ top(p, g)：ダイスの上に描く
-V('field', 'colosseum', { theme: { bg: ['#f2e1c2', '#d8b582'], track: '#fbf0dc', panel: '#c9ab84', cell: '#efe2cc', stroke: '#a6875e', label: '#7a5a33' },
-  deco({ ctx, W, H, S }) { ctx.fillStyle = '#b8322c'; ctx.fillRect(0, H - 0.12 * S, W, 0.12 * S); ctx.fillStyle = '#e0b24a'; ctx.fillRect(0, H - 0.15 * S, W, 0.03 * S); },
+//   deco(p)：背景の飾り（作り置き）／ trackEdge：通路のふちの色（作り置き。8.6.0〜）／ track(p, path)：通路の上の模様（作り置き。path() で通路の道筋を引き直せる。8.6.0〜）
+//   panel(p, box)：盤面の下地を描く（作り置き。box＝{x, y, w, h}。8.6.0〜）
+//   under(p, g)：通路の上・敵の下に描く／ cell(p, g, i, box)：マスの下地の上に描く／ top(p, g)：ダイスの上に描く
+// 盤面の下地のまわりの、ふちのぎざぎざ（石・紙・雲）：box のまわりを n 点ずつ回る多角形。jag(k) で外へのずれ
+function fieldOutline(ctx, b, pad, jag, n) {
+  const pts = [], P = (x, y) => pts.push([x, y]);
+  const x0 = b.x - pad, y0 = b.y - pad, x1 = b.x + b.w + pad, y1 = b.y + b.h + pad;
+  for (let k = 0; k < n; k++) P(x0 + (x1 - x0) * k / n, y0 - jag(k));
+  for (let k = 0; k < n; k++) P(x1 + jag(k + n), y0 + (y1 - y0) * k / n);
+  for (let k = 0; k < n; k++) P(x1 - (x1 - x0) * k / n, y1 + jag(k + 2 * n));
+  for (let k = 0; k < n; k++) P(x0 - jag(k + 3 * n), y1 - (y1 - y0) * k / n);
+  ctx.beginPath(); pts.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath();
+}
+const fRR = (ctx, x, y, w, h, r) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); };
+const fieldHash = k => { const v = Math.sin(k * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+// 歯車（航海日記の飾り）
+function fieldGear(ctx, x, y, R, n, col, dark, rot) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0); ctx.fillStyle = col; ctx.beginPath();
+  for (let k = 0; k < n * 2; k++) { const a = k / (n * 2) * Math.PI * 2, rr = k % 2 ? R : R * 0.8, a2 = a + Math.PI / n * 0.5;
+    ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); ctx.lineTo(Math.cos(a2) * rr, Math.sin(a2) * rr); }
+  ctx.closePath(); ctx.fill(); ctx.strokeStyle = dark; ctx.lineWidth = Math.max(1, R * 0.06); ctx.stroke();
+  ctx.fillStyle = dark; ctx.beginPath(); ctx.arc(0, 0, R * 0.55, 0, 7); ctx.fill();
+  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(0, 0, R * 0.42, 0, 7); ctx.fill();
+  ctx.fillStyle = dark; for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.4; ctx.beginPath(); ctx.arc(Math.cos(a) * R * 0.25, Math.sin(a) * R * 0.25, R * 0.08, 0, 7); ctx.fill(); }
+  ctx.restore();
+}
+// ふわふわの雲（祝福）
+function fieldCloud(ctx, x, y, r, col, edge) {
+  ctx.fillStyle = col; ctx.beginPath();
+  for (const [u, v, k] of [[-0.62, 0.12, 0.42], [-0.25, -0.18, 0.55], [0.22, -0.22, 0.5], [0.6, 0.08, 0.42], [0, 0.18, 0.5]]) { ctx.moveTo(x + u * r + k * r, y + v * r); ctx.arc(x + u * r, y + v * r, k * r, 0, 7); }
+  ctx.fill(); if (edge) { ctx.strokeStyle = edge; ctx.lineWidth = Math.max(1, r * 0.06); ctx.stroke(); }
+}
+// 上向きの矢印（パープルクラブのバフマス）
+function fieldUpArrow(ctx, x, y, w, h) { ctx.beginPath(); ctx.moveTo(x, y - h * 0.55); ctx.lineTo(x + w, y - h * 0.05); ctx.lineTo(x + w * 0.4, y - h * 0.05); ctx.lineTo(x + w * 0.4, y + h * 0.45); ctx.lineTo(x - w * 0.4, y + h * 0.45); ctx.lineTo(x - w * 0.4, y - h * 0.05); ctx.lineTo(x - w, y - h * 0.05); ctx.closePath(); }
+
+// ===== 最期のコロシアム：砂の闘技場。上に石の壁と門、下に赤い垂れ幕と鉄のとげ車。盤面はひび割れた灰色の石板 =====
+V('field', 'colosseum', { theme: { bg: ['#ebd2a6', '#cfa46c'], track: '#f2deb6', panel: '#9b918b', cell: '#a99f98', stroke: '#7b706a', label: '#6a4a2a' },
+  trackEdge: '#c79f6c',
+  deco({ ctx, W, H, S }) {
+    // 砂のまだら
+    for (let k = 0; k < 90; k++) { const x = fieldHash(k) * W, y = fieldHash(k + 500) * H, r = (0.03 + fieldHash(k + 900) * 0.07) * S;
+      ctx.fillStyle = k % 3 ? 'rgba(160,110,60,.12)' : 'rgba(255,240,210,.25)'; ctx.beginPath(); ctx.ellipse(x, y, r * 1.6, r, 0, 0, 7); ctx.fill(); }
+    // 上：石の壁と、中央の門のアーチ・とげ
+    const wh = 0.32 * S; ctx.fillStyle = '#8f8379'; ctx.fillRect(0, 0, W, wh);
+    ctx.fillStyle = '#7a6f66'; for (let x = 0; x < W; x += 0.5 * S) ctx.fillRect(x, 0, 0.03 * S, wh);
+    ctx.fillStyle = '#a69a8f'; ctx.fillRect(0, wh - 0.05 * S, W, 0.05 * S);
+    ctx.fillStyle = '#5b514a'; for (let x = 0.15 * S; x < W; x += 0.32 * S) { ctx.beginPath(); ctx.moveTo(x - 0.08 * S, wh); ctx.lineTo(x, wh + 0.14 * S); ctx.lineTo(x + 0.08 * S, wh); ctx.fill(); }
+    { const gx = W / 2, gw = 0.9 * S; ctx.fillStyle = '#4a403a'; ctx.beginPath(); ctx.moveTo(gx - gw / 2, 0); ctx.lineTo(gx - gw / 2, wh * 0.5); ctx.arc(gx, wh * 0.5, gw / 2, Math.PI, 0, true); ctx.lineTo(gx + gw / 2, 0); ctx.fill();
+      ctx.strokeStyle = '#9d9187'; ctx.lineWidth = 0.05 * S; ctx.beginPath(); ctx.arc(gx, wh * 0.5, gw / 2 + 0.03 * S, 0, Math.PI); ctx.stroke(); }
+    // 赤と金の三角の旗（上の左右）
+    for (const fx of [0.12, 0.88]) { const x = fx * W; ctx.fillStyle = '#b02a24'; ctx.beginPath(); ctx.moveTo(x - 0.22 * S, wh); ctx.lineTo(x + 0.22 * S, wh); ctx.lineTo(x, wh + 0.42 * S); ctx.fill();
+      ctx.strokeStyle = '#e8b84a'; ctx.lineWidth = 0.035 * S; ctx.stroke(); ctx.fillStyle = '#e8b84a'; ctx.beginPath(); ctx.arc(x, wh + 0.14 * S, 0.05 * S, 0, 7); ctx.fill(); }
+    // 下：赤い垂れ幕（金のふちと渦）と、左右の鉄のとげ車
+    const bh = 0.36 * S, by = H - bh; ctx.fillStyle = '#a8261f'; ctx.fillRect(0, by, W, bh);
+    ctx.fillStyle = '#7c1a15'; ctx.fillRect(0, H - 0.06 * S, W, 0.06 * S);
+    ctx.fillStyle = '#e8b84a'; ctx.fillRect(0, by, W, 0.04 * S);
+    ctx.strokeStyle = '#e8b84a'; ctx.lineWidth = 0.025 * S;
+    for (let x = 0.3 * S; x < W; x += 0.75 * S) { ctx.beginPath(); ctx.arc(x, by + bh * 0.5, 0.09 * S, 0.5, 5.5); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x + 0.1 * S, by + bh * 0.5); ctx.quadraticCurveTo(x + 0.3 * S, by + bh * 0.2, x + 0.45 * S, by + bh * 0.5); ctx.stroke(); }
+    for (const fx of [0.04, 0.96]) { const x = fx * W, y = H - 0.3 * S, R = 0.42 * S;
+      ctx.fillStyle = '#3b3632'; for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5; ctx.beginPath(); ctx.moveTo(x + Math.cos(a - 0.15) * R * 0.75, y + Math.sin(a - 0.15) * R * 0.75); ctx.lineTo(x + Math.cos(a) * R * 1.12, y + Math.sin(a) * R * 1.12); ctx.lineTo(x + Math.cos(a + 0.15) * R * 0.75, y + Math.sin(a + 0.15) * R * 0.75); ctx.fill(); }
+      ctx.fillStyle = '#5b544e'; ctx.beginPath(); ctx.arc(x, y, R * 0.8, 0, 7); ctx.fill(); ctx.fillStyle = '#2a2623'; ctx.beginPath(); ctx.arc(x, y, R * 0.25, 0, 7); ctx.fill(); }
+  },
+  // 通路：砂の道に、両側の縄の線
+  track({ ctx, S }, path) { ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    path(); ctx.strokeStyle = '#7a5a38'; ctx.lineWidth = 0.84 * S; ctx.stroke();
+    path(); ctx.strokeStyle = '#f2deb6'; ctx.lineWidth = 0.8 * S; ctx.stroke();
+    path(); ctx.setLineDash([0.06 * S, 0.1 * S]); ctx.strokeStyle = 'rgba(160,120,70,.35)'; ctx.lineWidth = 0.5 * S; ctx.stroke(); ctx.restore(); },
+  // 盤面：ぎざぎざのふちの、ひび割れた灰色の石板（下側が厚い）
+  panel({ ctx, S }, b) {
+    const jag = k => (fieldHash(k + 40) - 0.3) * 0.1 * S;
+    ctx.save(); ctx.translate(0, 0.12 * S); fieldOutline(ctx, b, 0.22 * S, jag, 9); ctx.fillStyle = '#5f5650'; ctx.fill(); ctx.restore();
+    fieldOutline(ctx, b, 0.22 * S, jag, 9); const gr = ctx.createLinearGradient(0, b.y, 0, b.y + b.h); gr.addColorStop(0, '#aaa09a'); gr.addColorStop(1, '#8c827c'); ctx.fillStyle = gr; ctx.fill();
+    ctx.strokeStyle = '#6c625c'; ctx.lineWidth = 0.04 * S; ctx.stroke();
+    ctx.strokeStyle = 'rgba(70,62,56,.55)'; ctx.lineWidth = 0.025 * S;
+    for (const [u, v, l, a] of [[0.05, 0.3, 0.5, 0.4], [0.93, 0.15, 0.4, 2.4], [0.5, 0.97, 0.45, -1.2], [0.2, 0.95, 0.3, -0.6], [0.97, 0.8, 0.35, 3.5]]) {
+      let x = b.x + u * b.w, y = b.y + v * b.h; ctx.beginPath(); ctx.moveTo(x, y);
+      for (let k = 0; k < 3; k++) { x += Math.cos(a + (k % 2 ? 0.5 : -0.4)) * l * S / 3; y += Math.sin(a + (k % 2 ? 0.5 : -0.4)) * l * S / 3; ctx.lineTo(x, y); } ctx.stroke(); }
+  },
   // 砂（中の敵が遅くなる）
   under({ ctx, X, Y, S }, g) { const s = g.vars.sand; if (!s) return; const [x, y] = g.posXY(s.pos); ctx.fillStyle = 'rgba(214,180,110,.35)'; ctx.beginPath(); ctx.arc(X(x), Y(y), s.r * S, 0, 7); ctx.fill(); } });
 // コロシアム 7.1.0（5.0.0〜）：見た目は同じ。砂は複数（消える前の1秒で薄くなる）
 V('field', 'colosseum_710', Object.assign({}, RD.FIELDS.colosseum.view, {
   under({ ctx, X, Y, S }, g) { for (const s of g.vars.sands || []) { if (g.t >= s.until) continue; const [x, y] = g.posXY(s.pos), a = Math.min(1, s.until - g.t);
     ctx.fillStyle = `rgba(214,180,110,${0.35 * a})`; ctx.beginPath(); ctx.arc(X(x), Y(y), s.r * S, 0, 7); ctx.fill(); } } }));
-V('field', 'paradise', { theme: { bg: ['#fffbf2', '#f2e3c6'], track: '#fffdf8', panel: '#fbf5e8', cell: '#ffffff', stroke: '#e3cfa2', label: '#9a7a3a', panelBorder: '#d9a83a' },
-  deco({ ctx, W, H, S }) { ctx.fillStyle = '#b8322c'; ctx.fillRect(0, H - 0.1 * S, W, 0.1 * S); ctx.fillStyle = '#e6b84a'; ctx.fillRect(0, 0, W, 0.06 * S); ctx.fillRect(0, H - 0.13 * S, W, 0.03 * S); },
+
+// ===== 神々の楽園：生成りの神殿。上に金のアーチの帯、下に赤い幕と白い翼。盤面は赤い幕をかけた金の額縁 =====
+V('field', 'paradise', { theme: { bg: ['#fffaf0', '#f3e4c8'], track: '#fffdf8', panel: '#fffdf8', cell: '#ffffff', stroke: '#e6d3a8', label: '#9a7a3a' },
+  trackEdge: '#ead9b4',
+  deco({ ctx, W, H, S }) {
+    // 上：金のアーチの帯と赤い柱
+    const th = 0.3 * S; const gr = ctx.createLinearGradient(0, 0, 0, th); gr.addColorStop(0, '#f6d98a'); gr.addColorStop(1, '#c9932e'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, th);
+    ctx.fillStyle = '#fff3d0'; for (let x = 0.2 * S; x < W; x += 0.55 * S) { ctx.beginPath(); ctx.moveTo(x - 0.17 * S, th); ctx.lineTo(x - 0.17 * S, th * 0.55); ctx.arc(x, th * 0.55, 0.17 * S, Math.PI, 0); ctx.lineTo(x + 0.17 * S, th); ctx.fill(); }
+    ctx.fillStyle = '#b8322c'; for (let x = 0.475 * S; x < W; x += 1.1 * S) ctx.fillRect(x - 0.03 * S, th * 0.2, 0.06 * S, th * 0.8);
+    ctx.fillStyle = '#a8791f'; ctx.fillRect(0, th - 0.03 * S, W, 0.03 * S);
+    // 下：赤い幕（ひだ）と金のふち
+    const bh = 0.34 * S, by = H - bh; ctx.fillStyle = '#b02a24'; ctx.fillRect(0, by, W, bh);
+    ctx.fillStyle = 'rgba(80,0,0,.25)'; for (let x = 0; x < W; x += 0.3 * S) ctx.fillRect(x, by, 0.1 * S, bh);
+    ctx.fillStyle = '#e6b84a'; ctx.fillRect(0, by, W, 0.04 * S);
+    // 白い翼（下の左右）
+    for (const sgn of [-1, 1]) { const x = sgn < 0 ? 0.6 * S : W - 0.6 * S, y = H - 0.55 * S;
+      for (let k = 0; k < 5; k++) { ctx.fillStyle = k % 2 ? '#f4f1ea' : '#ffffff'; ctx.strokeStyle = '#d8d0c0'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.ellipse(x - sgn * k * 0.17 * S, y + k * 0.05 * S, 0.5 * S - k * 0.06 * S, 0.1 * S, sgn * (0.35 + k * 0.08), 0, 7); ctx.fill(); ctx.stroke(); } }
+  },
+  // 盤面：金の額縁（角に渦の飾り、上の中央に冠の飾り）と、上の左右の赤い幕
+  panel({ ctx, S }, b) {
+    const pad = 0.2 * S, x0 = b.x - pad, y0 = b.y - pad, w = b.w + pad * 2, h = b.h + pad * 2;
+    const gr = ctx.createLinearGradient(x0, y0, x0 + w, y0 + h); gr.addColorStop(0, '#fbe08c'); gr.addColorStop(0.5, '#d9a43a'); gr.addColorStop(1, '#f3cd6a');
+    ctx.fillStyle = gr; fRR(ctx, x0, y0, w, h, 0.18 * S); ctx.fill();
+    ctx.strokeStyle = '#a8761c'; ctx.lineWidth = 0.035 * S; fRR(ctx, x0, y0, w, h, 0.18 * S); ctx.stroke();
+    ctx.fillStyle = '#fffdf8'; fRR(ctx, b.x - 0.05 * S, b.y - 0.05 * S, b.w + 0.1 * S, b.h + 0.1 * S, 0.12 * S); ctx.fill();
+    ctx.strokeStyle = '#c99232'; ctx.lineWidth = 0.025 * S; ctx.stroke();
+    // 角の渦
+    ctx.strokeStyle = '#b07a1e'; ctx.lineWidth = 0.035 * S; ctx.fillStyle = '#ffe9a6';
+    for (const [cx, cy, sx, sy] of [[x0, y0, 1, 1], [x0 + w, y0, -1, 1], [x0, y0 + h, 1, -1], [x0 + w, y0 + h, -1, -1]]) {
+      ctx.beginPath(); ctx.arc(cx + sx * 0.12 * S, cy + sy * 0.12 * S, 0.17 * S, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx + sx * 0.12 * S, cy + sy * 0.12 * S, 0.08 * S, 0, 5); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx + sx * 0.3 * S, cy + sy * 0.05 * S); ctx.quadraticCurveTo(cx + sx * 0.55 * S, cy - sy * 0.1 * S, cx + sx * 0.75 * S, cy + sy * 0.04 * S); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx + sx * 0.05 * S, cy + sy * 0.3 * S); ctx.quadraticCurveTo(cx - sx * 0.1 * S, cy + sy * 0.55 * S, cx + sx * 0.04 * S, cy + sy * 0.75 * S); ctx.stroke(); }
+    // 上の中央の飾り（金の扇）
+    { const cx = x0 + w / 2, cy = y0; ctx.fillStyle = '#e9b949'; ctx.beginPath(); ctx.moveTo(cx - 0.5 * S, cy + 0.05 * S); ctx.quadraticCurveTo(cx, cy - 0.45 * S, cx + 0.5 * S, cy + 0.05 * S); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#b8322c'; ctx.beginPath(); ctx.arc(cx, cy - 0.12 * S, 0.08 * S, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff0c0'; ctx.lineWidth = 0.02 * S; ctx.stroke(); }
+    // 上の左右の赤い幕（額縁の内側にかかる）
+    for (const sgn of [1, -1]) { const ex = sgn > 0 ? b.x - 0.05 * S : b.x + b.w + 0.05 * S, ey = b.y - 0.05 * S;
+      ctx.fillStyle = '#b02a24'; ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex + sgn * 0.75 * S, ey); ctx.quadraticCurveTo(ex + sgn * 0.3 * S, ey + 0.25 * S, ex, ey + 0.75 * S); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#7c1a15'; ctx.lineWidth = 0.02 * S; for (let k = 1; k < 3; k++) { ctx.beginPath(); ctx.moveTo(ex + sgn * k * 0.22 * S, ey); ctx.quadraticCurveTo(ex + sgn * k * 0.1 * S, ey + 0.2 * S, ex, ey + k * 0.22 * S); ctx.stroke(); }
+      ctx.fillStyle = '#e6b84a'; ctx.beginPath(); ctx.arc(ex + sgn * 0.1 * S, ey + 0.42 * S, 0.035 * S, 0, 7); ctx.fill(); }
+  },
   // 会心率が上がるマス：金色に光る。空いていれば星のきらめき
   cell(p, g, i, { x0, y0, s, px, py, empty }) {
     if (!g.vars.paradise[i]) return;
@@ -13834,24 +13983,171 @@ V('field', 'paradise', { theme: { bg: ['#fffbf2', '#f2e3c6'], track: '#fffdf8', 
       }
     }
   } });
-V('field', 'journal', { theme: { bg: ['#7b5535', '#4a301d'], track: '#eedcb7', panel: '#e4cfa3', cell: '#f4e8cb', stroke: '#bea173', label: '#6b4a2a' } });
-V('field', 'plasma', { theme: { bg: ['#8c7652', '#47392a'], track: '#f1e5c6', panel: '#d6be88', cell: '#f2e4be', stroke: '#b39856', label: '#6b5530', panelBorder: '#a07f3e' },
-  deco({ ctx, W, H, S }) { ctx.fillStyle = 'rgba(150,80,220,.75)'; const k = 0.5 * S; [[0, 0, 1, 1], [W, 0, -1, 1], [0, H, 1, -1], [W, H, -1, -1]].forEach(([x, y, sx, sy]) => { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + sx * k, y); ctx.lineTo(x, y + sy * k); ctx.fill(); }); } });
-// パープルクラブ（8.3.0〜）：濃い紫のフロアに、下の辺で音に合わせて上下するドットのイコライザー（本家の配色。絵柄はオリジナル）
-V('field', 'purple', { theme: { bg: ['#4b1d6e', '#1d0b33'], track: '#efe2fb', panel: '#5a2a80', cell: '#7b4aa3', stroke: '#c28cf0', label: '#e8d4ff', panelBorder: '#e07bff' },
-  deco({ ctx, W, H, S, now }) { const n = 26, w = W / n, cs = Math.max(2, w * 0.62), T = (now || 0) / 1000;
-    for (let k = 0; k < n; k++) { const h = 2 + Math.floor(3.5 + 3 * Math.sin(T * 3 + k * 0.7) + 1.5 * Math.sin(T * 5.3 + k * 1.9));
-      for (let j = 0; j < h; j++) { ctx.fillStyle = j > 5 ? 'rgba(255,170,230,.85)' : j > 3 ? 'rgba(236,150,240,.7)' : 'rgba(200,110,230,.55)'; ctx.fillRect(k * w + (w - cs) / 2, H - (j + 1) * cs * 1.25, cs, cs); } }
-    ctx.fillStyle = 'rgba(255,200,255,.35)'; for (let k = 0; k < 18; k++) { const x = ((k * 61) % 100) / 100 * W, y = ((k * 29) % 45) / 100 * H; ctx.fillRect(x, y, Math.max(2, S * 0.05), Math.max(2, S * 0.05)); } },
-  // バフマス（8.3.1〜）：ピンクに脈打つ。空いていれば上向きの矢印（攻撃速度）
+
+V('field', 'paradise_710', RD.FIELDS.paradise.view); // 楽園 7.1.0（8.6.1〜）：見た目は同じ
+// ===== 五番目の航海日記：船室の板張り。四隅に真ちゅうの歯車、上に舵輪。通路は縄ばしご、盤面は両端が巻いた羊皮紙 =====
+V('field', 'journal', { theme: { bg: ['#6e4729', '#3e2714'], track: '#8a5e36', panel: '#e9d6ac', cell: '#efe0bd', stroke: '#c7a978', label: '#f3dfb6' },
+  trackEdge: '#4a2f18',
+  deco({ ctx, W, H, S }) {
+    // 板張り
+    for (let x = 0, k = 0; x < W; x += 0.55 * S, k++) { ctx.fillStyle = k % 2 ? 'rgba(0,0,0,.08)' : 'rgba(255,220,170,.05)'; ctx.fillRect(x, 0, 0.55 * S, H);
+      ctx.fillStyle = 'rgba(30,15,5,.45)'; ctx.fillRect(x, 0, 0.02 * S, H);
+      ctx.strokeStyle = 'rgba(40,20,8,.2)'; ctx.lineWidth = 1; for (let j = 0; j < 3; j++) { ctx.beginPath(); const yy = fieldHash(k * 3 + j) * H; ctx.ellipse(x + 0.27 * S, yy, 0.1 * S, 0.035 * S, 0, 0, 7); ctx.stroke(); } }
+    // 歯車（四隅）
+    fieldGear(ctx, 0.15 * S, H * 0.45, 0.55 * S, 12, '#b07a3a', '#5a3814', 0.2);
+    fieldGear(ctx, 0.25 * S, H * 0.75, 0.35 * S, 10, '#c48c44', '#5a3814', 0.5);
+    fieldGear(ctx, W - 0.15 * S, H * 0.4, 0.5 * S, 12, '#b07a3a', '#5a3814', 0.1);
+    fieldGear(ctx, W - 0.2 * S, H * 0.68, 0.3 * S, 9, '#c48c44', '#5a3814', 0.3);
+    // 舵輪（上の中央）
+    { const x = W / 2, y = -0.05 * S, R = 0.55 * S; ctx.strokeStyle = '#4a2a10'; ctx.lineWidth = 0.09 * S; ctx.lineCap = 'round';
+      for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * R * 1.25, y + Math.sin(a) * R * 1.25); ctx.stroke(); }
+      ctx.strokeStyle = '#7a4a1e'; ctx.lineWidth = 0.1 * S; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.stroke();
+      ctx.fillStyle = '#c48c44'; ctx.beginPath(); ctx.arc(x, y, 0.15 * S, 0, 7); ctx.fill(); }
+    // 計器（上の左右）
+    for (const fx of [0.13, 0.87]) { const x = fx * W, y = 0.22 * S, R = 0.18 * S; ctx.fillStyle = '#c48c44'; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
+      ctx.fillStyle = '#f4ead6'; ctx.beginPath(); ctx.arc(x, y, R * 0.75, 0, 7); ctx.fill(); ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 0.02 * S; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + R * 0.5, y - R * 0.3); ctx.stroke(); }
+  },
+  // 通路：縄ばしご（両側の縄と、横木）
+  track({ ctx, S }, path) { ctx.save(); ctx.lineCap = 'butt'; ctx.lineJoin = 'round';
+    path(); ctx.strokeStyle = '#d6b47a'; ctx.lineWidth = 0.9 * S; ctx.stroke();
+    path(); ctx.setLineDash([0.035 * S, 0.035 * S]); ctx.strokeStyle = '#9c7a48'; ctx.lineWidth = 0.9 * S; ctx.stroke(); ctx.setLineDash([]); // 縄のより
+    path(); ctx.strokeStyle = '#8a5e36'; ctx.lineWidth = 0.78 * S; ctx.stroke();
+    path(); ctx.setLineDash([0.05 * S, 0.22 * S]); ctx.strokeStyle = '#c9a56a'; ctx.lineWidth = 0.78 * S; ctx.stroke(); // 横木
+    path(); ctx.setLineDash([]); ctx.strokeStyle = 'rgba(40,20,8,.18)'; ctx.lineWidth = 0.5 * S; ctx.stroke();
+    ctx.restore(); },
+  // 盤面：羊皮紙（ふちが破れた紙と、左右の巻き）
+  panel({ ctx, S }, b) {
+    const jag = k => (fieldHash(k + 7) - 0.5) * 0.06 * S;
+    ctx.save(); ctx.translate(0.05 * S, 0.08 * S); fieldOutline(ctx, b, 0.16 * S, jag, 14); ctx.fillStyle = 'rgba(30,15,5,.35)'; ctx.fill(); ctx.restore();
+    fieldOutline(ctx, b, 0.16 * S, jag, 14); const gr = ctx.createRadialGradient(b.x + b.w / 2, b.y + b.h / 2, b.h * 0.2, b.x + b.w / 2, b.y + b.h / 2, b.w * 0.7);
+    gr.addColorStop(0, '#f1e2bd'); gr.addColorStop(1, '#d9bf8c'); ctx.fillStyle = gr; ctx.fill();
+    for (const sgn of [-1, 1]) { const x = sgn < 0 ? b.x - 0.22 * S : b.x + b.w + 0.22 * S, y0 = b.y - 0.3 * S, h = b.h + 0.6 * S, rw = 0.2 * S;
+      const g2 = ctx.createLinearGradient(x - rw, 0, x + rw, 0); g2.addColorStop(0, '#b8955e'); g2.addColorStop(0.5, '#f3e3be'); g2.addColorStop(1, '#a98450');
+      ctx.fillStyle = g2; fRR(ctx, x - rw, y0, rw * 2, h, rw); ctx.fill(); ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 0.02 * S; ctx.stroke();
+      ctx.fillStyle = '#8a6a3a'; ctx.beginPath(); ctx.ellipse(x, y0 + rw * 0.4, rw * 0.6, rw * 0.3, 0, 0, 7); ctx.fill(); }
+    ctx.fillStyle = 'rgba(140,100,50,.12)'; for (let k = 0; k < 12; k++) { ctx.beginPath(); ctx.arc(b.x + fieldHash(k + 70) * b.w, b.y + fieldHash(k + 90) * b.h, (0.05 + fieldHash(k + 110) * 0.12) * S, 0, 7); ctx.fill(); }
+  } });
+
+// ===== プラズマシールド：星の夜空。盤面は金の板に紫のネオンの額縁、四隅に金のとげ =====
+V('field', 'plasma', { theme: { bg: ['#1d1a3d', '#0e0b22'], track: '#e9e0c8', panel: '#cdb37a', cell: '#e7d7ad', stroke: '#b39552', label: '#e2d4ff' },
+  trackEdge: '#c58cff',
+  deco({ ctx, W, H, S }) {
+    for (let k = 0; k < 6; k++) { const x = fieldHash(k + 3) * W, y = fieldHash(k + 13) * H, R = (0.8 + fieldHash(k + 23)) * S;
+      const gr = ctx.createRadialGradient(x, y, 0, x, y, R); gr.addColorStop(0, k % 2 ? 'rgba(160,70,220,.35)' : 'rgba(70,90,220,.3)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gr; ctx.fillRect(x - R, y - R, R * 2, R * 2); }
+    for (let k = 0; k < 70; k++) { const x = fieldHash(k + 200) * W, y = fieldHash(k + 400) * H, r = (0.008 + fieldHash(k + 600) * 0.02) * S;
+      ctx.fillStyle = k % 7 ? 'rgba(255,255,255,.8)' : '#ffd36e'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+  },
+  track({ ctx, S }, path) { ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    path(); ctx.strokeStyle = '#d8b864'; ctx.lineWidth = 0.9 * S; ctx.stroke();
+    path(); ctx.strokeStyle = '#e9e0c8'; ctx.lineWidth = 0.84 * S; ctx.stroke(); ctx.restore(); },
+  // 盤面：紫のネオンの外枠 → 金の額縁 → 金の板。四隅に外向きの金のとげ
+  panel({ ctx, S }, b) {
+    const pad = 0.2 * S, x0 = b.x - pad, y0 = b.y - pad, w = b.w + pad * 2, h = b.h + pad * 2;
+    for (const [cx, cy, sx, sy] of [[x0, y0, -1, -1], [x0 + w, y0, 1, -1], [x0, y0 + h, -1, 1], [x0 + w, y0 + h, 1, 1]]) {
+      for (const [ang, L] of [[0, 0.75], [Math.PI / 2, 0.75], [Math.PI / 4, 0.55]]) { const dx = Math.cos(ang) * sx, dy = Math.sin(ang) * sy, nx = -dy, ny = dx;
+        const gr = ctx.createLinearGradient(cx, cy, cx + dx * L * S, cy + dy * L * S); gr.addColorStop(0, '#f7dd8a'); gr.addColorStop(1, '#a8781e'); ctx.fillStyle = gr;
+        ctx.beginPath(); ctx.moveTo(cx + nx * 0.1 * S, cy + ny * 0.1 * S); ctx.lineTo(cx + dx * L * S, cy + dy * L * S); ctx.lineTo(cx - nx * 0.1 * S, cy - ny * 0.1 * S); ctx.closePath(); ctx.fill(); } }
+    ctx.save(); ctx.shadowColor = '#d86bff'; ctx.shadowBlur = 0.25 * S; ctx.strokeStyle = '#e48cff'; ctx.lineWidth = 0.07 * S; fRR(ctx, x0 - 0.04 * S, y0 - 0.04 * S, w + 0.08 * S, h + 0.08 * S, 0.2 * S); ctx.stroke(); ctx.restore();
+    const gr = ctx.createLinearGradient(x0, y0, x0, y0 + h); gr.addColorStop(0, '#f8e19a'); gr.addColorStop(0.5, '#c9993f'); gr.addColorStop(1, '#f0cf78');
+    ctx.fillStyle = gr; fRR(ctx, x0, y0, w, h, 0.16 * S); ctx.fill();
+    const g2 = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.h); g2.addColorStop(0, '#dcc38a'); g2.addColorStop(1, '#b99a5c');
+    ctx.fillStyle = g2; fRR(ctx, b.x - 0.05 * S, b.y - 0.05 * S, b.w + 0.1 * S, b.h + 0.1 * S, 0.1 * S); ctx.fill();
+    ctx.strokeStyle = '#8f6a26'; ctx.lineWidth = 0.025 * S; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(x0 + 0.2 * S, y0 + 0.03 * S, w - 0.4 * S, 0.04 * S);
+  } });
+// プラズマシールドがスキルを防いだ（8.6.0〜）：盤面に青い六角形のシールドが一瞬かかる
+V('fx', 'plasmaBlock', { top: true, draw({ ctx, X, Y, S }, g, f, a) {
+  const xa = Math.min(X(0.45), X(4.55)) - 0.15 * S, ya = Math.min(Y(0.42), Y(2.82)) - 0.15 * S, w = 4.4 * S, h = 2.7 * S, t = 1 - a;
+  const k = Math.min(1, t * 6) * Math.min(1, a * 2.2);
+  ctx.save(); fRR(ctx, xa, ya, w, h, 0.2 * S); ctx.clip();
+  const gr = ctx.createRadialGradient(xa + w / 2, ya + h / 2, 0.2 * S, xa + w / 2, ya + h / 2, w * 0.6); gr.addColorStop(0, `rgba(120,190,255,${0.12 * k})`); gr.addColorStop(1, `rgba(60,140,255,${0.55 * k})`);
+  ctx.fillStyle = gr; ctx.fillRect(xa, ya, w, h);
+  const R = 0.32 * S, dx = R * Math.sqrt(3), dy = R * 1.5; ctx.lineWidth = Math.max(1.5, 0.035 * S);
+  for (let r = -1, row = 0; ya + r * dy < ya + h + R; r++, row++) for (let c = -1; xa + c * dx < xa + w + R; c++) {
+    const cx = xa + c * dx + (row % 2 ? dx / 2 : 0), cy = ya + r * dy, d = Math.hypot(cx - (xa + w / 2), cy - (ya + h / 2)) / (w * 0.6), wave = Math.max(0, 1 - Math.abs(d - t * 1.6) * 2.5);
+    ctx.strokeStyle = `rgba(200,235,255,${(0.35 + 0.65 * wave) * k})`; ctx.fillStyle = `rgba(140,205,255,${0.25 * wave * k})`;
+    ctx.beginPath(); for (let j = 0; j < 6; j++) { const an = Math.PI / 6 + j * Math.PI / 3; ctx.lineTo(cx + Math.cos(an) * R * 0.94, cy + Math.sin(an) * R * 0.94); } ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  ctx.restore();
+  ctx.save(); ctx.globalAlpha = k; ctx.strokeStyle = '#bfe4ff'; ctx.lineWidth = 0.05 * S; ctx.shadowColor = '#6ab8ff'; ctx.shadowBlur = 0.3 * S; fRR(ctx, xa, ya, w, h, 0.2 * S); ctx.stroke(); ctx.restore();
+} });
+
+// ===== パープルクラブ：暗い紫のフロア。通路は点線のネオンのふち、下の辺にドットのイコライザー、ピクセルのきらめき =====
+V('field', 'purple', { theme: { bg: ['#3d1660', '#1a0830'], track: '#2c1046', panel: '#24103a', cell: '#3d1d5e', stroke: '#8a4fc4', label: '#e8d4ff', panelBorder: '#c46cff' },
+  trackEdge: '#5a2a85',
+  deco({ ctx, W, H, S }) { const n = 26, w = W / n, cs = Math.max(2, w * 0.62);
+    for (let k = 0; k < 40; k++) { const x = fieldHash(k + 31) * W, y = fieldHash(k + 61) * H * 0.75, q = Math.max(2, (0.03 + fieldHash(k + 91) * 0.05) * S);
+      ctx.fillStyle = k % 3 ? 'rgba(255,140,230,.55)' : 'rgba(150,230,255,.45)'; ctx.fillRect(Math.round(x / q) * q, Math.round(y / q) * q, q, q); }
+    for (let k = 0; k < n; k++) { const h = 2 + Math.floor(3.5 + 3 * Math.sin(k * 0.7) + 1.5 * Math.sin(k * 1.9 + 1));
+      for (let j = 0; j < 9; j++) { ctx.fillStyle = j >= h ? 'rgba(120,60,160,.25)' : j > 5 ? 'rgba(255,170,230,.9)' : j > 3 ? 'rgba(240,140,240,.8)' : 'rgba(210,110,235,.7)'; ctx.fillRect(k * w + (w - cs) / 2, H - (j + 1) * cs * 1.25, cs, cs); } }
+  },
+  // 通路：ふちにピンクの点線（ピクセル）
+  track({ ctx, S }, path) { ctx.save(); ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
+    for (const w of [0.9, 0.78]) { path(); ctx.strokeStyle = '#f07ad8'; ctx.setLineDash([0.06 * S, 0.06 * S]); ctx.lineWidth = w * S; ctx.stroke();
+      path(); ctx.setLineDash([]); ctx.strokeStyle = '#2c1046'; ctx.lineWidth = (w - 0.06) * S; ctx.stroke(); }
+    ctx.restore(); },
+  // バフマス（8.3.1〜）：ピンクに脈打つ。空いていれば水色とピンクの二重の上向き矢印（攻撃速度）
   cell(p, g, i, { x0, y0, s, px, py, empty }) {
     if (!g.vars.purple || !g.vars.purple.includes(i)) return;
     const { ctx, S } = p, ph = (Math.sin(p.now / 300) + 1) / 2;
-    ctx.fillStyle = `rgba(240,120,230,${0.45 + 0.35 * ph})`; p.roundRect(x0, y0, s, s, 0.1 * S); ctx.fill();
+    ctx.fillStyle = `rgba(240,120,230,${0.35 + 0.3 * ph})`; p.roundRect(x0, y0, s, s, 0.1 * S); ctx.fill();
     ctx.strokeStyle = '#ffb0f4'; ctx.lineWidth = 2; p.roundRect(x0 + 1, y0 + 1, s - 2, s - 2, 0.1 * S); ctx.stroke();
-    if (empty) { ctx.fillStyle = `rgba(255,230,255,${0.6 + 0.3 * ph})`; const w = 0.12 * S, h = 0.2 * S;
-      for (const dx of [-0.13, 0.13]) { const x = px + dx * S; ctx.beginPath(); ctx.moveTo(x, py - h); ctx.lineTo(x + w, py); ctx.lineTo(x + w * 0.4, py); ctx.lineTo(x + w * 0.4, py + h); ctx.lineTo(x - w * 0.4, py + h); ctx.lineTo(x - w * 0.4, py); ctx.lineTo(x - w, py); ctx.closePath(); ctx.fill(); } }
+    if (empty) { ctx.save(); ctx.translate(px, py); ctx.rotate(0.6);
+      ctx.fillStyle = `rgba(120,235,255,${0.75 + 0.25 * ph})`; fieldUpArrow(ctx, -0.07 * S, 0.02 * S, 0.11 * S, 0.3 * S); ctx.fill();
+      ctx.fillStyle = `rgba(255,140,230,${0.75 + 0.25 * ph})`; fieldUpArrow(ctx, 0.07 * S, -0.02 * S, 0.11 * S, 0.3 * S); ctx.fill(); ctx.restore(); }
+  },
+  // バフマスに乗ったダイス（8.6.0〜）：楽園の会心マスと同じく、黄色の上向き矢印が立ちのぼる
+  top(p, g) {
+    if (!g.vars.purple) return;
+    const { ctx, S, X, Y } = p;
+    for (const i of g.vars.purple) {
+      if (!g.board[i]) continue;
+      const [cx, cy] = g.cellXY(i), x = X(cx), y = Y(cy);
+      for (let k = 0; k < 6; k++) {
+        const u = ((p.now / 1000) + k / 6) % 1, sx = x + (((k * 37) % 7) / 6 - 0.5) * 0.52 * S, sy = y + 0.28 * S - u * 0.66 * S, a = u < 0.15 ? u / 0.15 : 1 - (u - 0.15) / 0.85, r = 0.07 * S * (1 - 0.35 * u);
+        ctx.save(); ctx.globalAlpha = Math.max(0, a) * 0.95; ctx.fillStyle = k % 2 ? '#ffb82a' : '#ffe23a'; ctx.strokeStyle = 'rgba(150,80,0,.5)'; ctx.lineWidth = 1;
+        fieldUpArrow(ctx, sx, sy, r, r * 2.4); ctx.fill(); ctx.stroke(); ctx.restore();
+      }
+    }
   } });
+
+V('field', 'ax_purple_ex', RD.FIELDS.purple.view); // パープルクラブEX（AnotherRD 0.19.0〜）：見た目はパープルクラブと同じ
+
+// ===== 祝福：クレヨンで描いた空。通路は水色のクレヨンの帯、盤面は大きな雲。空いたマスには小さな雲 =====
+V('field', 'blessing', { theme: { bg: ['#d7eefc', '#b7def5'], track: '#f4fbff', panel: '#ffffff', cell: '#ffffff', stroke: '#a9d3ef', label: '#3f7aa3' },
+  trackEdge: '#9fcdf0',
+  deco({ ctx, W, H, S }) {
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1; for (let k = 0; k < 60; k++) { const x = fieldHash(k + 5) * W, y = fieldHash(k + 55) * H; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 0.3 * S, y - 0.08 * S); ctx.stroke(); }
+    for (const [fx, fy, k] of [[0.05, 0.08, 0.42], [0.95, 0.1, 0.38], [0.93, 0.5, 0.3], [0.04, 0.55, 0.28]]) fieldCloud(ctx, fx * W, fy * H, k * S, 'rgba(255,255,255,.9)');
+    // 左下：虹を引く白い雲（にっこり）／右下：雨を降らす灰色の雲
+    { const x = 0.55 * S, y = H - 0.75 * S, rb = ['#ff8a8a', '#ffc46b', '#fff07a', '#8ee09a', '#7ab8ff', '#b98cf0'];
+      rb.forEach((c, j) => { ctx.fillStyle = c; ctx.globalAlpha = 0.85; ctx.fillRect(x - 0.18 * S + j * 0.06 * S, y + 0.1 * S, 0.06 * S, 0.8 * S); }); ctx.globalAlpha = 1;
+      fieldCloud(ctx, x, y, 0.3 * S, '#ffffff', '#9fcdf0');
+      ctx.fillStyle = '#3f7aa3'; for (const dx of [-0.08, 0.08]) { ctx.beginPath(); ctx.arc(x + dx * S, y - 0.02 * S, 0.022 * S, 0, 7); ctx.fill(); }
+      ctx.strokeStyle = '#3f7aa3'; ctx.lineWidth = 0.02 * S; ctx.beginPath(); ctx.arc(x, y + 0.02 * S, 0.06 * S, 0.3, Math.PI - 0.3); ctx.stroke(); }
+    { const x = W - 0.6 * S, y = H - 0.95 * S; ctx.strokeStyle = 'rgba(110,120,135,.7)'; ctx.lineWidth = 0.02 * S; ctx.setLineDash([0.08 * S, 0.06 * S]);
+      for (const dx of [-0.15, 0, 0.15]) { ctx.beginPath(); ctx.moveTo(x + dx * S, y + 0.2 * S); ctx.lineTo(x + dx * S, y + 0.9 * S); ctx.stroke(); } ctx.setLineDash([]);
+      fieldCloud(ctx, x, y, 0.3 * S, '#8f97a3', '#6c7480');
+      ctx.strokeStyle = '#3d434c'; ctx.lineWidth = 0.02 * S; for (const dx of [-0.08, 0.08]) { ctx.beginPath(); ctx.arc(x + dx * S, y, 0.03 * S, 0.2, Math.PI - 0.2); ctx.stroke(); } }
+  },
+  // 通路：水色のクレヨンの帯（ふちに何本も重ねた線）
+  track({ ctx, S }, path) { ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    path(); ctx.strokeStyle = '#a9d4f2'; ctx.lineWidth = 0.98 * S; ctx.stroke();
+    for (const [w, col, dash] of [[0.96, 'rgba(255,255,255,.45)', 0.13], [0.9, 'rgba(90,160,220,.45)', 0.09], [0.84, 'rgba(255,255,255,.4)', 0.17], [0.8, 'rgba(110,175,230,.5)', 0.07]]) { path(); ctx.setLineDash([dash * S, 0.03 * S]); ctx.strokeStyle = col; ctx.lineWidth = w * S; ctx.stroke(); }
+    path(); ctx.setLineDash([]); ctx.strokeStyle = '#f4fbff'; ctx.lineWidth = 0.7 * S; ctx.stroke();
+    ctx.restore(); },
+  // 盤面：大きな雲（ふちが丸くふくらむ）
+  panel({ ctx, S }, b) {
+    const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
+    ctx.fillStyle = 'rgba(160,205,235,.6)'; ctx.beginPath();
+    const ring = (pad, rr) => { const pts = []; for (let k = 0; k < 9; k++) pts.push([b.x - pad + (b.w + pad * 2) * k / 8, b.y - pad], [b.x - pad + (b.w + pad * 2) * k / 8, b.y + b.h + pad]); for (let k = 1; k < 4; k++) pts.push([b.x - pad, b.y - pad + (b.h + pad * 2) * k / 4], [b.x + b.w + pad, b.y - pad + (b.h + pad * 2) * k / 4]); return pts.map(([x, y], k) => [x, y, rr * (0.8 + 0.4 * fieldHash(k + 300))]); };
+    for (const [x, y, r] of ring(0.06 * S, 0.3 * S)) { ctx.moveTo(x + r, y + 0.05 * S); ctx.arc(x, y + 0.05 * S, r, 0, 7); } ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); for (const [x, y, r] of ring(0.06 * S, 0.3 * S)) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 7); } ctx.fill();
+    fRR(ctx, b.x - 0.1 * S, b.y - 0.1 * S, b.w + 0.2 * S, b.h + 0.2 * S, 0.2 * S); ctx.fill();
+    ctx.fillStyle = 'rgba(215,238,252,.7)'; fRR(ctx, b.x, b.y, b.w, b.h, 0.15 * S); ctx.fill();
+  },
+  // 空いたマスには小さな水色の雲
+  cell(p, g, i, { px, py, empty }) { if (!empty) return; fieldCloud(p.ctx, px, py + 0.02 * p.S, 0.17 * p.S, 'rgba(185,222,246,.9)', 'rgba(120,180,225,.8)'); } });
+
 // 空虚（3.6.0〜）：紫の岩場（本家の配色。絵柄はオリジナル）。空虚エリアは黒紫の渦と星屑
 V('field', 'void', { theme: { bg: ['#5d4a78', '#2c2240'], track: '#e7ddf2', panel: '#8d7aa8', cell: '#b6a6cc', stroke: '#6c5a88', label: '#3a2c52', panelBorder: '#a37be0' },
   deco({ ctx, W, H, S }) { ctx.fillStyle = 'rgba(40,28,60,.75)';
@@ -13907,14 +14203,6 @@ V('fx', 'prismFlash', { top: true, draw({ ctx, X, Y, S }, g, f, a) {
   ctx.save(); ctx.lineWidth = Math.max(2, 0.05 * S);
   rb.forEach((c, k) => { ctx.strokeStyle = `rgba(${c},${0.8 * a})`; ctx.beginPath(); ctx.arc(x, y, R + k * 0.06 * S, 0, 7); ctx.stroke(); });
   ctx.restore(); } });
-// 祝福（3.8.0〜）：空色に雲（本家の配色。絵柄はオリジナル）
-V('field', 'blessing', { theme: { bg: ['#d9effc', '#a9d6f2'], track: '#ffffff', panel: '#cfe8f8', cell: '#f4fbff', stroke: '#8fc3e3', label: '#3f7aa3', panelBorder: '#ffd36e' },
-  deco({ ctx, W, H, S }) { ctx.fillStyle = 'rgba(255,255,255,.85)';
-    for (const [fx, fy, k] of [[0.05, 0.1, 0.4], [0.94, 0.12, 0.35], [0.07, 0.9, 0.35], [0.92, 0.88, 0.45]]) { const x = fx * W, y = fy * H, r = k * S;
-      ctx.beginPath(); ctx.arc(x - r * 0.5, y, r * 0.5, 0, 7); ctx.arc(x, y - r * 0.25, r * 0.6, 0, 7); ctx.arc(x + r * 0.55, y, r * 0.48, 0, 7); ctx.fill(); }
-    const rb = ['#ff8a8a', '#ffc46b', '#fff07a', '#8ee09a', '#7ab8ff', '#b98cf0'];
-    rb.forEach((c, j) => { ctx.fillStyle = c; ctx.globalAlpha = 0.55; ctx.fillRect(0.05 * W - 0.2 * S + j * 0.07 * S, 0.1 * H + 0.25 * S, 0.07 * S, 0.5 * S); });
-    ctx.globalAlpha = 1; } });
 V('field', 'crystal', { theme: { bg: ['#eaf6fc', '#bcdff0'], track: '#f8fcff', panel: '#d6ebf6', cell: '#f5fbff', stroke: '#9cc7df', label: '#4a7894', panelBorder: '#8cc6e6' } });
 V('field', 'crystal_665', { theme: { bg: ['#eaf6fc', '#bcdff0'], track: '#f8fcff', panel: '#d6ebf6', cell: '#f5fbff', stroke: '#9cc7df', label: '#4a7894', panelBorder: '#8cc6e6' } }); // 水晶 6.6.5（3.8.0〜）：見た目は同じ
 
@@ -15939,7 +16227,7 @@ function fillFields(){
   const v=curVer();
   for(const id of ['cField','oField']){ const s=$(id), prev=s.value||'none'; s.innerHTML='';
     Object.keys(FIELDS).filter(k=>RD.availableIn(FIELDS[k],v)).forEach(k=>{const o=document.createElement('option');o.value=k;
-      o.textContent=v===RD.MIX?`${FIELDS[k].label}（${FIELDS[k].since}）`:FIELDS[k].label;s.appendChild(o);});
+      o.textContent=v===RD.MIX?(FIELDS[k].ex?`【EX】${FIELDS[k].label}`:`${FIELDS[k].label}（${FIELDS[k].since}）`):FIELDS[k].label;s.appendChild(o);}); // EXフィールドは【EX】（AnotherRD 0.19.0〜）
     const pv = RD.fieldFor(prev, v); // 水晶 → 水晶 6.6.5 のような別バージョン（3.8.0〜）
     s.value = [...s.options].some(o=>o.value===pv) ? pv : 'none'; }
 }
@@ -16303,25 +16591,35 @@ function oppSpeedLabel(o){ for(const t of o.cfg.deck){ const D=DICE[t]; if(D.opp
 let BG_COOP=false; // いま描く盤面が協力か（背景の通路の形。8.0.0〜）
 function paintBg(TH, FV, flowOn){
   { const gr=ctx.createLinearGradient(0,0,0,H); gr.addColorStop(0,TH.bg[0]); gr.addColorStop(1,TH.bg[1]); ctx.fillStyle=gr; ctx.fillRect(0,0,W,H); if(FV.deco) FV.deco(P); }
+  // 通路の道筋（フィールドの通路の飾りが引き直す。8.6.0〜）
+  const L=(RD.COOP_LEN||9.5)-(RD.COOP_MERGE||4.3);
+  const path=()=>{ ctx.beginPath(); if(BG_COOP){ ctx.moveTo(X(0),Y(UY0-0.3)); ctx.lineTo(X(0),Y(3.5)); ctx.lineTo(X(L),Y(3.5)); ctx.moveTo(X(0),Y(UY1+0.3)); ctx.lineTo(X(0),Y(3.5)); }
+    else { ctx.moveTo(X(0),Y(-0.2)); ctx.lineTo(X(0),Y(3.5)); ctx.lineTo(X(5),Y(3.5)); ctx.lineTo(X(5),Y(-0.2)); } };
+  ctx.lineCap='round'; ctx.lineJoin='round';
+  if(FV.trackEdge){ ctx.strokeStyle=FV.trackEdge; ctx.lineWidth=1.1*S; path(); ctx.stroke(); } // 通路のふち（8.6.0〜）
   if(BG_COOP){ // 協力：自分の入口（左下）から上へ、相方の入口（左上）から下へ、合流して右のゴールへ（8.0.0〜）
     ctx.strokeStyle=TH.track; ctx.lineWidth=1.0*S; ctx.lineCap='round'; ctx.lineJoin='round';
-    const L=(RD.COOP_LEN||9.5)-(RD.COOP_MERGE||4.3);
-    ctx.beginPath(); ctx.moveTo(X(0),Y(UY0-0.3)); ctx.lineTo(X(0),Y(3.5)); ctx.lineTo(X(L),Y(3.5)); ctx.moveTo(X(0),Y(UY1+0.3)); ctx.lineTo(X(0),Y(3.5)); ctx.stroke();
+    path(); ctx.stroke();
+    if(FV.track){ ctx.save(); FV.track(P,path); ctx.restore(); }
+    if(FV.panel){ ctx.save(); FV.panel(P,{x:Math.min(X(0.45),X(4.55)),y:Math.min(Y(0.42),Y(2.82)),w:4.1*S,h:2.4*S}); ctx.restore(); }
     ctx.fillStyle=TH.label; ctx.font=`${0.22*S}px sans-serif`; ctx.textAlign='center';
     ctx.fillText('入口',X(0),Y(-0.15)+(VFLIP?-0.02:0.1)*S); ctx.fillText('ゴール',X(L),Y(3.5)+(VFLIP?-0.6:0.62)*S);
     return;
   }
   // トラック（相手に加速されているときは緑がかった色）
   ctx.strokeStyle= flowOn ? '#e3f6e8' : TH.track; ctx.lineWidth=1.0*S; ctx.lineCap='round'; ctx.lineJoin='round';
-  ctx.beginPath(); ctx.moveTo(X(0),Y(-0.2)); ctx.lineTo(X(0),Y(3.5)); ctx.lineTo(X(5),Y(3.5)); ctx.lineTo(X(5),Y(-0.2)); ctx.stroke();
+  path(); ctx.stroke();
+  if(FV.track){ ctx.save(); FV.track(P,path); ctx.restore(); } // 通路の飾り（8.6.0〜）
+  if(FV.panel){ ctx.save(); FV.panel(P,{x:Math.min(X(0.45),X(4.55)),y:Math.min(Y(0.42),Y(2.82)),w:4.1*S,h:2.4*S}); ctx.restore(); } // 盤面の下地と額縁（背景の作り置き。通路のふちに少しかかる。敵より下。8.6.0〜）
   ctx.fillStyle=TH.label; ctx.font=`${0.22*S}px sans-serif`; ctx.textAlign='center';
   { const top=UY1-H/S; /* いちばん上に見えている y（リリース版 0.14.5〜。相手の盤面の余白を切ったときは、文字を通路の中に下げる） */ const ly=FLIP?(top>-0.2?0.27*S:Y(-0.15)+0.15*S):Y(-0.15)+0.1*S; ctx.fillText('入口',X(0),ly); ctx.fillText('ゴール',X(5),ly); }
 }
-function paintCells(TH){
+function paintCells(TH, FV){
   { // 盤面の下地（白基調）
     const xa=Math.min(X(0.45),X(4.55)), ya=Math.min(Y(0.42),Y(2.82));
+    if(FV && FV.panel){ } else { // フィールドの盤面の下地（FV.panel。8.6.0〜）は背景（paintBg）で、通路の下に描く
     ctx.fillStyle=TH.panel; roundRect(xa,ya,4.1*S,2.4*S,0.15*S); ctx.fill();
-    if(TH.panelBorder){ ctx.strokeStyle=TH.panelBorder; ctx.lineWidth=0.05*S; roundRect(xa-0.03*S,ya-0.03*S,4.16*S,2.46*S,0.17*S); ctx.stroke(); } }
+    if(TH.panelBorder){ ctx.strokeStyle=TH.panelBorder; ctx.lineWidth=0.05*S; roundRect(xa-0.03*S,ya-0.03*S,4.16*S,2.46*S,0.17*S); ctx.stroke(); } } }
   for(let i=0;i<15;i++){
     const cx=COL_X[i%5], cy=ROW_Y[Math.floor(i/5)]; const s=0.7*S, x0=X(cx)-s/2, y0=Y(cy)-s/2;
     ctx.fillStyle=TH.cell; roundRect(x0,y0,s,s,0.1*S); ctx.fill(); ctx.strokeStyle=TH.stroke; ctx.lineWidth=1; ctx.stroke();
@@ -16348,7 +16646,7 @@ function staticLayers(g, TH, FV, flowOn){
     const px0=Math.max(0,Math.floor((xa-pad)*T.a)), py0=Math.max(0,Math.floor((ya-pad)*T.d));
     const px1=Math.min(cvs.width,Math.ceil((xa+4.1*S+pad)*T.a)), py1=Math.min(cvs.height,Math.ceil((ya+2.4*S+pad)*T.d));
     m.cx=px0; m.cy=py0; m.cells.width=Math.max(1,px1-px0); m.cells.height=Math.max(1,py1-py0);
-    ctx=m.cells.getContext('2d'); ctx.setTransform(T.a,0,0,T.d,-px0,-py0); paintCells(TH);
+    ctx=m.cells.getContext('2d'); ctx.setTransform(T.a,0,0,T.d,-px0,-py0); paintCells(TH,FV);
   } finally { ctx=main; }
   return m;
 }
@@ -16446,7 +16744,7 @@ function drawBoard(g, main, agent){
   const adr = agent && agent.drag && g.board[agent.drag.from] && g.board[agent.drag.from].id===agent.drag.fromId ? agent.drag : null; // AIのドラッグ
   // 盤面の下地と15マス（作り置きを貼る。マスの効果はその上に描く）
   if(LY){ blitLayer(LY.cells,LY.cx,LY.cy); ctx.fillStyle=TH.cell; ctx.strokeStyle=TH.stroke; ctx.lineWidth=1; }
-  else paintCells(TH);
+  else paintCells(TH,FV);
   checkActivation(g);
   if(FV.cell) for(let i=0;i<15;i++){
     const [cx,cy]=g.cellXY(i); const s=0.7*S, x0=X(cx)-s/2, y0=Y(cy)-s/2;
