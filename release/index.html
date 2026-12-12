@@ -14255,7 +14255,7 @@ for (const id of Object.keys(DECKS)) {
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.19.1';
+RD.RELEASE_VERSION = '0.19.2';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
 RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '0.21.0', fp: 'fc635cf2dd4c87ed', hash: '5acf5e4948b5279e' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
 </script>
@@ -14817,7 +14817,11 @@ RDR_DATA_FILE('catch', { version: '1.0.0', date: '2026-12-11' }, {
 //   minGap：この場面を前に鳴らしてから、これだけ（ミリ秒。画面の時間）たたないと鳴らさない。maxPerSec：1秒に鳴らす上限。
 //   blocks：{ 場面: ミリ秒 }＝鳴らしたあと、その場面をしばらく鳴らさない（ガチャの音のあとの石の音など）。
 //   pitch：'pips'＝出目が大きいほど少し高く（1つにつき pitchStep 倍ずつ）。when：合図の中身で鳴らすかを決める（release_se.js の決まりの名前）。
-RDR_DATA_FILE('se', { version: '1.1.0', date: '2026-12-12' }, {
+//   0.19.2〜（1.2.0）：合図の中身でしぼる項目。skill：['…', …]＝skillLanded のスキルの名前に全部ふくむとき（例 ['ix10']・['IIIIIIIIII', 'ハッキング']）、
+//     boss：bossSkill のボスの種類（knight など）、src：pctHit の src（lightsword など）、enemy：enemySpawn の敵の種類（slime など）。
+//     ev 'charging' は合図ではなく、release_se.js が 0.5 秒ごとに「充電のダイスが充電モードか」を見て出す（ゲームの時間）。
+//   label：テスト画面に出す名前。
+RDR_DATA_FILE('se', { version: '1.2.0', date: '2026-12-12' }, {
   defaults: { on: true, vol: 40 },   // 最初の設定：音あり・音量40%（控えめ）
   master: 0.7,                       // 全体の大きさ（音量100%のときの大きさ）
   maxPerSec: 24,                     // 全部の音で1秒に鳴らす上限（これを超えたら鳴らさない）
@@ -14835,6 +14839,27 @@ RDR_DATA_FILE('se', { version: '1.1.0', date: '2026-12-12' }, {
     alarm:   { kind: 'synth', synth: 'alarm',   freq: 440,  dur: 0.9,  vol: 0.45 },   // デスウェーブ・凶暴化の始まり
     win:     { kind: 'file', src: 'se/win.mp3',   vol: 0.6 },                                   // 勝った（音源 win.mp3）
     lose:    { kind: 'synth', synth: 'down',    freq: 392,  dur: 0.5,  vol: 0.25 },   // 負けた（控えめ）
+    // ---- 0.19.2：ダイスごと・ボス（まずプログラムの音。音源にするときは { kind:'file', src:'se/〇〇.mp3', vol } に書き換える） ----
+    assassin:  { kind: 'synth', synth: 'slash',   freq: 1400, dur: 0.18, vol: 0.4 },    // 暗殺（相手の暗殺が自分のダイスに着弾）
+    assistUp:  { kind: 'synth', synth: 'chimeUp', freq: 880,  dur: 0.35, vol: 0.35 },   // 協力の相方の暗殺で出目が上がった
+    convert:   { kind: 'synth', synth: 'sparkle', freq: 990,  dur: 0.45, vol: 0.4 },    // ロイヤル・ナイトの変換（同じ音）
+    silence:   { kind: 'synth', synth: 'mute',    freq: 330,  dur: 0.45, vol: 0.4 },    // 沈黙
+    hack:      { kind: 'synth', synth: 'glitch',  freq: 620,  dur: 0.35, vol: 0.3 },    // ハッキング（ix10・IIIIIIIIII）
+    freeze:    { kind: 'synth', synth: 'ice',     freq: 1800, dur: 0.5,  vol: 0.35 },   // 吹雪の早い寒波（全部が凍る）
+    freezeOne: { kind: 'synth', synth: 'ice',     freq: 2200, dur: 0.25, vol: 0.25 },   // 雪玉の雪の破裂（凍る）
+    shing:     { kind: 'synth', synth: 'shing',   freq: 2400, dur: 0.22, vol: 0.3 },    // 光の剣が刺さった（シャキン）
+    rumble:    { kind: 'synth', synth: 'rumble',  freq: 70,   dur: 0.5,  vol: 0.22 },   // 地震（小さく）
+    rumbleBig: { kind: 'synth', synth: 'rumble',  freq: 55,   dur: 0.9,  vol: 0.35 },   // 地ならし
+    charging:  { kind: 'synth', synth: 'hum',     freq: 220,  dur: 0.4,  vol: 0.14 },   // 充電中（小さく）
+    chargeUp:  { kind: 'synth', synth: 'chimeUp', freq: 660,  dur: 0.3,  vol: 0.3 },    // 充電のレベルアップ
+    harmony:   { kind: 'synth', synth: 'bell',    freq: 784,  dur: 0.7,  vol: 0.3 },    // 陰陽の極の調和
+    growth:    { kind: 'synth', synth: 'pop2',    freq: 560,  dur: 0.14, vol: 0.4 },    // ランダム成長が成長した
+    crack:     { kind: 'synth', synth: 'tick',    freq: 2600, dur: 0.03, vol: 0.14 },   // 亀裂の印（小さく・短く）
+    shield:    { kind: 'synth', synth: 'thud',    freq: 300,  dur: 0.18, vol: 0.35 },   // 盾を置いた
+    meteor:    { kind: 'synth', synth: 'boom',    freq: 90,   dur: 0.6,  vol: 0.45 },   // マジシャンのメテオの着地
+    summon:    { kind: 'synth', synth: 'magic',   freq: 330,  dur: 0.7,  vol: 0.4 },    // バジリスクの召喚
+    split:     { kind: 'synth', synth: 'blob',    freq: 300,  dur: 0.3,  vol: 0.4 },    // スライムの分裂
+    roll:      { kind: 'synth', synth: 'roll',    freq: 1100, dur: 0.6,  vol: 0.3 },    // ボスロール（次のボスの抽選）
   },
   scenes: {
     summon:   { ev: 'summon',    sound: 'pop',     group: 'pop', prio: 2, minGap: 40,  maxPerSec: 10 },
@@ -14852,6 +14877,30 @@ RDR_DATA_FILE('se', { version: '1.1.0', date: '2026-12-12' }, {
     gacha:    { ev: 'ui:gacha',  sound: 'gacha',   group: 'ui', prio: 3, minGap: 100, maxPerSec: 4, blocks: { gem: 800 } },
     gachaL:   { ev: 'ui:gachaL', sound: 'gachaL',  group: 'ui', prio: 4, minGap: 100, maxPerSec: 4, blocks: { gem: 800 } },
     gem:      { ev: 'ui:gem',    sound: 'gem',     group: 'ui', prio: 2, minGap: 120, maxPerSec: 4 },
+    // ---- 0.19.2：ダイスごと（自分の盤面で起きたこと）。組 dice は同じ瞬間に1つだけ、skill は妨害・ボスのスキル ----
+    assassinated: { ev: 'assassinated',  sound: 'assassin', group: 'skill', prio: 3, minGap: 300,  maxPerSec: 3, label: '暗殺（相手の暗殺が着弾）' },
+    assassinUp:   { ev: 'assassinUp',    sound: 'assistUp', group: 'skill', prio: 2, minGap: 300,  maxPerSec: 3, label: '暗殺（協力の相方の出目上げ）' },
+    royal:        { ev: 'skillLanded',   sound: 'convert',  group: 'skill', prio: 6, minGap: 300,  maxPerSec: 2, skill: ['ロイヤル'], label: 'ロイヤルの変換（相手のロイヤル・祝福のロイヤル）' },
+    silenced:     { ev: 'skillLanded',   sound: 'silence',  group: 'skill', prio: 5, minGap: 300,  maxPerSec: 2, skill: ['沈黙'], label: '沈黙' },
+    ix10:         { ev: 'skillLanded',   sound: 'hack',     group: 'skill', prio: 4, minGap: 300,  maxPerSec: 2, skill: ['ix10'], label: 'ハッキング（ix10）' },
+    coldWave:     { ev: 'coldWave',      sound: 'freeze',   group: 'dice', prio: 6, minGap: 1000, maxPerSec: 1, label: '吹雪の早い寒波（凍る）' },
+    snowBurst:    { ev: 'snowBurst',     sound: 'freezeOne', group: 'dice', prio: 3, minGap: 250, maxPerSec: 3, label: '雪玉の破裂（凍る）' },
+    lightsword:   { ev: 'pctHit',        sound: 'shing',    group: 'dice', prio: 4, minGap: 200,  maxPerSec: 4, src: 'lightsword', label: '光の剣が刺さった' },
+    quake:        { ev: 'quake',         sound: 'rumble',   group: 'dice', prio: 1, minGap: 900,  maxPerSec: 1, label: '地震（置いている間）' },
+    quakeLevel:   { ev: 'quakeLevel',    sound: 'rumbleBig', group: 'dice', prio: 5, minGap: 1000, maxPerSec: 1, label: '地ならし' },
+    charging:     { ev: 'charging',      sound: 'charging', group: 'charge', prio: 1, minGap: 1500, maxPerSec: 1, label: '充電中（充電モードのあいだ）' },
+    chargeLevel:  { ev: 'chargeLevel',   sound: 'chargeUp', group: 'charge', prio: 2, minGap: 300, maxPerSec: 3, label: '充電のレベルアップ' },
+    harmony:      { ev: 'yinyangHarmony', sound: 'harmony', group: 'dice', prio: 5, minGap: 400,  maxPerSec: 2, when: 'start', label: '陰陽の極の調和（始まり）' },
+    randomGrowth: { ev: 'randomGrowth',  sound: 'growth',   group: 'dice', prio: 3, minGap: 200,  maxPerSec: 4, label: 'ランダム成長が成長した' },
+    crack:        { ev: 'crack',         sound: 'crack',    group: 'dice', prio: 1, minGap: 250,  maxPerSec: 2, label: '亀裂の印が付いた' },
+    shield:       { ev: 'shield',        sound: 'shield',   group: 'dice', prio: 2, minGap: 400,  maxPerSec: 2, label: '盾を置いた' },
+    // ---- 0.19.2：ボス（自分の盤面のボス。バジリスクの小ボスも） ----
+    knight:       { ev: 'bossSkill',     sound: 'convert',  group: 'skill', prio: 6, minGap: 500,  maxPerSec: 2, boss: 'knight', label: 'ナイトの変換' },
+    meteor:       { ev: 'skillLanded',   sound: 'meteor',   group: 'skill', prio: 5, minGap: 500,  maxPerSec: 2, skill: ['メテオ'], label: 'マジシャンのメテオの着地' },
+    basilisk:     { ev: 'bossSkill',     sound: 'summon',   group: 'skill', prio: 6, minGap: 800,  maxPerSec: 1, boss: 'basilisk', label: 'バジリスクの召喚' },
+    hackBoss:     { ev: 'skillLanded',   sound: 'hack',     group: 'skill', prio: 4, minGap: 400,  maxPerSec: 2, skill: ['IIIIIIIIII', 'ハッキング'], label: 'IIIIIIIIII のハッキング（着弾）' },
+    slimeSplit:   { ev: 'enemySpawn',    sound: 'split',    group: 'skill', prio: 3, minGap: 400,  maxPerSec: 2, enemy: 'slime', label: 'スライムの分裂' },
+    bossRoll:     { ev: 'bossRoll',      sound: 'roll',     group: 'roll', prio: 1, minGap: 2000, maxPerSec: 1, label: 'ボスロール（次のボスの抽選）' },
   },
 });
 // ---- data/bgm.js ----
@@ -14899,8 +14948,12 @@ RDR_DATA_FILE('bgm', { version: '1.1.0', date: '2026-12-12' }, {
 // 版 1.6.0・2026-12-11。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // versions：新しい版から順に。items は友人に見せる短い文（作業の細かい話は CHANGES_Release に書く）
-RDR_DATA_FILE('changes', { version: '1.15.0', date: '2026-12-12' }, {
+RDR_DATA_FILE('changes', { version: '1.16.0', date: '2026-12-12' }, {
   versions: [
+    { version: '0.19.2', date: '2026-12-12', items: [
+      '🔊 ダイスとボスの効果音が増えました（暗殺・ロイヤル・沈黙・ハッキング・凍る・光の剣・地震・充電・陰陽の調和・ランダム成長・亀裂・盾、ナイト・メテオ・バジリスク・スライム・ボスロール）',
+      '音楽をたくさん切り替えても、端末のメモリを使いすぎないようにしました（重くなったり落ちたりしにくくなります）',
+    ] },
     { version: '0.19.1', date: '2026-12-12', items: [
       '🎵 ボス戦の音楽が付きました。ウェーブが始まると、次に出るボスの曲が流れます（対戦・協力・練習）',
       '設定の「音楽」で、効果音とは別に入り切りと音量を変えられます（最初は音楽あり・音量30%）。曲は初めて流れるときに読み込み、次からはオフラインでも鳴ります',
@@ -17419,6 +17472,7 @@ function twRender() {
     h.push(`<div class="tw-r"><button id="twApChg">変更点の窓を出す</button><button id="twApIntro">初回の案内を出す</button><button id="twApSeen">最後に見た版を空にする</button><button id="twApBar">更新の知らせを出す</button></div>`); }
   if (window.RDR_SHOP && window.RDR_SHOP.testHtml) h.push(window.RDR_SHOP.testHtml());   // 10. デイリーショップ（0.13.0〜。release_shop.js）
   if (window.RDR_BGM && window.RDR_BGM.testHtml) h.push(window.RDR_BGM.testHtml());     // 11. BGM（0.19.1〜。release_bgm.js）
+  if (window.RDR_SE && window.RDR_SE.testHtml) h.push(window.RDR_SE.testHtml());       // 12. 効果音を聞く（0.19.2〜。release_se.js）
   h.push(`<h3>6. 今の設定表（data/ から作った CONFIG。読むだけ。書き換えは data/ のファイルと release_game.js の TUNE で）</h3><pre>${esc(cfgText())}</pre>`);
   $('twIn').innerHTML = h.join('');
   twBind();
@@ -17451,6 +17505,7 @@ function twBind() {
   on('twX', twClose);
   if (window.RDR_SHOP && window.RDR_SHOP.testBind) window.RDR_SHOP.testBind(twRefresh);
   if (window.RDR_BGM && window.RDR_BGM.testBind) window.RDR_BGM.testBind(twRender);
+  if (window.RDR_SE && window.RDR_SE.testBind) window.RDR_SE.testBind();
   on('twApChg', () => { twClose(); apStart('changes'); });
   on('twApIntro', () => { twClose(); apStart('intro'); });
   on('twApSeen', () => { SAVE.update(d => { d.seenVersion = ''; }); toast('最後に見た版を空にしました（再読み込みで初回の案内が出ます）'); });
@@ -18209,7 +18264,7 @@ init();
 })();
 </script>
 <script>
-// ===== リリース版：効果音（RDR_SE。リリース版 0.19.0〜。0.19.1〜 音源のファイル（loadBuffer）・音の出口（audio）を BGM（release_bgm.js）と共用。仕様書 2.20・「効果音と演出_計画」0.1） =====
+// ===== リリース版：効果音（RDR_SE。リリース版 0.19.0〜。0.19.2〜 ダイスごと・ボスの場面。0.19.1〜 音源のファイル（loadBuffer）・音の出口（audio）を BGM（release_bgm.js）と共用。仕様書 2.20・「効果音と演出_計画」0.1） =====
 // エンジンには触らない（エンジンの <script> も関数も書き換えない）。エンジンの出来事の合図を g.on(合図) で聞いて鳴らすだけ。
 //   聞くのは自分の盤面（Game）だけ：練習＝その盤面、対戦＝自分の側（オンラインは自分の側）、協力＝自分の盤面。相手・味方の盤面の音は鳴らさない。
 //   聞く合図は data/se.js の場面に書いたものだけ。聞く関数は何も返さない（エンジンの emit の「false で取り消す」に関わらない）。
@@ -18220,11 +18275,15 @@ const RDR_SE = (function () {
 const D = (typeof RDR !== 'undefined' && RDR.DATA && RDR.DATA.se) || {};
 const SC = D.scenes || {}, SO = D.sounds || {};
 // release_se.js が作れる音（synth の名前）
-const SYNTHS = ['pop', 'pop2', 'tick', 'click', 'chime', 'chimeUp', 'coin', 'alarm', 'fanfare', 'down'];
+const SYNTHS = ['pop', 'pop2', 'tick', 'click', 'chime', 'chimeUp', 'coin', 'alarm', 'fanfare', 'down',
+  'slash', 'sparkle', 'mute', 'glitch', 'ice', 'shing', 'rumble', 'hum', 'bell', 'thud', 'boom', 'magic', 'blob', 'roll'];   // 2行目：0.19.2〜
 // 聞いてよいエンジンの合図（必要なものだけ）と、'ui:' で始まる画面の場面
-const EVENTS = ['summon', 'diePlaced', 'merge', 'action', 'hit', 'deathWave', 'enrage', 'matchEnd', 'gameOver'];
+const EVENTS = ['summon', 'diePlaced', 'merge', 'action', 'hit', 'deathWave', 'enrage', 'matchEnd', 'gameOver',
+  // 0.19.2〜：ダイスごと・ボス。'charging' は合図ではなく、0.5 秒ごとに充電モードかを見る（postStep）
+  'assassinated', 'assassinUp', 'skillLanded', 'coldWave', 'snowBurst', 'pctHit', 'quake', 'quakeLevel', 'charging', 'chargeLevel',
+  'yinyangHarmony', 'randomGrowth', 'crack', 'shield', 'bossSkill', 'enemySpawn', 'bossRoll'];
 const UI_EVENTS = ['ui:tap', 'ui:gacha', 'ui:gachaL', 'ui:gem'];
-const WHEN = ['copy', 'crit', 'win', 'lose', 'solo'];
+const WHEN = ['copy', 'crit', 'win', 'lose', 'solo', 'start'];   // start（0.19.2〜）：陰陽の調和の始まり
 
 // ---------- データの検査（読み込んだとき・check_data） ----------
 function check() {
@@ -18248,7 +18307,12 @@ function check() {
     if (!num(s.minGap, 0, 60000) || !num(s.maxPerSec, 1, 100)) err.push(`効果音：場面 ${k} の minGap・maxPerSec がおかしい`);
     if (s.when != null && !WHEN.includes(s.when)) err.push(`効果音：場面 ${k} の when「${s.when}」は知らない（${WHEN.join('・')}）`);
     if (s.pitch != null && s.pitch !== 'pips') err.push(`効果音：場面 ${k} の pitch は 'pips' だけ`);
-    for (const b of Object.keys(s.blocks || {})) if (!SC[b]) err.push(`効果音：場面 ${k} の blocks「${b}」がない`); }
+    for (const b of Object.keys(s.blocks || {})) if (!SC[b]) err.push(`効果音：場面 ${k} の blocks「${b}」がない`);
+    // 0.19.2〜：合図の中身でしぼる項目
+    if (s.skill != null && !(Array.isArray(s.skill) && s.skill.length && s.skill.every(x => typeof x === 'string' && x))) err.push(`効果音：場面 ${k} の skill は文字の並び`);
+    if (s.skill != null && s.ev !== 'skillLanded') err.push(`効果音：場面 ${k} の skill は合図 skillLanded だけ`);
+    for (const [f, ev] of [['boss', 'bossSkill'], ['src', 'pctHit'], ['enemy', 'enemySpawn']]) if (s[f] != null && (typeof s[f] !== 'string' || s.ev !== ev)) err.push(`効果音：場面 ${k} の ${f} は合図 ${ev} の文字だけ`);
+    if (s.label != null && typeof s.label !== 'string') err.push(`効果音：場面 ${k} の label は文字`); }
   return err;
 }
 const ERRORS = check();
@@ -18309,13 +18373,29 @@ function attach(game, side) {
       case 'win': return !!p && !p.coop && p.winner != null && p.winner === side;
       case 'lose': return !!p && !p.coop && p.winner != null && p.winner !== side;
       case 'solo': return !game.match;   // 練習（相手のいない盤面）の終わり
-      default: return true;
+      case 'start': return !!p && !!p.start;   // 陰陽：このダイスで調和が始まった最初の1発
     }
+    return true;
   };
+  // 0.19.2〜：合図の中身でしぼる（skill・boss・src・enemy）
+  const match = (s, p) => {
+    if (s.skill) { const nm = p && typeof p.skill === 'string' ? p.skill : ''; if (!s.skill.every(x => nm.includes(x))) return false; }
+    if (s.boss && !(p && p.type === s.boss)) return false;
+    if (s.src && !(p && p.src === s.src)) return false;
+    if (s.enemy && !(p && p.enemy && p.enemy.kind === s.enemy)) return false;
+    return true;
+  };
+  const ok2 = (s, p) => match(s, p) && ok(s, p);
   const pipsOf = (ev, p) => !p ? 0 : ev === 'merge' ? (p.pips | 0) + 1 : p.die ? p.die.pips | 0 : 0;
   for (const ev of Object.keys(evs)) {
     const ids = evs[ev];
-    offs.push(game.on(ev, p => { for (const id of ids) if (ok(SC[id], p)) trigger(id, { pips: pipsOf(ev, p) }); }));   // 何も返さない
+    if (ev === 'charging') {   // 充電中（0.19.2〜）：0.5 秒（ゲームの時間）ごとに、充電のダイスが充電モードかを見る（状態は読むだけ）
+      let next = 0;
+      offs.push(game.on('postStep', () => { if (game.t < next) return; next = game.t + 0.5; const C = game.vars && game.vars.charge;
+        if (C && C.mode === 'charge' && !game.over && game.board.some(d => d && d.type === 'charge')) for (const id of ids) trigger(id, {}); }));
+      continue;
+    }
+    offs.push(game.on(ev, p => { for (const id of ids) if (ok2(SC[id], p)) trigger(id, { pips: pipsOf(ev, p) }); }));   // 何も返さない
   }
   return () => { for (const f of offs) try { f(); } catch (e) {} };
 }
@@ -18355,19 +18435,45 @@ const RECIPES = {
   alarm: (t, f, d, v) => { for (let i = 0; i < 3; i++) { tone(t + i * d / 3, 'triangle', f, f, 0.01, d / 6, v, 1600); tone(t + i * d / 3 + d / 6, 'triangle', f * 0.8, f * 0.8, 0.01, d / 6, v, 1600); } },
   fanfare: (t, f, d, v) => { [1, 1.26, 1.5].forEach((m, i) => tone(t + i * 0.1, 'triangle', f * m, f * m, 0.006, 0.14, v * 0.7)); tone(t + 0.3, 'triangle', f * 2, f * 2, 0.01, d, v); },
   down: (t, f, d, v) => { [1, 0.84, 0.75].forEach((m, i) => tone(t + i * 0.13, 'sine', f * m, f * m, 0.01, d * 0.4, v * 0.8)); },
+  // ---- 0.19.2〜 ----
+  slash: (t, f, d, v) => { noise(t, d * 0.7, v * 0.8, f * 2, 'highpass'); tone(t, 'sawtooth', f, f * 0.35, 0.003, d, v * 0.35, f * 2); },        // シュッ
+  sparkle: (t, f, d, v) => { [1, 1.26, 1.5, 2, 2.52].forEach((m, i) => tone(t + i * 0.05, 'triangle', f * m, f * m, 0.003, d * 0.35, v * 0.5)); },   // キラキラと上がる
+  mute: (t, f, d, v) => { tone(t, 'sine', f, f * 0.5, 0.01, d, v, 900); tone(t + 0.03, 'triangle', f * 0.5, f * 0.25, 0.01, d * 0.8, v * 0.5, 600); },   // ふさがれる
+  glitch: (t, f, d, v) => { for (let i = 0; i < 6; i++) tone(t + i * d / 6, 'square', f * (i % 2 ? 1.5 : 1) * (1 + (i % 3) * 0.13), 0, 0.002, d / 8, v * 0.5, 3000); },   // ピピッと乱れる
+  ice: (t, f, d, v) => { [1, 1.5, 2.1].forEach((m, i) => tone(t + i * 0.025, 'sine', f * m, f * m * 1.02, 0.002, d * (1 - i * 0.2), v * 0.45)); noise(t, d * 0.3, v * 0.25, 6000, 'highpass'); },   // パキッ・キーン
+  shing: (t, f, d, v) => { tone(t, 'triangle', f * 0.8, f * 1.3, 0.004, d, v * 0.6); tone(t, 'sine', f * 1.9, f * 2.2, 0.004, d * 0.8, v * 0.35); noise(t, d * 0.4, v * 0.3, 5000, 'highpass'); },   // シャキン
+  rumble: (t, f, d, v) => { tone(t, 'sine', f, f * 0.8, 0.04, d, v); noise(t, d, v * 0.5, 180, 'lowpass'); },   // ゴゴゴ（小さく）
+  hum: (t, f, d, v) => { tone(t, 'sine', f, f * 1.08, 0.06, d, v); tone(t, 'sine', f * 2, f * 2.16, 0.06, d, v * 0.35); },   // ブーン
+  bell: (t, f, d, v) => { tone(t, 'sine', f, f, 0.005, d, v * 0.7); tone(t + 0.12, 'sine', f * 1.5, f * 1.5, 0.005, d, v * 0.6); tone(t, 'sine', f * 2.76, f * 2.76, 0.003, d * 0.4, v * 0.2); },   // 陰陽：2つの鐘
+  thud: (t, f, d, v) => { tone(t, 'sine', f, f * 0.5, 0.003, d, v); noise(t, d * 0.4, v * 0.35, 1200, 'lowpass'); },   // ドン（盾）
+  boom: (t, f, d, v) => { tone(t, 'sine', f * 1.6, f * 0.5, 0.005, d, v); noise(t, d, v * 0.7, 700, 'lowpass'); },   // ドーン（メテオ）
+  magic: (t, f, d, v) => { tone(t, 'triangle', f, f * 2.5, 0.05, d, v * 0.5); tone(t + 0.1, 'sine', f * 1.5, f * 3, 0.05, d * 0.8, v * 0.4); },   // ヒュイーン（召喚）
+  blob: (t, f, d, v) => { tone(t, 'sine', f, f * 1.7, 0.005, d * 0.5, v); tone(t + d * 0.45, 'sine', f * 1.2, f * 0.8, 0.005, d * 0.5, v * 0.8); },   // ぷよん（分裂）
+  roll: (t, f, d, v) => { for (let i = 0; i < 6; i++) tone(t + i * d / 7, 'triangle', f * (1 + i * 0.06), f * (1 + i * 0.06), 0.002, 0.05, v * 0.6); },   // カラカラ（ボスロール）
 };
+// ノイズ（0.19.2〜）：白いノイズを1つ作って使い回す。kind：'lowpass' か 'highpass'
+let noiseBuf = null;
+function noise(t0, dur, vol, freq, kind) {
+  if (!noiseBuf) { const n = Math.floor(ac.sampleRate * 1); noiseBuf = ac.createBuffer(1, n, ac.sampleRate); const a = noiseBuf.getChannelData(0); for (let i = 0; i < n; i++) a[i] = Math.random() * 2 - 1; }
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noiseBuf; f.type = kind || 'lowpass'; f.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.max(0.02, dur));
+  s.connect(f); f.connect(g); g.connect(out); s.start(t0, Math.random() * 0.5); s.stop(t0 + dur + 0.05);
+}
 // 音源のファイル（0.19.1〜。効果音の kind:'file' と、BGM の release_bgm.js が使う）。
 //   最初に使うときに読み込んで（サービスワーカーが端末に保存する。sw.js）、Web Audio の音にして覚えておく。
 //   読み込み中・読み込めなかったときは鳴らさないだけ（試合は止めない）。読み込めなかったファイルは、次に使うときにもう一度読む。
-const files = {};   // src → { buf, p（読み込み中の Promise）, err }
-function loadBuffer(src) {
+//   0.19.2〜：opt.keep === false（BGM）は展開した音を覚えない（1分でおよそ 20MB あるため。持つのは release_bgm.js が今の曲と切り替え中の曲だけ）。
+//   端末への保存（サービスワーカー）は同じ。覚えない音も、読み込み中に2回頼まれたら1回だけ読む
+const files = {};   // src → { buf, p（読み込み中の Promise）, err, keep }
+function loadBuffer(src, opt) {
   const c = ctx(); if (!c) return Promise.resolve(null);
-  const F = files[src] || (files[src] = { buf: null, p: null, err: null });
+  const keep = !(opt && opt.keep === false);
+  const F = files[src] || (files[src] = { buf: null, p: null, err: null, keep });
   if (F.buf) return Promise.resolve(F.buf);
   if (F.p) return F.p;
   F.p = fetch(src).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
     .then(a => new Promise((res, rej) => { const q = c.decodeAudioData(a, res, rej); if (q && q.then) q.then(res, rej); }))   // 古い Safari は callback だけ
-    .then(b => { F.buf = b; F.err = null; F.p = null; return b; })
+    .then(b => { if (keep) F.buf = b; F.err = null; F.p = null; return b; })
     .catch(e => { F.err = String(e && e.message || e); F.p = null; return null; });
   return F.p;
 }
@@ -18439,7 +18545,26 @@ function settingsUi() {
 }
 setTimeout(settingsUi, 0); setInterval(settingsUi, 1000);
 
-return Object.assign(CORE, { play, wake, follow, applyVol, audio: ctx, loadBuffer, files, ctxState: () => (ac ? ac.state : 'none'), gain: () => (out ? out.gain.value : null), attachedTo: () => cur });
+// テスト画面（#rdrtest。0.19.2〜）：場面ごとに音を鳴らして聞く（間引きを通さず、その場面の音を1回）
+function testHtml() {
+  const esc = x => String(x).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+  const row = id => { const c = SC[id], S = SO[c.sound] || {}; return `<button class="se-t" data-sc="${esc(id)}" title="${esc(c.ev)}">${esc(c.label || id)}<small> ${esc(c.sound)}${S.kind === 'file' ? '🎵' : ''}</small></button>`; };
+  const st = stats, pl = Object.keys(st.played).map(k => `${k} ${st.played[k]}`).join('・') || 'なし', dr = Object.keys(st.dropped).map(k => `${k} ${st.dropped[k]}`).join('・') || 'なし';
+  return `<h3>12. 🔊 効果音を聞く（0.19.2〜。release_se.js・data/se.js）</h3>
+<div class="tw-s">設定：${settings().on ? '入' : '切'}・${settings().vol}%（切・0% のときは鳴りません）。ボタンで、その場面の音を1回鳴らします（間引きは通しません）。<br>この画面を開いてからの数：鳴らした ${esc(pl)}<br>間引いた ${esc(dr)}</div>
+<div class="tw-r se-ts">${Object.keys(SC).map(row).join('')}</div><div class="tw-r"><button id="seAll">全部を順に鳴らす（0.8秒ごと）</button></div>
+<style>.se-ts .se-t{font-size:12px;padding:5px 7px}.se-ts .se-t small{color:#6a7090}</style>`;
+}
+function testBind() {
+  document.querySelectorAll('.se-t[data-sc]').forEach(b => b.onclick = () => { wake(); const c = SC[b.dataset.sc]; setTimeout(() => play(c.sound, {}), 30); });
+  const all = document.getElementById('seAll'); if (all) all.onclick = () => { wake(); Object.keys(SC).forEach((id, i) => setTimeout(() => play(SC[id].sound, {}), 50 + i * 800)); };
+}
+
+// テスト用（0.19.2〜）：作れる音を全部1回ずつ作ってみる（エラーを返す。音量0の出口で）
+function testSynths() { const c = ctx(); if (!c) return ['no ctx']; const errs = []; const g0 = out.gain.value; out.gain.value = 0;
+  for (const k of SYNTHS) { try { RECIPES[k](c.currentTime + 0.01, 440, 0.2, 0.3); } catch (e) { errs.push(k + ': ' + e.message); } } out.gain.value = g0; return errs; }
+
+return Object.assign(CORE, { play, wake, follow, applyVol, audio: ctx, loadBuffer, files, testHtml, testBind, testSynths, ctxState: () => (ac ? ac.state : 'none'), gain: () => (out ? out.gain.value : null), attachedTo: () => cur });
 })();
 if (typeof window !== 'undefined') window.RDR_SE = RDR_SE;
 </script>
@@ -18534,22 +18659,32 @@ if (typeof document === 'undefined') return CORE;
 const SE = () => window.RDR_SE;
 let bus = null;                  // BGM の音量（ここから AudioContext の出口へ）
 const voices = [];               // 鳴っている曲 { id, src（AudioBufferSourceNode）, g（GainNode）, end }
-const stat = { loads: {}, fails: {}, starts: {} };
+const stat = { loads: {}, fails: {}, starts: {}, decodes: {} };
 function ac() { const S = SE(); return S && S.audio ? S.audio() : null; }
 function busNode() { const c = ac(); if (!c) return null; if (!bus) { bus = c.createGain(); bus.connect(c.destination); applyVol(); } return bus; }
 function applyVol() { if (!bus) return; const s = settings(); bus.gain.value = s.on ? (D.master || 0.6) * s.vol / 100 : 0; }
 // 鳴っている曲を、fade 秒で小さくして止める
+// ---- 展開した曲（AudioBuffer）を持つのは「今の曲」と「切り替えで小さくしている曲」だけ（0.19.2〜。1分でおよそ 20MB のため） ----
+//   held：曲id → 展開した曲。曲が止まって片付いたら prune で捨てる（次に鳴らすときは端末に保存したファイルから、もう一度展開する）
+const held = {};
+function prune() { for (const id of Object.keys(held)) if (id !== cur && !voices.some(v => v.id === id)) delete held[id]; }
+function dropVoice(v) { const i = voices.indexOf(v); if (i >= 0) voices.splice(i, 1); try { v.src.stop(); } catch (e) {} try { v.src.disconnect(); v.g.disconnect(); } catch (e) {} prune(); }
+// 鳴っている曲を、fade 秒で小さくして止める
 function fadeOut(v, c) {
   if (v.end) return; const t = c.currentTime, f = D.fade || 1; v.end = t + f;
   try { v.g.gain.cancelScheduledValues(t); v.g.gain.setValueAtTime(v.g.gain.value, t); v.g.gain.linearRampToValueAtTime(0, t + f); v.src.stop(t + f + 0.05); } catch (e) {}
-  setTimeout(() => { const i = voices.indexOf(v); if (i >= 0) voices.splice(i, 1); try { v.src.disconnect(); v.g.disconnect(); } catch (e) {} }, (f + 0.2) * 1000);
+  setTimeout(() => dropVoice(v), (f + 0.2) * 1000);
 }
+// 展開した大きさ（バイト）：長さ（サンプル）× チャンネル × 4
+const bufBytes = b => b ? b.length * b.numberOfChannels * 4 : 0;
+function heldInfo() { return Object.keys(held).map(id => ({ id, sec: +held[id].duration.toFixed(2), ch: held[id].numberOfChannels, rate: held[id].sampleRate, bytes: bufBytes(held[id]) })); }
 function startVoice(id, buf) {
   const c = ac(), b = busNode(); if (!c || !b || !buf) return;
   const T = TR[id], src = c.createBufferSource(), g = c.createGain(), t = c.currentTime, f = D.fade || 1;
   src.buffer = buf; src.loop = true;
   const ls = Math.max(0, Math.min(buf.duration - 0.5, T.loopStart || 0)), le = T.loopEnd ? Math.min(buf.duration, T.loopEnd) : buf.duration;
   if (le - ls >= 1) { src.loopStart = ls; src.loopEnd = le; }
+  held[id] = buf;
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(T.vol == null ? 1 : T.vol, t + f);
   src.connect(g); g.connect(b); src.start(t, ls);
   voices.push({ id, src, g, end: 0, at: performance.now() });
@@ -18561,14 +18696,21 @@ const loading = {}, failAt = {};
 function switchTo(id) {
   const S0 = SE(); if (!S0 || !S0.ctxState || S0.ctxState() === 'none') return;
   const c = ac(); if (!c) return;
-  for (const v of voices) if (v.id !== id || v.end) fadeOut(v, c);
+  // 小さくしている途中の曲は1つまで（すばやく何度も切り替えても、持つ曲は今の曲と合わせて2つまで）。古いほうはすぐ止める
+  const out = voices.filter(v => v.id !== id || v.end);
+  for (const v of out) fadeOut(v, c);
+  const fading = voices.filter(v => v.end).sort((a, b) => a.end - b.end);
+  while (fading.length > 1) dropVoice(fading.shift());
+  prune();
   if (!id) return;
   if (voices.some(v => v.id === id && !v.end) || loading[id]) return;
+  if (held[id]) { startVoice(id, held[id]); return; }   // 小さくしている途中の曲に戻った：持っている展開をそのまま使う
   const T = TR[id]; stat.loads[id] = (stat.loads[id] || 0) + 1; loading[id] = true;
-  SE().loadBuffer(T.src).then(buf => {
+  SE().loadBuffer(T.src, { keep: false }).then(buf => {
     loading[id] = false;
     if (!buf) { stat.fails[id] = (stat.fails[id] || 0) + 1; failAt[id] = Date.now(); return; }   // 読み込めなかった：鳴らさないだけ
-    if (cur !== id || voices.some(v => v.id === id && !v.end)) return;  // 読み込んでいる間に別の曲になった
+    stat.decodes[id] = (stat.decodes[id] || 0) + 1;
+    if (cur !== id || voices.some(v => v.id === id && !v.end)) return;  // 読み込んでいる間に別の曲になった：展開した曲は持たない（捨てる）
     startVoice(id, buf);
   });
 }
@@ -18605,8 +18747,9 @@ function testHtml() {
   const opts = Object.keys(B).map(b => `<option value="${esc(b)}">${esc(B[b].name || b)}（${esc(b)}）${trackOf(b) ? '→ ' + esc(TR[trackOf(b)].src) : '（曲なし）'}</option>`).join('');
   const rows = log.slice(-12).map(x => `${x.act} ${x.track || '—'}　W${x.wave == null ? '-' : x.wave} ${x.boss || ''}（${x.why}${x.coop ? '・' + x.coop : ''}）`).join('\n');
   const vs = voices.map(v => `${v.id}${v.end ? '（止めている）' : ''}`).join('・') || 'なし';
+  const hi = heldInfo(), mb = x => (x / 1048576).toFixed(1) + 'MB';
   return `<h3>11. 🎵 BGM（0.19.1〜。release_bgm.js・data/bgm.js）</h3>
-<div class="tw-s">設定：${s.on ? '入' : '切'}・${s.vol}%・ホームの曲 ${esc(s.home)}　音の出口：${esc(SE() && SE().ctxState ? SE().ctxState() : '?')}　今の曲：${esc(cur || 'なし')}　鳴っている：${esc(vs)}</div>
+<div class="tw-s">設定：${s.on ? '入' : '切'}・${s.vol}%・ホームの曲 ${esc(s.home)}　音の出口：${esc(SE() && SE().ctxState ? SE().ctxState() : '?')}　今の曲：${esc(cur || 'なし')}　鳴っている：${esc(vs)}<br>展開して持っている曲（2つまで）：${esc(hi.map(x => `${x.id} ${mb(x.bytes)}`).join('・') || 'なし')}（合計 ${mb(hi.reduce((a, x) => a + x.bytes, 0))}）</div>
 <div class="tw-r"><select id="twBgmBoss">${opts}</select><button id="twBgmPlay">この曲を鳴らす（切り替え）</button><button id="twBgmStop">止める（試合の見張りに戻す）</button></div>
 <div class="tw-s">試しているあいだは、試合の合図を見ません。試合で確かめるときは「4. 試合の環境」でボスを決めて試合をする。</div>
 <pre id="twBgmLog">${esc(rows || '（まだ記録なし）')}</pre>`;
@@ -18645,7 +18788,7 @@ function settingsUi() {
 }
 setTimeout(settingsUi, 0); setInterval(settingsUi, 1000);
 
-return Object.assign(CORE, { follow, settingsUi, applyVol, switchTo, voices, stat, testPlay, testStop, testHtml, testBind, gain: () => (bus ? bus.gain.value : null), watching: () => watchG });
+return Object.assign(CORE, { follow, settingsUi, heldInfo, bufBytes, applyVol, switchTo, voices, stat, testPlay, testStop, testHtml, testBind, gain: () => (bus ? bus.gain.value : null), watching: () => watchG });
 })();
 if (typeof window !== 'undefined') window.RDR_BGM = RDR_BGM;
 </script>
