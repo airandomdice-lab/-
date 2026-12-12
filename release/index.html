@@ -14255,7 +14255,7 @@ for (const id of Object.keys(DECKS)) {
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.19.6';
+RD.RELEASE_VERSION = '0.19.7';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
 RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '0.21.0', fp: 'fc635cf2dd4c87ed', hash: '5acf5e4948b5279e' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
 </script>
@@ -15123,7 +15123,9 @@ RDR_DATA_FILE('dice_info', { version: '0.2.0', date: '2026-12-12' }, {
 //   0.19.3〜（1.3.0）：both: true＝対戦では相手の盤面の合図でも鳴らす（妨害が自分・相手のどちらの盤面に効いても鳴る。バブル・シールドで防いだときは合図が出ない）。
 //     ev 'fx'：合図ではなく、エンジンの画面用の演出の一覧に fx（種類の名前）が足されたとき（読むだけ）。
 //     ev 'note'：合図ではなく、エンジンの記録（ログ）に note で始まる行が足されたとき（読むだけ）。when 'coop'＝協力の盤面だけ。
-RDR_DATA_FILE('se', { version: '1.4.0', date: '2026-12-12' }, {
+//   0.19.7〜（1.5.0）：noCap: true＝全体の上限（maxPerSec 24）に数えない・止められない（妨害の音。連続で打ったら打った分だけ鳴らす。重なってよい）。
+//     妨害（暗殺・ロイヤル・沈黙・ix10）は minGap 80・1秒に8回まで・組をそれぞれ自分だけに（同じ瞬間に起きても全部鳴る）。
+RDR_DATA_FILE('se', { version: '1.5.0', date: '2026-12-12' }, {
   defaults: { on: true, vol: 40 },   // 最初の設定：音あり・音量40%（控えめ）
   master: 0.7,                       // 全体の大きさ（音量100%のときの大きさ）
   maxPerSec: 24,                     // 全部の音で1秒に鳴らす上限（これを超えたら鳴らさない）
@@ -15161,7 +15163,7 @@ RDR_DATA_FILE('se', { version: '1.4.0', date: '2026-12-12' }, {
     plasma:    { kind: 'file', src: 'se/plasma.mp3', vol: 0.5 },                        // プラズマシールドが防いだ（0.19.3〜 音源 Shield.mp3）
     growth:    { kind: 'synth', synth: 'pop2',    freq: 560,  dur: 0.14, vol: 0.4 },    // ランダム成長が成長した
     crack:     { kind: 'synth', synth: 'tick',    freq: 2600, dur: 0.03, vol: 0.14 },   // 亀裂の印（小さく・短く）
-    shield:    { kind: 'synth', synth: 'thud',    freq: 300,  dur: 0.18, vol: 0.35 },   // 盾を置いた
+    shield:    { kind: 'file', src: 'se/shield.mp3', vol: 0.55 },                       // 盾を置いた（0.19.7〜 音源 tate.mp3。頭の無音 0.77秒を切った）
     meteor:    { kind: 'synth', synth: 'boom',    freq: 90,   dur: 0.6,  vol: 0.45 },   // マジシャンのメテオの着地
     summon:    { kind: 'synth', synth: 'magic',   freq: 330,  dur: 0.7,  vol: 0.4 },    // バジリスクの召喚
     split:     { kind: 'synth', synth: 'blob',    freq: 300,  dur: 0.3,  vol: 0.4 },    // スライムの分裂
@@ -15184,11 +15186,11 @@ RDR_DATA_FILE('se', { version: '1.4.0', date: '2026-12-12' }, {
     gachaL:   { ev: 'ui:gachaL', sound: 'gachaL',  group: 'ui', prio: 4, minGap: 100, maxPerSec: 4, blocks: { gem: 800 } },
     gem:      { ev: 'ui:gem',    sound: 'gem',     group: 'ui', prio: 2, minGap: 120, maxPerSec: 4 },
     // ---- 0.19.2：ダイスごと（自分の盤面で起きたこと）。組 dice は同じ瞬間に1つだけ、skill は妨害・ボスのスキル ----
-    assassinated: { ev: 'assassinated',  sound: 'assassin', group: 'skill', prio: 3, minGap: 300,  maxPerSec: 3, both: true, label: '暗殺の着弾（自分・相手）' },
+    assassinated: { ev: 'assassinated',  sound: 'assassin', group: 'assassin', prio: 3, minGap: 80,  maxPerSec: 8, both: true, noCap: true, label: '暗殺の着弾（自分・相手）' },
     assassinUp:   { ev: 'assassinUp',    sound: 'assistUp', group: 'skill', prio: 2, minGap: 300,  maxPerSec: 3, label: '暗殺（協力の相方の出目上げ）' },
-    royal:        { ev: 'skillLanded',   sound: 'convert',  group: 'skill', prio: 6, minGap: 300,  maxPerSec: 2, skill: ['ロイヤル'], both: true, label: 'ロイヤルの変換（自分・相手）' },
-    silenced:     { ev: 'skillLanded',   sound: 'silence',  group: 'skill', prio: 5, minGap: 300,  maxPerSec: 2, skill: ['沈黙'], both: true, label: '沈黙（自分・相手）' },
-    ix10:         { ev: 'skillLanded',   sound: 'ix10',     group: 'skill', prio: 4, minGap: 300,  maxPerSec: 2, skill: ['ix10'], both: true, label: 'ix10 のハッキング（自分・相手）' },
+    royal:        { ev: 'skillLanded',   sound: 'convert',  group: 'royal', prio: 6, minGap: 80,  maxPerSec: 8, skill: ['ロイヤル'], both: true, noCap: true, label: 'ロイヤルの変換（自分・相手）' },
+    silenced:     { ev: 'skillLanded',   sound: 'silence',  group: 'silence', prio: 5, minGap: 80,  maxPerSec: 8, skill: ['沈黙'], both: true, noCap: true, label: '沈黙（自分・相手）' },
+    ix10:         { ev: 'skillLanded',   sound: 'ix10',     group: 'ix10', prio: 4, minGap: 80,  maxPerSec: 8, skill: ['ix10'], both: true, noCap: true, label: 'ix10 のハッキング（自分・相手）' },
     coldWave:     { ev: 'coldWave',      sound: 'freeze',   group: 'dice', prio: 6, minGap: 1000, maxPerSec: 1, label: '吹雪の早い寒波（凍る）' },
     snowBurst:    { ev: 'snowBurst',     sound: 'freezeOne', group: 'dice', prio: 3, minGap: 250, maxPerSec: 3, label: '雪玉の破裂（凍る）' },
     lightsword:   { ev: 'pctHit',        sound: 'shing',    group: 'dice', prio: 4, minGap: 200,  maxPerSec: 4, src: 'lightsword', label: '光の剣が刺さった' },
@@ -15262,8 +15264,12 @@ RDR_DATA_FILE('bgm', { version: '1.2.0', date: '2026-12-12' }, {
 // 版 1.6.0・2026-12-11。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // versions：新しい版から順に。items は友人に見せる短い文（作業の細かい話は CHANGES_Release に書く）
-RDR_DATA_FILE('changes', { version: '1.20.0', date: '2026-12-12' }, {
+RDR_DATA_FILE('changes', { version: '1.21.0', date: '2026-12-13' }, {
   versions: [
+    { version: '0.19.7', date: '2026-12-13', items: [
+      '🔊 沈黙・ロイヤル・暗殺・ix10 を続けて打ったとき、2回目からの音が鳴らないことがあったのを直しました（打った分だけ鳴ります）',
+      '🛡️ 盾のダイスが盾を置いたときの音が新しくなりました',
+    ] },
     { version: '0.19.6', date: '2026-12-12', items: [
       '🔊 陰陽の極の調和の音が鳴り続けていたのを直しました。極の調和になったときだけ鳴ります（崩れて、また組んだときはもう一度鳴ります）',
     ] },
@@ -18665,7 +18671,8 @@ function check() {
     if (s.fx != null && s.ev !== 'fx') err.push(`効果音：場面 ${k} の fx は ev 'fx' だけ`);
     if (s.ev === 'note' && !(typeof s.note === 'string' && s.note)) err.push(`効果音：場面 ${k} は ev 'note' なので note（記録の始まりの文字）が要る`);
     if (s.note != null && s.ev !== 'note') err.push(`効果音：場面 ${k} の note は ev 'note' だけ`);
-    if (s.both != null && typeof s.both !== 'boolean') err.push(`効果音：場面 ${k} の both は true か false`); }
+    if (s.both != null && typeof s.both !== 'boolean') err.push(`効果音：場面 ${k} の both は true か false`);
+    if (s.noCap != null && typeof s.noCap !== 'boolean') err.push(`効果音：場面 ${k} の noCap は true か false`); }   // 0.19.7〜
   return err;
 }
 const ERRORS = check();
@@ -18705,8 +18712,8 @@ function flush() {
     const w = win[p.id] || (win[p.id] = { t: -1e9, n: 0 });
     if (now - w.t >= 1000) { w.t = now; w.n = 0; }
     if (now - gWin.t >= 1000) { gWin = { t: now, n: 0 }; }
-    if (w.n >= s.maxPerSec || gWin.n >= (D.maxPerSec || 24)) { stats.dropped[p.id] = (stats.dropped[p.id] || 0) + 1; continue; }
-    w.n++; gWin.n++; last[p.id] = now;
+    if (w.n >= s.maxPerSec || (!s.noCap && gWin.n >= (D.maxPerSec || 24))) { stats.dropped[p.id] = (stats.dropped[p.id] || 0) + 1; continue; }   // noCap（0.19.7〜）：全体の上限に止められない
+    w.n++; if (!s.noCap) gWin.n++; last[p.id] = now;
     for (const b of Object.keys(s.blocks || {})) blockUntil[b] = now + s.blocks[b];
     stats.played[p.id] = (stats.played[p.id] || 0) + 1; stats.total++; countSec(now);
     try { sink(s.sound, { rate: p.rate, scene: p.id }); } catch (e) {}
