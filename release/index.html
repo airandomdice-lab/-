@@ -14255,7 +14255,7 @@ for (const id of Object.keys(DECKS)) {
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.19.5';
+RD.RELEASE_VERSION = '0.19.6';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
 RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '0.21.0', fp: 'fc635cf2dd4c87ed', hash: '5acf5e4948b5279e' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
 </script>
@@ -15123,7 +15123,7 @@ RDR_DATA_FILE('dice_info', { version: '0.2.0', date: '2026-12-12' }, {
 //   0.19.3〜（1.3.0）：both: true＝対戦では相手の盤面の合図でも鳴らす（妨害が自分・相手のどちらの盤面に効いても鳴る。バブル・シールドで防いだときは合図が出ない）。
 //     ev 'fx'：合図ではなく、エンジンの画面用の演出の一覧に fx（種類の名前）が足されたとき（読むだけ）。
 //     ev 'note'：合図ではなく、エンジンの記録（ログ）に note で始まる行が足されたとき（読むだけ）。when 'coop'＝協力の盤面だけ。
-RDR_DATA_FILE('se', { version: '1.3.0', date: '2026-12-12' }, {
+RDR_DATA_FILE('se', { version: '1.4.0', date: '2026-12-12' }, {
   defaults: { on: true, vol: 40 },   // 最初の設定：音あり・音量40%（控えめ）
   master: 0.7,                       // 全体の大きさ（音量100%のときの大きさ）
   maxPerSec: 24,                     // 全部の音で1秒に鳴らす上限（これを超えたら鳴らさない）
@@ -15196,7 +15196,7 @@ RDR_DATA_FILE('se', { version: '1.3.0', date: '2026-12-12' }, {
     quakeLevel:   { ev: 'quakeLevel',    sound: 'rumbleBig', group: 'dice', prio: 5, minGap: 1000, maxPerSec: 1, label: '地ならし' },
     charging:     { ev: 'charging',      sound: 'charging', group: 'charge', prio: 1, minGap: 1500, maxPerSec: 1, label: '充電中（充電モードのあいだ）' },
     chargeLevel:  { ev: 'chargeLevel',   sound: 'chargeUp', group: 'charge', prio: 2, minGap: 300, maxPerSec: 3, label: '充電のレベルアップ' },
-    harmony:      { ev: 'yinyangHarmony', sound: 'harmony', group: 'dice', prio: 5, minGap: 400,  maxPerSec: 2, when: 'start', label: '陰陽の極の調和（始まり）' },
+    harmony:      { ev: 'harmonyOn', sound: 'harmony', group: 'dice', prio: 5, minGap: 400,  maxPerSec: 2, label: '陰陽の極の調和（調和になったとき）' },   // 0.19.6〜：撃つたびではなく、調和になったときだけ
     randomGrowth: { ev: 'randomGrowth',  sound: 'growth',   group: 'dice', prio: 3, minGap: 200,  maxPerSec: 4, label: 'ランダム成長が成長した' },
     crack:        { ev: 'crack',         sound: 'crack',    group: 'dice', prio: 1, minGap: 250,  maxPerSec: 2, label: '亀裂の印が付いた' },
     blizzard:     { ev: 'fx',            sound: 'frozen',   group: 'dice', prio: 4, minGap: 2500, maxPerSec: 1, fx: 'blizSnow', label: '吹雪の減速の発動（7秒ごと）' },
@@ -15262,8 +15262,11 @@ RDR_DATA_FILE('bgm', { version: '1.2.0', date: '2026-12-12' }, {
 // 版 1.6.0・2026-12-11。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // versions：新しい版から順に。items は友人に見せる短い文（作業の細かい話は CHANGES_Release に書く）
-RDR_DATA_FILE('changes', { version: '1.19.0', date: '2026-12-12' }, {
+RDR_DATA_FILE('changes', { version: '1.20.0', date: '2026-12-12' }, {
   versions: [
+    { version: '0.19.6', date: '2026-12-12', items: [
+      '🔊 陰陽の極の調和の音が鳴り続けていたのを直しました。極の調和になったときだけ鳴ります（崩れて、また組んだときはもう一度鳴ります）',
+    ] },
     { version: '0.19.5', date: '2026-12-12', items: [
       '📖 カバンでダイスをタップすると、詳しい情報が出るようになりました（攻撃力・攻撃速度・攻撃対象など、ダイスごとの数値。くわしい説明・合成したとき・POWER UP・対戦と協力での違い・特性）',
       '数値はいまのクラスの値です。−／＋でほかのクラスの値も見られます（見るだけで、クラスは変わりません）',
@@ -18623,7 +18626,9 @@ const EVENTS = ['summon', 'diePlaced', 'merge', 'action', 'hit', 'deathWave', 'e
   'assassinated', 'assassinUp', 'skillLanded', 'coldWave', 'snowBurst', 'pctHit', 'quake', 'quakeLevel', 'charging', 'chargeLevel',
   'yinyangHarmony', 'randomGrowth', 'crack', 'shield', 'bossSkill', 'enemySpawn', 'bossRoll',
   // 0.19.3〜：'prism'（対戦のプリズムの2回目）。'fx'・'note' は合図ではなく、演出の一覧・記録（ログ）に足されたものを読む（postStep ごと。読むだけ）
-  'prism', 'fx', 'note'];
+  'prism', 'fx', 'note',
+  // 0.19.6〜：'harmonyOn' は合図ではなく、0.2 秒（ゲームの時間）ごとに陰陽が極の調和かを見て、調和になったときだけ（postStep。読むだけ）
+  'harmonyOn'];
 const UI_EVENTS = ['ui:tap', 'ui:gacha', 'ui:gachaL', 'ui:gem'];
 const WHEN = ['copy', 'crit', 'win', 'lose', 'solo', 'start', 'coop'];   // coop（0.19.3〜）：協力の盤面だけ   // start（0.19.2〜）：陰陽の調和の始まり
 
@@ -18722,7 +18727,7 @@ function attach(game, side, opt) {
       case 'win': return !!p && !p.coop && p.winner != null && p.winner === side;
       case 'lose': return !!p && !p.coop && p.winner != null && p.winner !== side;
       case 'solo': return !game.match;   // 練習（相手のいない盤面）の終わり
-      case 'start': return !!p && !!p.start;   // 陰陽：このダイスで調和が始まった最初の1発
+      case 'start': return !!p && !!p.start;   // 陰陽：このダイスで調和が始まった最初の1発（0.19.6 からは harmonyOn を使う。データに残っていても動くように残す）
       case 'coop': return !!game.coop;          // 協力の盤面（0.19.3〜）
     }
     return true;
@@ -18743,6 +18748,22 @@ function attach(game, side, opt) {
       let next = 0;
       offs.push(game.on('postStep', () => { if (game.t < next) return; next = game.t + 0.5; const C = game.vars && game.vars.charge;
         if (C && C.mode === 'charge' && !game.over && game.board.some(d => d && d.type === 'charge')) for (const id of ids) trigger(id, {}); }));
+      continue;
+    }
+    if (ev === 'harmonyOn') {   // 0.19.6〜：陰陽の極の調和になったとき（エンジンの yinyangHarmony は撃つたびに出るので使わない）
+      // 陰陽の系統（family yinyang）のダイスごとに、縦の列（col）と横の列（row）が両方そろっているかを lineStatus で見る（読むだけ）。
+      // 前の状態はダイスごとに WeakMap に覚え、「調和でない（初めて見た）→ 調和」に変わったときだけ鳴らす。崩れたら false に戻す（また組めばもう一度鳴る）。
+      // 付けた時点で調和になっているダイスは鳴らさない（つなぎ直し・作り直しで盤面ができたとき）。同じ瞬間に何個なっても1回（ids ごと）
+      const was = new WeakMap(), isYY = d => { const X = RD.DICE[d.type]; return !!X && (d.type === 'yinyang' || X.family === 'yinyang'); };
+      const scan = sound => { let n = 0, pips = 0; const b = game.board || [];
+        for (let i = 0; i < b.length; i++) { const d = b[i]; if (!d || !isYY(d)) continue;
+          const ln = game.lineStatus(i, d.type), on = !!(ln && ln.col && ln.row);
+          if (on && !was.get(d)) { n++; pips = Math.max(pips, d.pips | 0); }
+          was.set(d, on); }
+        if (sound && n && !game.over) for (const id of ids) trigger(id, { pips }); };
+      try { scan(false); } catch (e) {}
+      let next = 0;
+      offs.push(game.on('postStep', () => { if (game.t < next) return; next = game.t + 0.2; try { scan(true); } catch (e) {} }));
       continue;
     }
     if (ev === 'fx' || ev === 'note') continue;   // 下でまとめて見る
