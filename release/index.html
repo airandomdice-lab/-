@@ -391,6 +391,8 @@ body.nui-on[data-scr="battle"] .n-shell{display:none}
 .n-three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .n-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .n-pill{background:#fff;border:2px solid #5a6aa8;border-bottom-width:4px;border-radius:12px;color:#3a4fc0;font-size:13px;font-weight:900;padding:10px 4px;line-height:1.25}
+.n-pill.on{background:#3a4fc0;color:#fff}
+#nRmModeBox{margin:6px 0}
 .n-pill:disabled{color:#8a90a8;border-color:#b3b9cc;background:#dfe2ea;opacity:1}
 .n-pill small{display:block;font-size:10px;color:#8a90a8}
 .n-sheet{max-width:560px;margin:0 auto;background:#12141a;color:var(--text);border-radius:14px;overflow:hidden;border:1px solid #2f3443}
@@ -471,6 +473,8 @@ body.rdr-compact .pu .pcls{font-size:10px;line-height:14px;min-width:15px;paddin
 /* リリース版 0.15.1：最初の召喚まで PU ボタンを薄くする（押すと案内が出る） */
 .pu button.rdr-lock{opacity:.38;filter:grayscale(.6)}
 #rdrPuHint{pointer-events:none;z-index:85}
+/* リリース版 0.17.0〜：協力ではハートを出さない */
+body.coopv .hearts{display:none!important}
 #rdrSafe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
 </style>
 </head>
@@ -590,7 +594,7 @@ body.rdr-compact .pu .pcls{font-size:10px;line-height:14px;min-width:15px;paddin
         <div class="n-deck"><div class="n-deck5" id="nCoDeck"></div></div>
         <button class="n-quick" id="nCoQuick">🏆 クイックマッチ<small id="nCoQuickSub"></small></button>
         <div class="n-two" style="margin-top:8px">
-          <button class="n-pill" disabled>オンライン<br><small>準備中</small></button>
+          <button class="n-pill" id="nCoRoomMake">オンライン<br>ルーム作成</button><button class="n-pill" id="nCoRoomJoin">オンライン<br>参加</button>
         </div>
       </div>
     </div>
@@ -746,6 +750,7 @@ body.rdr-compact .pu .pcls{font-size:10px;line-height:14px;min-width:15px;paddin
         <div class="n-code" id="nRmCode">…</div>
         <div class="n-two" id="nRmCodeBtns"><button class="n-pill" id="nRmCopy">番号をコピー</button><button class="n-pill" id="nRmShare">リンクを送る</button></div>
         <div class="n-onmsg" id="nRmMsg"></div>
+        <div class="n-two" id="nRmModeBox"><button class="n-pill" id="nRmModeVs">対戦</button><button class="n-pill" id="nRmModeCo">協力</button></div>
         <div id="nRmRule"></div>
         <div class="n-dtabs" id="nRmTabs"></div>
         <div class="n-deck"><div class="n-deck5" id="nRmDeck"></div></div>
@@ -1138,8 +1143,8 @@ const INIT_CLASS = { N: 1, R: 3, H: 5, L: 7, D: 15 }; // D：デーモン（ア�
 const PU_COST = [0, 100, 200, 400, 700]; // Lv1→2:100 …
 const TRACK_LEN = 12.0;
 const AI_API_VERSION = 1; // 自動操作AIの観測・操作の形式の版（互換が崩れる変更で上げる）
-const SIM_NAME = 'AnotherRD';       // アナザーランダムダイス（AIRandomDicesim 6.0.0τ から分岐。0.1.0〜 名前を分けた。0.8.2〜 本筋 7.1.7、0.13.0〜 本筋 8.1.1 を取り込み。0.14.0〜 限界突破。0.14.1〜 本筋 8.1.4 の見た目。0.15.0〜 本筋 8.2.2、0.16.0〜 本筋 8.3.1 を取り込み。0.16.1〜 全体のHPの倍率 hpScale。0.17.0〜 本筋 8.5.2 を取り込み。0.17.1〜 EXダイスの数値を性能値の表に。0.18.0〜 本筋 8.6.0、0.18.1〜 本筋 8.6.1 を取り込み。0.19.0〜 パープルクラブEX。0.19.1〜 本筋 8.6.2 を取り込み）
-const SIM_VERSION = '0.19.1';      // シミュレータ本体の版。エンジン・仕様を変えたら必ず上げる（REPLAY_GUIDE §6）
+const SIM_NAME = 'AnotherRD';       // アナザーランダムダイス（AIRandomDicesim 6.0.0τ から分岐。0.1.0〜 名前を分けた。0.8.2〜 本筋 7.1.7、0.13.0〜 本筋 8.1.1 を取り込み。0.14.0〜 限界突破。0.14.1〜 本筋 8.1.4 の見た目。0.15.0〜 本筋 8.2.2、0.16.0〜 本筋 8.3.1 を取り込み。0.16.1〜 全体のHPの倍率 hpScale。0.17.0〜 本筋 8.5.2 を取り込み。0.17.1〜 EXダイスの数値を性能値の表に。0.18.0〜 本筋 8.6.0、0.18.1〜 本筋 8.6.1 を取り込み。0.19.0〜 パープルクラブEX。0.19.1〜 本筋 8.6.2、0.20.0〜 本筋 8.7.0（オンライン協力）を取り込み）
+const SIM_VERSION = '0.20.0';      // シミュレータ本体の版。エンジン・仕様を変えたら必ず上げる（REPLAY_GUIDE §6）
 const REPLAY_FORMAT_VERSION = 1;  // リプレイ（記録ファイル）の形式の版（練習 rd-replay）
 const BATTLE_REPLAY_FORMAT_VERSION = 1; // 対戦リプレイ（rd-replay-battle）の形式の版
 const COOP_REPLAY_FORMAT_VERSION = 1;   // 協力リプレイ（rd-replay-coop）の形式の版（8.0.0〜）
@@ -10480,9 +10485,9 @@ for (const id of Object.keys(FAMILIES)) makeAgent(id, FAMILIES[id]);
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.16.1';
+RD.RELEASE_VERSION = '0.17.0';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
-RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '0.19.1', fp: '0cb96b12f148a470', hash: 'c01ad6df9c64d42e' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
+RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '0.20.0', fp: '0cb96b12f148a470', hash: 'cca9734caba57dac' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
 </script>
 <script>
 var RDR_DATA = (typeof RDR_DATA !== 'undefined' && RDR_DATA) || {};
@@ -10951,8 +10956,16 @@ RDR_DATA_FILE('catch', { version: '1.0.0', date: '2026-12-11' }, {
 // 版 1.6.0・2026-12-11。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // versions：新しい版から順に。items は友人に見せる短い文（作業の細かい話は CHANGES_Release に書く）
-RDR_DATA_FILE('changes', { version: '1.11.0', date: '2026-12-12' }, {
+RDR_DATA_FILE('changes', { version: '1.12.0', date: '2026-12-12' }, {
   versions: [
+    { version: '0.17.0', date: '2026-12-12', items: [
+      'オンライン協力ができるようになりました（協力の窓の「オンライン ルーム作成・参加」。部屋の中で対戦／協力を選べます）。報酬は協力のクイックマッチと同じで、2人それぞれがもらえます',
+      'この版から通信の形が変わったので、前の版の人とはつながりません（「相手と版が違います」と出たら、アプリを開き直して更新してください）',
+      '対戦で勝ったときの演出が豪華になりました（タップで飛ばせます）',
+      '協力で最高記録を更新したときと、ウェーブ初達成の報酬が分かりやすくなりました',
+      'ホームに「協力の記録」（最高ウェーブ・次の初達成・集めた報酬）を出しました',
+      '協力では、残り体力のハートを出さないようにしました',
+    ] },
     { version: '0.16.1', date: '2026-12-12', items: [
       'トロフィー9,500 の「伝説10連」を受け取れるようになりました（ガチャの伝説と同じ抽選で伝説10個。カードをめくって見せます）',
     ] },
@@ -11842,14 +11855,25 @@ function coopReward(g) {
   return { gems, cnt, waves: done.length };
 }
 // 協力の結果で1回だけ払う（同じ試合では2回払わない）。セーブ：石・遊んだ回数・最高ウェーブ
-function payCoop(match, g) {
+//   opt（0.17.0〜。オンライン協力）：{ noReward: true, why }＝この人だけ報酬なし（期限付きダイス・EX を使った・降参した）。2人それぞれの端末で、自分のセーブに払う
+//   返す：{ gems, cnt, waves, first, prevBest（前の最高ウェーブ）, newBest（最高を更新したか）, wave }
+function payCoop(match, g, opt) {
   if (!match || !match.coop || !match.over || match._rdrPaid) return null;
   match._rdrPaid = true;
-  if (noReward(match)) return { noReward: true, gems: 0, cnt: {}, waves: 0, first: { list: [], gems: 0 } };   // 0.13.0〜：期限付きダイスを使った試合は報酬なし（記録も動かさない）
-  const r = coopReward(g || match.games[0]);
-  SAVE.update(d => { d.gems += r.gems; d.coop.plays++; d.coop.best = Math.max(d.coop.best, match.wave | 0); r.first = payFirst(d, 'coop', match.wave | 0); });
+  if (noReward(match) || (opt && opt.noReward)) return { noReward: true, why: opt && opt.why || 'temp', gems: 0, cnt: {}, waves: 0, first: { list: [], gems: 0 } };   // 0.13.0〜：期限付きダイスを使った試合は報酬なし（記録も動かさない）
+  const r = coopReward(g || match.games[0]), wave = match.wave | 0;
+  SAVE.update(d => { r.prevBest = d.coop.best | 0; d.gems += r.gems; d.coop.plays++; d.coop.best = Math.max(d.coop.best, wave); r.first = payFirst(d, 'coop', wave); });
+  r.wave = wave; r.newBest = wave > r.prevBest;
   return r;
 }
+// 協力の初達成報酬をどこまで集めたか（0.17.0〜。ホームの「協力の記録」）：{ best, got, total, next: { wave, gems }|null, list: [{ wave, gems, done, at }] }
+function coopFirstInfo(d) {
+  d = d || S(); const rec = (d.first && d.first.coop) || {}, list = firstTable('coop').map(x => ({ wave: x.wave, gems: x.gems, done: !!rec[x.wave], at: rec[x.wave] || 0 }));
+  const got = list.filter(x => x.done).reduce((a, x) => a + x.gems, 0), total = list.reduce((a, x) => a + x.gems, 0);
+  return { best: (d.coop && d.coop.best) | 0, plays: (d.coop && d.coop.plays) | 0, got, total, next: list.find(x => !x.done) || null, list };
+}
+// オンライン協力（0.17.0〜）：自分のデッキに期限付きダイス・EX が入っているか（その人だけ報酬なし）
+function deckNoReward(deck) { deck = deck || []; return deckUsesTemp(deck) || deck.some(t => E().DICE[t] && E().DICE[t].ex); }
 // ウェーブ初達成報酬（0.11.0〜）：報酬のあるウェーブの一覧 [{ wave, gems }]
 function firstTable(mode) {
   const out = [];
@@ -12388,7 +12412,7 @@ return { roadSteps, rewardState, pendingRewards, syncReady, ensureReady, claimRe
   CONFIG, DATA, TUNE, CHECK, BANDS, bandFor, poolList, pickEntry, sourceFor, pickForced, settleLevels, deathWaveFor, validateData, setClock, now, rawNow, pickupNow, pickupWeek, pickupOn, catchOf, drawPickupBonus, traitList, traitUnlocked, traitReady, canUnlockTrait, unlockTrait, traitFor, grantTrophyItems, ensureTrophyItems, itemCapClass, applyDiceOverrides, tempOf, activeTemps, upOf, canUse, usingTemp, playCls, deckUsesTemp, noReward, pickW, RARS, RAR_NAME, pools, rarityOf, obtainable, allIds, owned, cls, unlockCls, needFor, progress, isMax, give, crit, critOf,
   starterIds, starterDice, ensureStarter, legendPool, legendTarget, trophyClassOf, grantTrophyRewards, effRates, canPull, pull, summarize, drawLegends, simulate, drawsFor, fixDeck, deckOk, bagList, coopReward, payCoop,
   streakBonus, applyBattle, payBattle, curTc, hpScaleFor, bandOf, randomDeck, makeOpponent, oppParts, compose, pickFor, deckLists, KIND_LABEL,
-  rankOf, tcInfo, firstTable, payFirst, trophyCap, capNextClass, dicePoint, deckPoint, myDeckPoint, spreadCls, spreadCrit, distWeight, pickByDistance, coopBand, coopRandomDeck, makeCoopMate, COOP_LABEL, skinList, skinCap, skinOwned, skinLevel, skinPlayLevel, canBuySkin, buySkin, canLevelUpSkin, levelUpSkin, skinSel, setSkinSel, setBlessLv, grantSkinRewards, ensureSkinRewards, bossListFor };
+  rankOf, tcInfo, firstTable, payFirst, coopFirstInfo, deckNoReward, trophyCap, capNextClass, dicePoint, deckPoint, myDeckPoint, spreadCls, spreadCrit, distWeight, pickByDistance, coopBand, coopRandomDeck, makeCoopMate, COOP_LABEL, skinList, skinCap, skinOwned, skinLevel, skinPlayLevel, canBuySkin, buySkin, canLevelUpSkin, levelUpSkin, skinSel, setSkinSel, setBlessLv, grantSkinRewards, ensureSkinRewards, bossListFor };
 })();
 if (typeof module !== 'undefined' && module.exports && typeof document === 'undefined' && typeof window === 'undefined') module.exports = RDR; // node での検証用
 if (typeof RD !== 'undefined') RD.RDR = RDR;
@@ -12651,13 +12675,14 @@ function battleHtml(r) {
   }
   h += ROW(`ウェーブ ${r.wave}`, null, r.gemsW);
   if (r.first && r.first.list.length) h += ROW(`🎉 初達成 ${waveRanges(r.first.list)}`, null, r.first.gems);
-  h += `<tr class="tot"><th>合計</th><td>🏆 ${r.dTrophy >= 0 ? '+' : ''}${r.dTrophy}</td><td>💎 +${r.gems + fg}</td></tr></table>`;
+  h += `<tr class="tot"><th>合計</th><td>🏆 <span data-to="${r.dTrophy}" data-pre="${r.dTrophy >= 0 ? '+' : ''}">${r.dTrophy >= 0 ? '+' : ''}${r.dTrophy}</span></td><td>💎 <span data-to="${r.gems + fg}" data-pre="+">+${r.gems + fg}</span></td></tr></table>`;   // data-to：勝ったときに数字で増えていく（0.17.0〜）
   if (r.capped || (r.atCap && r.win)) h += `<div class="g-cap">🔒 クラス ${RDR.capNextClass()} は準備中です（いまはトロフィー ${r.cap.toLocaleString('en-US')} まで）。上限では勝ってもトロフィーと連勝は増えませんが、その分の石はもらえます</div>`;
   if (r.test) h += `<div class="g-up">🛠 テスト：この試合はトロフィーと石を動かしていません</div>`;
-  h += `<div class="g-tr">🏆 <b>${r.trophy}</b>（${r.rank ? esc(r.rank) : 'クラス ' + r.tc}）${r.streak >= 2 ? `・${r.streak}連勝中` : ''}<br><small>最高 ${r.trophyMax}・のこりの石 ${SAVE.get().gems}</small></div>`;
+  if (r.win === true && r.streak >= 2 && !r.capped) h += `<div class="g-streak">🔥 <b>${r.streak}</b> 連勝！<small>連勝ボーナス 🏆 +${r.bonus}</small></div>`;   // 0.17.0〜：連勝を強調
+  h += `<div class="g-tr">🏆 <b data-from="${r.trophy - r.dTrophy}" data-to="${r.trophy}">${r.trophy}</b>（${r.rank ? esc(r.rank) : 'クラス ' + r.tc}）${r.streak >= 2 ? `・${r.streak}連勝中` : ''}<br><small>最高 ${r.trophyMax}・のこりの石 <span data-from="${SAVE.get().gems - r.gems - fg}" data-to="${SAVE.get().gems}">${SAVE.get().gems}</span></small></div>`;
   const cn = (c, k) => k ? esc(k) : `クラス ${c}`;
   if (r.cFrom != null && (r.cFrom !== r.tc || r.rankFrom !== r.rank)) { const up = r.dTrophy > 0;
-    h += `<div class="g-cls ${up ? 'up' : 'dn'}">${up ? '▲' : '▼'} ${cn(r.cFrom, r.rankFrom)} → <b>${cn(r.tc, r.rank)}</b></div>`; }
+    h += `<div class="g-cls ${up ? 'up' : 'dn'}">${up ? '<em>クラスアップ！</em>' : ''}${up ? '▲' : '▼'} ${cn(r.cFrom, r.rankFrom)} → <b>${cn(r.tc, r.rank)}</b></div>`; }
   // 0.16.0〜：トロフィーの報酬は自動で配らない。届いたらトロフィーの道で受け取る
   if (r.newReady && r.newReady.length) h += `<div class="g-up g-road">🎁 新しい報酬が届きました！ ホームの「トロフィーの道」で受け取れます${r.readyN > 1 ? `（受け取れる報酬 ${r.readyN}）` : ''}</div>`;
   else if (r.readyN) h += `<div class="g-up">🎁 トロフィーの道に、受け取っていない報酬があります（${r.readyN}）</div>`;
@@ -12798,8 +12823,9 @@ window.RDR_HOME = {
     const rdy = RDR.pendingRewards().length;   // 0.16.0〜：受け取れる報酬があれば赤い点
     box.innerHTML = `<button class="tc-rw${rdy ? ' has' : ''}" id="trBtn">${RDR_ICON.svg('trophy')}<span class="tx"><b>トロフィーの道</b><small>${rdy ? `🎁 受け取れる報酬が ${rdy} つあります` : nx ? `次：${esc(nx.where)}　${esc(nx.label)}` : 'すべて受け取りました'}</small></span>${rdy ? `<i class="rdot">${rdy}</i>` : ''}<span class="ar">›</span></button>`
       + (wall ? `<div class="tc-cap">🔒 クラス ${capC} は準備中（いまはトロフィー ${f(cap)} まで）</div>` : '')
+      + coBtnHtml()   // 0.17.0〜：協力の記録（最高ウェーブ・次の初達成・集めた割合）
       + (window.RDR_SHOP ? window.RDR_SHOP.homeNote() : '');   // 0.13.0〜：期限付きダイスを使っているデッキは報酬なし
-    $('trBtn').onclick = trOpen;
+    $('trBtn').onclick = trOpen; if ($('coBtn')) $('coBtn').onclick = coOpen;
     if (TEST) twHomeBtn();
   },
 };
@@ -12867,7 +12893,55 @@ function nextReward() {   // 0.16.0〜：道の段から（頭打ちより上・
 const stepName = st => st.rank != null ? RDR.rankNameOf(st.rank) : st.c ? `クラス ${st.c}` : `🏆 ${st.at.toLocaleString('en-US')}`;
 function rwLabel(x) { if (x.kind === 'legend10') return `伝説${x.n || 10}連`; return x.kind === 'die' ? `伝説 ${DN(x.id)}` : x.kind === 'skin' ? `スキン ${FN(x.id)}` : x.kind === 'item' ? itemLabel(x.it) : x.kind === 'pool' ? `${DN(x.id)}（プールに入る）` : x.label || '準備中'; }
 // ######## トロフィー報酬（0.11.0 のトロフィーの道を 0.14.0 で作り直した）：クラスごとの報酬・受け取り・準備中・今いる所 ########
+const FX_CSS = `
+/* 勝利の演出（0.17.0〜） */
+#mResult.rdr-win .n-win{position:relative;overflow:hidden;border:3px solid #ffcf4d;box-shadow:0 0 0 3px #ffcf4d55,0 0 30px #ffcf4d88}
+#mResult.rdr-win .n-win::before{content:'';position:absolute;left:50%;top:40px;width:900px;height:900px;margin:-450px 0 0 -450px;background:repeating-conic-gradient(from 0deg,#fff6c055 0 10deg,#fff0 10deg 20deg);animation:fxRays 9s linear infinite;pointer-events:none;z-index:0;opacity:.8}
+#mResult.rdr-win .n-res{position:relative;z-index:1}
+#mResult.rdr-win #nResTitle{font-size:46px;background:linear-gradient(#fff6b0,#ffcf4d 45%,#e88a10);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 3px 0 #8a4a00) drop-shadow(0 0 12px #ffd24a);animation:fxTitle .9s cubic-bezier(.2,1.6,.4,1) both;letter-spacing:6px}
+@keyframes fxTitle{0%{transform:scale(3.2) rotate(-8deg);opacity:0}55%{transform:scale(.88) rotate(2deg);opacity:1}100%{transform:scale(1) rotate(0)}}
+@keyframes fxRays{to{transform:rotate(360deg)}}
+#mResult.rdr-win .g-bt tr{animation:fxRow .4s ease-out both;animation-delay:calc(var(--r,0) * .22s + .6s)}
+@keyframes fxRow{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
+#mResult.rdr-win .g-bt tr.tot td{font-size:18px}
+#mResult [data-to].pop{animation:fxPop .35s ease-out}@keyframes fxPop{50%{transform:scale(1.35);color:#e88a10}}
+#mResult .g-bt td span,#mResult .g-tr b,#mResult .g-rw b{display:inline-block}
+.g-streak{margin:8px auto 2px;display:inline-block;padding:4px 14px;border-radius:20px;background:linear-gradient(90deg,#ff6b3d,#ffb020);color:#fff;font-weight:900;font-size:17px;text-shadow:0 1px 0 #8a2a00}.g-streak b{font-size:24px}.g-streak small{display:block;font-size:11px;color:#fff6d0}
+#mResult.rdr-win .g-streak{animation:fxStreak 1s ease-in-out 1.6s both,fxPulse 1.4s ease-in-out 2.6s infinite}
+@keyframes fxStreak{0%{transform:scale(0);opacity:0}60%{transform:scale(1.25);opacity:1}100%{transform:scale(1)}}
+@keyframes fxPulse{50%{transform:scale(1.07);box-shadow:0 0 16px #ffb020}}
+.g-cls em{display:block;font-style:normal;font-size:12px;letter-spacing:2px}
+#mResult.rdr-win .g-cls.up b{color:#fff;text-shadow:0 1px 0 #0a5a2a}
+#mResult.rdr-win .g-cls.up{animation:fxStreak .9s ease-out 2s both;background:linear-gradient(90deg,#5fd38a,#28a854);color:#fff;border-radius:12px;padding:6px;font-size:18px;box-shadow:0 0 14px #5fd38a}
+#rdrConfetti{position:fixed;inset:0;pointer-events:none;z-index:9999;overflow:hidden}
+#rdrConfetti i{position:absolute;top:-20px;border-radius:2px;animation:fxFall linear both}
+@keyframes fxFall{0%{transform:translate(0,0) rotate(0)}100%{transform:translate(var(--dx),110vh) rotate(var(--rt))}}
+#mResult.fx-skip *,#mResult.fx-skip .n-win::before{animation:none!important}
+/* 協力の結果（0.17.0〜） */
+.g-best{margin:6px auto 8px;padding:8px 6px;border-radius:14px;background:linear-gradient(90deg,#ff9a3c,#ff4f7b,#8a4dff);color:#fff;font-size:19px;font-weight:900;text-shadow:0 2px 0 rgba(0,0,0,.3)}.g-best b{font-size:30px;color:#fff}.g-best small{display:block;font-size:12px;color:#ffeaf0}
+#mResult.rdr-cofx .g-best{animation:fxStreak .9s cubic-bezier(.2,1.6,.4,1) .2s both}
+.g-first{margin-top:8px;background:#fff7dc;border:2px solid #f0c040;border-radius:12px;padding:6px}.g-first .gf-h{color:#8a5a00;font-size:14px}.g-first .gf-h b{color:#b5650a;font-size:18px}
+.g-first .gf-l{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:4px}
+.g-first .gf{display:inline-flex;flex-direction:column;align-items:center;min-width:44px;background:#fff;border:2px solid #f0c040;border-radius:9px;padding:2px 4px;font-size:12px;color:#3a2a00}.g-first .gf i{font-style:normal;font-size:10px;color:#1f6fd8}
+#mResult.rdr-cofx .g-first .gf{animation:fxChip .35s cubic-bezier(.2,1.6,.4,1) both;animation-delay:calc(var(--i) * var(--gfst,220ms) + .5s)}
+@keyframes fxChip{0%{transform:scale(0) translateY(10px);opacity:0}100%{transform:none;opacity:1}}
+/* ホームの協力の記録（0.17.0〜） */
+.co-rw{display:flex;align-items:center;gap:8px;width:100%;max-width:420px;margin:6px auto 0;border:2px solid #5fd3ff;border-radius:14px;background:linear-gradient(90deg,#123a7e,#1f2a7e);color:#fff;padding:6px 10px;text-align:left}
+.co-rw .em{font-size:30px;flex:none}.co-rw .tx{flex:1;min-width:0}.co-rw b{display:block;font-size:15px}.co-rw small{display:block;font-size:11.5px;color:#bfe9ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.co-rw .ar{font-size:22px;font-weight:900;color:#5fd3ff}
+.co-bar{position:relative;height:11px;border-radius:6px;background:#2d356e;overflow:hidden;margin-top:3px}.co-bar i{display:block;height:100%;background:linear-gradient(90deg,#5fd3ff,#3a8cff)}.co-bar span{position:absolute;inset:0;text-align:center;font-size:9px;font-weight:900;line-height:11px;text-shadow:0 1px 0 #000}
+#coWin{position:fixed;inset:0;z-index:99970;background:rgba(10,14,40,.72);overflow:auto;-webkit-overflow-scrolling:touch}
+#coWin .co-in{background:linear-gradient(#1e3f8f,#151a52);color:#e8ebff;max-width:520px;margin:10px auto 40px;border-radius:16px;padding:0 10px 14px;font-size:13px;border:2px solid #5fd3ff}
+#coWin .co-top{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:linear-gradient(#24499f,#1e3f8f);padding:10px 4px 8px;font-weight:900;font-size:18px;border-bottom:1px solid #5fd3ff;z-index:1}
+#coWin .co-top button{font-size:13px;padding:5px 14px;border-radius:9px;border:none;background:#e0475b;color:#fff;font-weight:900}
+#coWin .co-sum{font-size:12.5px;color:#c9e6ff;margin:8px 2px;line-height:1.6}#coWin .co-sum b{color:#fff;font-size:15px}
+#coWin .co-g{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+#coWin .co-c{background:rgba(8,10,34,.55);border:2px solid #3a46b0;border-radius:9px;text-align:center;padding:4px 2px;font-weight:900;font-size:12px}#coWin .co-c i{display:block;font-style:normal;font-size:10.5px;color:#7fd8ff}
+#coWin .co-c.done{border-color:#3fd46a;background:rgba(40,120,60,.35)}#coWin .co-c.done::after{content:'✔';display:block;font-size:11px;color:#3fd46a}
+#coWin .co-c.next{border-color:#ffd66b;box-shadow:0 0 10px #ffd66b}#coWin .co-c.next::after{content:'次';display:block;font-size:10px;color:#ffd66b}
+#coWin .co-s{margin:10px 0 4px;font-weight:900;color:#ffd66b}
+`;
 function trInit() {
+  { const st0 = document.createElement('style'); st0.textContent = FX_CSS; document.head.appendChild(st0); }
   const st = document.createElement('style');
   st.textContent = `#trWin{position:fixed;inset:0;z-index:99970;background:rgba(10,14,40,.72);overflow:auto;-webkit-overflow-scrolling:touch}
 #trWin .tr-in{background:linear-gradient(#26308f,#151a52);color:#e8ebff;max-width:520px;margin:10px auto 40px;border-radius:16px;padding:0 10px 14px;font-size:13px;border:2px solid #5a6cff}
@@ -12945,6 +13019,24 @@ function trInit() {
   document.head.appendChild(st);
   const w = document.createElement('div'); w.id = 'trWin'; w.style.display = 'none'; w.innerHTML = '<div class="tr-in" id="trIn"></div>'; document.body.appendChild(w);
   w.addEventListener('click', e => { if (e.target === w) trClose(); });
+}
+// ######## 協力の記録（0.17.0〜）：ホームのボタンと、初達成の表 ########
+function coBtnHtml() {
+  const I = RDR.coopFirstInfo(), f = n => n.toLocaleString('en-US'), pc = I.total ? Math.round(100 * I.got / I.total) : 0;
+  return `<button class="co-rw" id="coBtn"><span class="em">🤝</span><span class="tx"><b>協力の記録　最高 W${I.best}</b><small>${I.next ? `次は W${I.next.wave} で 💎${f(I.next.gems)}` : '初達成の報酬はすべて受け取りました'}</small>`
+    + `<div class="co-bar"><i style="width:${pc}%"></i><span>初達成 💎 ${f(I.got)} / ${f(I.total)}</span></div></span><span class="ar">›</span></button>`;
+}
+function coOpen() {
+  const I = RDR.coopFirstInfo(), f = n => n.toLocaleString('en-US');
+  let w = $('coWin'); if (!w) { w = document.createElement('div'); w.id = 'coWin'; document.body.appendChild(w); w.addEventListener('click', e => { if (e.target === w) w.style.display = 'none'; }); }
+  const sec = (title, L) => L.length ? `<div class="co-s">${title}</div><div class="co-g">${L.map(x => `<div class="co-c${x.done ? ' done' : ''}${I.next && x.wave === I.next.wave ? ' next' : ''}">W${x.wave}<i>💎${f(x.gems)}</i></div>`).join('')}</div>` : '';
+  const L = I.list;
+  w.innerHTML = `<div class="co-in"><div class="co-top"><span>🤝 協力の初達成報酬</span><button id="coX">閉じる</button></div>`
+    + `<div class="co-sum">最高 <b>W${I.best}</b>・遊んだ回数 ${f(I.plays)}<br>集めた初達成報酬 <b>💎 ${f(I.got)}</b> / ${f(I.total)}（${I.total ? Math.round(100 * I.got / I.total) : 0}%）<br>${I.next ? `次は <b>W${I.next.wave}</b> で 💎${f(I.next.gems)}` : 'すべて受け取りました'}<br><small>そのウェーブに初めて入ると、1回だけもらえます（協力のクイックマッチ・オンライン協力）。</small></div>`
+    + sec('W1〜W10（1ウェーブごと）', L.filter(x => x.wave <= 10)) + sec('W11〜W20', L.filter(x => x.wave > 10 && x.wave <= 20)) + sec('W21〜（10ウェーブごと）', L.filter(x => x.wave > 20))
+    + `</div>`;
+  w.style.display = ''; $('coX').onclick = () => { w.style.display = 'none'; };
+  const n = w.querySelector('.co-c.next'); if (n) n.scrollIntoView({ block: 'center' });
 }
 function trOpen() { trRender(); $('trWin').style.display = ''; const n = document.querySelector('#trWin .tr-row.now') || document.querySelector('#trWin .tr-row.best'); if (n) n.scrollIntoView({ block: 'center' }); RDR.markRoadSeen(); }
 function trClose() { $('trWin').style.display = 'none'; window.RDR_HOME.render(); }
@@ -13302,17 +13394,69 @@ window.RDR_COOP = {
 // 報酬なしの試合（0.13.0〜。期限付きダイスを使った）の結果の窓
 const NOREW_HTML = r => `<div class="g-rw"><div class="g-up" style="color:#b0203a">⏳ 期限付きダイスを使ったので、この試合は報酬なしです</div><small>トロフィー・ガチャ石・連勝・ウェーブ初達成は動きません</small>${r ? `<div class="g-tr">🏆 <b>${r.trophy}</b>（クラス ${r.tc}）${r.streak >= 2 ? `・${r.streak}連勝中` : ''}</div>` : ''}</div>`;
 window.RDR_REWARD = {
+reset: fxReset,
 battle(match, g) {
+  fxReset();
   if (RUN && RUN.env.noCount) { if (!match || match._rdrPaid || !match.over) return ''; match._rdrPaid = true; return `<div class="g-rw"><div class="g-up">🛠 テスト：この試合はトロフィーと石を動かしていません</div></div>`; } // 0.9.2〜
-  const r = RDR.payBattle(match, g, false); return r && r.noReward ? NOREW_HTML(r) : battleHtml(r); },
+  const r = RDR.payBattle(match, g, false); if (r && r.noReward) return NOREW_HTML(r);
+  if (r && r.win === true) setTimeout(() => winFx(r), 0);   // 0.17.0〜：勝ったときの演出
+  return battleHtml(r); },
 battleQuit(match, g) { if (RUN && RUN.env.noCount) { if (match) match._rdrPaid = true; return null; } return RDR.payBattle(match, g, true); }, // 途中で降参してホームへ：負けとして数える
-coop(match, g) {
-  const r = RDR.payCoop(match, g); if (!r) return '';
-  if (r.noReward) return NOREW_HTML(null);
-  const R = RDR.CONFIG.reward.coop, parts = Object.keys(r.cnt).map(k => `${KIND_NAME[k] || k} ${r.cnt[k]}×${R[k]}`);
-  const F = r.first && r.first.list.length ? `<div class="g-up">🎉 ウェーブ初達成 ${waveRanges(r.first.list)}（💎 +${r.first.gems}）</div>` : '';
-  return `<div class="g-rw">💎 ガチャ石 <b>+${r.gems + (r.first ? r.first.gems : 0)}</b>${parts.length ? `<small>（${esc(parts.join('・'))}）</small>` : '<small>（越えたウェーブなし）</small>'}${F}<br><small>のこり ${SAVE.get().gems}</small></div>`;
-} };
+coop(match, g, opt) {
+  fxReset();
+  const r = RDR.payCoop(match, g, opt); if (!r) return '';
+  if (r.noReward) return r.why === 'surrender' ? `<div class="g-rw"><div class="g-up" style="color:#b0203a">🏳 降参したので、この試合は報酬なしです</div><small>ガチャ石・ウェーブ初達成・最高記録は動きません（相方はいつもどおりもらえます）</small></div>` : NOREW_HTML(null);
+  return coopHtml(r);
+},
+// オンライン協力（0.17.0〜）：自分のセーブに払う。期限付きダイス・EX を使った人・降参した人は、その人だけ報酬なし
+coopOnline(match, g, info) { info = info || {}; return this.coop(match, g, info.surrender ? { noReward: true, why: 'surrender' } : info.noReward ? { noReward: true, why: 'temp' } : null); },
+};
+// 協力の結果（0.17.0〜：最高記録の更新・初達成を1つずつ出す）
+function coopHtml(r) {
+  const R = RDR.CONFIG.reward.coop, parts = Object.keys(r.cnt).map(k => `${KIND_NAME[k] || k} ${r.cnt[k]}×${R[k]}`), fl = r.first ? r.first.list : [], fg = r.first ? r.first.gems : 0;
+  let h = '';
+  if (r.newBest) h += `<div class="g-best">🏆 最高記録更新！ <b>W${r.wave}</b><small>${r.prevBest ? `（前は W${r.prevBest}）` : '（はじめての記録）'}</small></div>`;
+  h += `💎 ガチャ石 <b data-to="${r.gems + fg}" data-pre="+">+${r.gems + fg}</b>${parts.length ? `<small>（${esc(parts.join('・'))}）</small>` : '<small>（越えたウェーブなし）</small>'}`;
+  if (fl.length) h += `<div class="g-first"><div class="gf-h">🎉 ウェーブ初達成 ${fl.length > 1 ? `（${fl.length}）` : ''}　💎 <b class="gf-sum" data-to="${fg}" data-pre="+">+${fg}</b></div><div class="gf-l">${fl.map((x, i) => `<span class="gf" style="--i:${i}">W${x.wave}<i>💎${x.gems.toLocaleString('en-US')}</i></span>`).join('')}</div></div>`;
+  h += `<br><small>のこり ${SAVE.get().gems.toLocaleString('en-US')}</small>`;
+  setTimeout(() => coopFx(r), 0);
+  return `<div class="g-rw">${h}</div>`;
+}
+// ######## 結果の演出（0.17.0〜）：勝利（文字・紙吹雪・光・数字が増える・連勝とクラスアップの強調）、協力（最高記録・初達成を1つずつ）。タップで飛ばせる ########
+let fxSkip = false, fxTimers = [];
+const RES = () => $('mResult');
+
+function fxReset() { fxSkip = false; fxTimers.forEach(clearTimeout); fxTimers = []; const m = RES(); if (!m) return; m.classList.remove('rdr-win', 'rdr-cofx', 'fx-skip'); const c = $('rdrConfetti'); if (c) c.remove(); }
+function fxEnd() { fxSkip = true; const m = RES(); if (m) m.classList.add('fx-skip'); fxTimers.forEach(clearTimeout); fxTimers = []; const c = $('rdrConfetti'); if (c) c.remove();
+  if (m) m.querySelectorAll('[data-to]').forEach(el => { el.textContent = fmtCnt(el, +el.dataset.to); }); }
+const fmtCnt = (el, v) => (el.dataset.pre || '') + Math.round(v).toLocaleString('en-US');
+// data-to の数字を data-from（なければ 0）から増やしていく（delay ms のあと ms かけて）
+function countUp(root, delay, ms) {
+  root.querySelectorAll('[data-to]').forEach(el => { const from = el.dataset.from != null ? +el.dataset.from : 0, to = +el.dataset.to; el.textContent = fmtCnt(el, from);
+    const t0 = performance.now() + delay, step = now => { if (fxSkip) { el.textContent = fmtCnt(el, to); return; } const k = (now - t0) / ms; if (k < 0) { requestAnimationFrame(step); return; }
+      const e = Math.min(1, k); el.textContent = fmtCnt(el, from + (to - from) * (1 - Math.pow(1 - e, 3))); if (e < 1) requestAnimationFrame(step); else el.classList.add('pop'); };
+    requestAnimationFrame(step); });
+}
+function fxArm(m) { m.addEventListener('pointerdown', fxTap, true); fxTimers.push(setTimeout(() => m.removeEventListener('pointerdown', fxTap, true), 5000)); }
+function fxTap(e) { const m = RES(); if (!m || fxSkip) return; if (e.target.closest && e.target.closest('button')) { fxEnd(); return; } e.stopPropagation(); fxEnd(); m.removeEventListener('pointerdown', fxTap, true); }
+function confetti(n) {
+  const c = document.createElement('div'); c.id = 'rdrConfetti'; const col = ['#ffd24a', '#ff6b85', '#5fd3ff', '#7cf08a', '#c58cf5', '#fff'];
+  for (let i = 0; i < n; i++) { const p = document.createElement('i'), w = 6 + Math.random() * 7;
+    p.style.cssText = `left:${Math.random() * 100}%;width:${w}px;height:${w * (0.4 + Math.random() * 0.8)}px;background:${col[i % col.length]};animation-delay:${(Math.random() * 1.4).toFixed(2)}s;animation-duration:${(2.4 + Math.random() * 1.8).toFixed(2)}s;--dx:${Math.round(Math.random() * 160 - 80)}px;--rt:${Math.round(Math.random() * 900 - 450)}deg`;
+    c.appendChild(p); }
+  document.body.appendChild(c); fxTimers.push(setTimeout(() => c.remove(), 5200));
+}
+function winFx(r) {
+  const m = RES(); if (!m) return; fxSkip = false; m.classList.add('rdr-win');
+  m.querySelectorAll('.g-bt tr').forEach((tr, i) => tr.style.setProperty('--r', i));
+  const n = m.querySelectorAll('.g-bt tr').length, d0 = 650 + n * 220;
+  countUp(m, d0, 1100); confetti(70); fxArm(m);
+}
+function coopFx(r) {
+  const m = RES(); if (!m) return; fxSkip = false; m.classList.add('rdr-cofx');
+  const fl = (r.first && r.first.list) || [], per = fl.length > 12 ? 90 : 220;
+  m.style.setProperty('--gfst', per + 'ms'); countUp(m, 500, Math.max(900, fl.length * per)); if (r.newBest) confetti(40); fxArm(m);
+}
 // 必要個数の表が変わったとき（0.12.0〜）：足りていれば続けて上がる
 { const d0 = JSON.parse(JSON.stringify(SAVE.get())); if (RDR.settleLevels(d0).length) SAVE.update(d => { RDR.settleLevels(d); }); }
 init();
@@ -15717,7 +15861,7 @@ V('dice', 'ax_aya_x_joker', Object.assign({}, RD.DICE.ax_aya_x_joker.view, {
 //       相手が止まっていた（アプリを離れていた）なら、戻ったときに代行した盤面を渡す。相手も動いていた（通信だけ切れた）なら、相手の盤面を優先する。
 const NET = (function () {
 'use strict';
-const PROTO = 4;          // 通信の形の版（両者で同じでなければつながない。3：本体 6.0.0β〜、4：6.0.0ε〜〔時間合わせ〕）
+const PROTO = 5;          // 通信の形の版（両者で同じでなければつながない。3：本体 6.0.0β〜、4：6.0.0ε〜〔時間合わせ〕、5：8.7.0〜〔オンライン協力〕）
 const H = 1 / 60;         // 1ステップの秒
 const SNAP_EVERY = 0.25;  // 自分の盤面データを送る間隔（秒）
 const TAKEOVER = 3.0;     // 相手から何秒届かなければ代行するか
@@ -16118,6 +16262,154 @@ class Session {
     return true;
   }
 }
+
+// ---------- 協力（オンライン。8.7.0〜）：ホストが試合を決める ----------
+// ホスト（mySide 0）が CoopMatch 全体（2人の盤面・共有の通路）を進めて決める。ゲストの操作は 'ci' でホストへ送り、ホストが相方の盤面に入れる。
+// ホストは試合の状態（cs）を COOP_SNAP 秒ごとと、ゲストの操作を入れた直後に送る。ゲストは届いた状態に置き換え、次が届くまで手元で先に進める（見た目のため。決着はしない）。
+const COOP_SNAP = 0.2;    // ホストが試合の状態を送る間隔（秒）
+const COOP_STALL = 1.5;   // ゲスト：ホストからこれ以上届かなければ、手元で先に進めるのをやめて待つ（秒）
+const M_SKIP = new Set(['cfg', 'cp', 'sideCfg', 'games', 'rng', 'auth', 'onOver']);
+// 試合（CoopMatch）全体を、2人の盤面と共有の敵の関係を保ったまま書き出す
+function snapM(m, full) {
+  const nodes = [], idx = new Map(), G = m.games;
+  const enc = v => {
+    if (v === null) return null;
+    const t = typeof v;
+    if (t === 'number') return Number.isFinite(v) ? v : { $: String(v) };
+    if (t === 'string' || t === 'boolean') return v;
+    if (t !== 'object') return { $: 'u' };
+    if (v === m) return { $: 'M' };
+    if (v === G[0]) return { $: 'G0' };
+    if (v === G[1]) return { $: 'G1' };
+    let i = idx.get(v);
+    if (i === undefined) {
+      i = nodes.length; idx.set(v, i); nodes.push(null);
+      if (Array.isArray(v)) nodes[i] = v.map(enc);
+      else { const o = {}; for (const k of Object.keys(v)) if (typeof v[k] !== 'function') o[k] = enc(v[k]); nodes[i] = { o }; }
+    }
+    return [i];
+  };
+  const km = {};
+  for (const key of Object.keys(m)) { if (M_SKIP.has(key) || typeof m[key] === 'function') continue; km[key] = enc(m[key]); }
+  const kg = G.map(g => { const k = {}; for (const key of Object.keys(g)) { if (SKIP.has(key) || (!full && LIGHT.has(key)) || typeof g[key] === 'function') continue; k[key] = enc(g[key]); } return k; });
+  return { m: km, g: kg, n: nodes, r: [G[0].rng.get(), G[1].rng.get(), m.rng.get()] };
+}
+function loadM(m, s) {
+  // ダイスの通し番号は盤面ごとなので、どちらの盤面のマスにあるダイスかで使い回す相手を決める
+  const G = m.games, dice = G.map(g => { const M = new Map(); for (const d of g.board) if (d) M.set(d.id, d); return M; }), en = new Map();
+  for (const e of m.enemies) en.set(e.id, e);
+  const N = s.n, out = new Array(N.length), owner = new Map();
+  s.g.forEach((sk, k) => { const b = sk.board; if (Array.isArray(b) && Array.isArray(N[b[0]])) for (const r of N[b[0]]) if (Array.isArray(r)) owner.set(r[0], k); });
+  for (let i = 0; i < N.length; i++) {
+    const n = N[i];
+    if (Array.isArray(n)) { out[i] = []; continue; }
+    const o = n.o; let t = null;
+    if (typeof o.id === 'number') {
+      if ('pips' in o && 'type' in o) { const k = owner.get(i); if (k != null) { t = dice[k].get(o.id); if (t) dice[k].delete(o.id); } }
+      else if ('hp' in o && 'kind' in o) { t = en.get(o.id); if (t) en.delete(o.id); }
+    }
+    if (t) for (const key of Object.keys(t)) delete t[key];
+    out[i] = t || {};
+  }
+  const dec = v => { if (v === null || typeof v !== 'object') return v; if (Array.isArray(v)) return out[v[0]];
+    const c = v.$; return c === 'u' ? undefined : c === 'M' ? m : c === 'G0' ? G[0] : c === 'G1' ? G[1] : Number(c); };
+  for (let i = 0; i < N.length; i++) {
+    const n = N[i], t = out[i];
+    if (Array.isArray(n)) for (let j = 0; j < n.length; j++) t.push(dec(n[j]));
+    else for (const key of Object.keys(n.o)) t[key] = dec(n.o[key]);
+  }
+  for (const key of Object.keys(m)) if (!M_SKIP.has(key) && typeof m[key] !== 'function' && !(key in s.m)) delete m[key];
+  for (const key of Object.keys(s.m)) m[key] = dec(s.m[key]);
+  G.forEach((g, k) => {
+    const sk = s.g[k];
+    for (const key of Object.keys(g)) if (!SKIP.has(key) && !LIGHT.has(key) && typeof g[key] !== 'function' && !(key in sk)) delete g[key];
+    for (const key of Object.keys(sk)) g[key] = dec(sk[key]);
+    if (!('shots' in sk)) { const alive = new Set(m.enemies), on = new Set(g.board); g.shots = (g.shots || []).filter(sh => sh && alive.has(sh.tgt) && sh.d && (on.has(sh.d) || sh.d.type)); }
+    if (!g.fx) g.fx = [];
+  });
+  if (s.r) { G[0].rng.set(s.r[0]); G[1].rng.set(s.r[1]); m.rng.set(s.r[2]); }
+}
+class OCoop extends RD.CoopMatch {
+  constructor(start, auth) {
+    super({ cfg: start.cfg, sides: start.sides, seed: start.seed, host: 0 });
+    hide(this, 'auth', !!auth); hide(this, 'onOver', null);
+    this.games.forEach((g, k) => { g.rng = netRng(mix(start.seed, 2000 + k, 5)); });
+    this.rng = netRng(mix(start.seed, 2100, 5));
+  }
+  // ゲストは手元の予測でゴールしても決着にしない（敵を消すだけ。ホストの状態で直る）
+  coopLeak(G, e) { if (!this.auth) { e.alive = false; return; } return super.coopLeak(G, e); }
+  onGameOver(loser) {
+    if (!this.auth) { for (const g of this.games) g.over = false; return; }
+    const was = this.over; super.onGameOver(loser); if (!was && this.over && this.onOver) this.onOver();
+  }
+}
+class CoopSession {
+  // start：{ mode:'coop', cfg, sides:[ホスト側, ゲスト側], seed, id, names }　mySide：0（ホスト）／1（ゲスト）
+  constructor(start, mySide, hooks) {
+    this.start = cleanStart(start); this.id = this.start.id; this.coop = true;
+    this.mySide = mySide; this.hooks = hooks || {}; this.host = mySide === 0;
+    this.match = new OCoop(this.start, this.host);
+    this.me = this.match.games[mySide]; this.mir = this.match.games[1 - mySide];
+    this.match.onOver = () => { this.sendState(true); this.event('over', {}); };
+    this.acc = 0; this.snapAcc = 0; this.silent = 0; this.sincePing = 0; this.rtt = null; this.gap = 0;
+    this.standin = false; this.hold = 0; this.opSeq = 0; this.peerOp = 0; this.gotFirst = this.host;
+    if (this.hooks.onMatch) this.hooks.onMatch(this.match);
+  }
+  get lat() { return this.rtt == null ? 0.03 : Math.min(0.25, this.rtt / 2000); }
+  send(o) { if (this.hooks.send) this.hooks.send(o); }
+  event(kind, info) { if (this.hooks.onEvent) this.hooks.onEvent(kind, info || {}); }
+  sendState(full) { if (!this.host) return; this.send({ t: 'cs', s: snapM(this.match, !!full), a: this.peerOp, over: this.match.over }); this.snapAcc = 0; }
+  // 自分の操作。ホスト：その場で入れる。ゲスト：手元にも先に入れて（すぐ動いて見えるように）、ホストへ送る
+  input(op, a, b) {
+    const c = OPS.indexOf(op), g = this.me;
+    if (c < 0 || this.match.over || !canOp(g, c, a, b)) return false;
+    if (this.host) { const r = applyOp(g, c, a, b); if (r) this.sendState(); return !!r; }
+    this.opSeq++; this.send({ t: 'ci', q: this.opSeq, c, x: a, y: b });
+    applyOp(g, c, a, b);
+    return true;
+  }
+  surrender() { if (this.match.over) return; if (this.host) { const g = this.me; g.life = 0; g.gameOver(); } else this.send({ t: 'csur' }); }
+  tick(raw) {
+    const real = Math.min(0.1, Math.max(0, raw));
+    this.sincePing += real;
+    if (this.sincePing >= PING_EVERY) { this.sincePing = 0; this.send({ t: 'p', ts: nowMs() }); }
+    if (this.match.over) return;
+    this.silent += real;
+    if (!this.host && (!this.gotFirst || this.silent > COOP_STALL)) { this.hold = 1; return; } // ゲスト：ホストからの状態を待つ
+    this.hold = 0;
+    this.acc += real; let n = 0;
+    while (this.acc >= H && n < 16 && !this.match.over) { this.match.step(H); this.acc -= H; n++; }
+    if (n >= 16) this.acc = 0;
+    if (this.host) { this.snapAcc += real; if (this.snapAcc >= COOP_SNAP && !this.match.over) this.sendState(); }
+  }
+  onMessage(msg) {
+    this.silent = 0;
+    switch (msg.t) {
+      case 'p': this.send({ t: 'q', ts: msg.ts }); return;
+      case 'q': { const r = nowMs() - msg.ts; this.rtt = this.rtt == null ? r : this.rtt * 0.7 + r * 0.3; return; }
+      case 'ci': { // ゲストの操作（ホストで相方の盤面に入れる）
+        if (!this.host || this.match.over) return;
+        if (typeof msg.q === 'number' && msg.q <= this.peerOp) return; this.peerOp = msg.q | 0;
+        const g = this.mir; if (canOp(g, msg.c, msg.x, msg.y)) applyOp(g, msg.c, msg.x, msg.y);
+        this.sendState(); return;
+      }
+      case 'csur': if (this.host && !this.match.over) { const g = this.mir; g.life = 0; g.gameOver(); } return;
+      case 'cs': { // ホストからの試合の状態（ゲスト）
+        if (this.host || !msg.s) return;
+        try { loadM(this.match, msg.s); } catch (e) { return; }
+        this.gotFirst = true;
+        if (msg.over || this.match.over) { this.match.over = true; for (const g of this.match.games) g.over = true; this.event('over', {}); return; }
+        // 届くまでにかかった分だけ先に進める（最大0.25秒）
+        const k = Math.min(15, Math.round(this.lat / H)); for (let i = 0; i < k && !this.match.over; i++) this.match.step(H);
+        return;
+      }
+      case 'back': case 'keep': case 'si': case 'sa': return;
+    }
+  }
+  reconnected() { this.silent = 0; if (this.host) this.sendState(true); }
+  syncState() { return { start: this.start, coop: snapM(this.match, true), over: this.match.over }; }
+  adoptSync(st) { try { if (st.coop) loadM(this.match, st.coop); } catch (e) { return false; } this.gotFirst = true; if (st.over) { this.match.over = true; for (const g of this.match.games) g.over = true; } return true; }
+}
 // つなぎ直したとき、どちらの試合を残すか（mine・theirs：{ id } または null）。true ならこちらの状態を相手に渡す
 function leaderIsMe(mySide, mine, theirs) {
   if (!mine) return false;
@@ -16125,7 +16417,7 @@ function leaderIsMe(mySide, mine, theirs) {
   if (mine.id !== theirs.id) return mySide === 0; // 別の試合：ホストの試合を残す
   return false;                                     // 同じ試合：それぞれ自分の盤面を持っているので渡さない
 }
-return { PROTO, H, TAKEOVER, OPS, Session, OMatch, leaderIsMe, snap, load, clockOf };
+return { PROTO, H, TAKEOVER, OPS, Session, OMatch, CoopSession, OCoop, snapM, loadM, leaderIsMe, snap, load, clockOf };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = NET;
 </script>
@@ -18614,6 +18906,7 @@ function nShowResult(){
   if(m&&m.coop){ t.textContent='協力 終了'; t.className=''; } // 協力（8.0.0〜）：勝ち負けはなく、到達ウェーブ
   else if(m){ const w=m.winner; t.textContent = w==null?'試合終了':w===0?'勝利':'敗北'; t.className = w===0?'':'lose'; } else { t.textContent='練習 終了'; t.className='lose'; }
   const nm = selfEntry&&curEntry ? `${esc(selfEntry.entry.name)} 対 ${esc(curEntry.entry.name)}` : curEntry ? '相手：'+esc(curEntry.entry.name) : oppGame ? '相手：'+esc((RD.AGENTS[oppAgentId()]||{}).name||'AI') : '';
+  if(window.RDR_REWARD&&window.RDR_REWARD.reset) window.RDR_REWARD.reset(); // リリース版 0.17.0〜：前の結果の演出を消す
   $('nResSub').innerHTML = (m&&m.coop ? `<b>${m.wave} ウェーブまで到達</b><br>相方：${esc(curEntry?curEntry.entry.name:(RD.AGENTS[oppAgentId()]||{}).name||'AI')}` : `<b>${game.wave} ウェーブ</b>${nm?'<br>'+nm:''}`)
     + (m&&m.coop&&window.RDR_REWARD ? window.RDR_REWARD.coop(m, game) : '') // リリース版 0.5.0〜：協力のガチャ石
     + (m&&!m.coop&&mode()==='rpvai'&&window.RDR_REWARD ? window.RDR_REWARD.battle(m, game) : ''); // リリース版 0.7.0〜：トロフィー・対戦の石
@@ -18716,8 +19009,8 @@ function nRenderSet(){
 //   side（ゲスト → ホスト：デッキ・スキン）／ start（ホスト → ゲスト：試合の設定・シード）／ sync（つなぎ直しで試合の状態を渡す）／
 //   full（満員）／ bye（部屋を出る）。それ以外は NET.Session がやり取りする
 const ONL_FP = RD.engineFingerprint().hash;
-const ONL_STORE = 'rdr_onl';
-const onl = { role: null, mySide: 0, room: null, link: null, sess: null, code: null, token: null, peer: { name: '', side: null, why: [], dev: null },
+const ONL_STORE = 'rdr_onl'; // アナザーは本筋と別の保存場所（rdr_。リリース版）
+const onl = { mode: 'vs', role: null, mySide: 0, room: null, link: null, sess: null, code: null, token: null, peer: { name: '', side: null, why: [], dev: null },
   gen: 0, lobby: null, status: '', statusErr: false, leaving: false, retrying: false, full: false, manual: null, idle: null, notice: '', noticeT: 0, joining: false };
 onl.dev = (() => { try { let d = sessionStorage.getItem('rdr_onl_dev'); if (!d) { d = NETLINK.rand(12); sessionStorage.setItem('rdr_onl_dev', d); } return d; } catch (e) { return NETLINK.rand(12); } })();
 const onlSleep = ms => new Promise(r => setTimeout(r, ms));
@@ -18768,7 +19061,7 @@ function onlLobbyText() { return `${nRuleSummary()}・開始 ${$('cSW').value}W�
 function onlSend(o) { return !!onl.link && onl.link.send(o); }
 const onlOpen = () => !!onl.link && onl.link.open;
 function onlHello() { onlSend({ t: 'hi', proto: NET.PROTO, fp: ONL_FP, side: onl.mySide, name: onlName(), dev: onl.dev, match: onl.sess ? { id: onl.sess.id } : null }); }
-function onlSendLobby() { if (onl.role === 'host') onlSend({ t: 'lobby', version: curVer(), hpSpec: $('cHp').value, text: onlLobbyText(), name: onlName() }); }
+function onlSendLobby() { if (onl.role === 'host') onlSend({ t: 'lobby', mode: onl.mode, version: curVer(), hpSpec: $('cHp').value, text: (onl.mode === 'coop' ? '協力・' : '対戦・') + onlLobbyText(), name: onlName() }); }
 function onlSendSide() { if (onl.role === 'guest') onlSend({ t: 'side', side: onlMySide(), name: onlName(), tc: window.RDR_OPP ? window.RDR_OPP.tc() : null }); }
 // 開いた link をつなぐ（ホストは、最初の hi で受け入れるか決める）
 function onlAttach(L) {
@@ -18792,7 +19085,7 @@ function onlMsg(L, m) {
 }
 function onlOnHello(L, m) {
   if (m.proto !== NET.PROTO || m.fp !== ONL_FP) {
-    onlStatus('相手とシミュレータの版が違うため、対戦できません（同じ版で開いてください）', true);
+    onlStatus(`相手と版が違います。更新してください（アプリを開き直すと新しい版になります。${m.proto !== NET.PROTO ? `通信の形 ${m.proto | 0} と ${NET.PROTO}` : 'エンジンの指紋がちがいます'}）`, true); /* リリース版 0.17.0〜 */
     try { L.send({ t: 'bye' }); } catch (e) {} setTimeout(() => L.close(), 300); return;
   }
   if (m.side === onl.mySide) { onlStatus('相手も同じ役割（ホスト／ゲスト）です', true); L.close(); return; }
@@ -18864,8 +19157,9 @@ const onlHooks = {
   },
 };
 function onlBegin(start, st) {
-  onl.sess = new NET.Session(start, onl.mySide, onlHooks);
+  onl.sess = start.mode === 'coop' ? new NET.CoopSession(start, onl.mySide, onlHooks) : new NET.Session(start, onl.mySide, onlHooks); // 協力（8.7.0〜）：ホストが試合を決める
   if (st) onl.sess.adoptSync(st);
+  { const me = start.sides && start.sides[onl.mySide]; onl.rdr = { id: start.id, noReward: !!(window.RDR && me && RDR.deckNoReward(me.deck)), surrender: false }; } // リリース版 0.17.0〜
   aiOn = false; ai = null; oppAi = null; rec = null; curEntry = null; selfEntry = null; syncAIBtn();
   autoS = autoM = false; paused = false; $('bPause').textContent = '⏸';
   nClose(); nShow('battle'); $('oppBox').style.display = ''; resize();
@@ -18878,17 +19172,21 @@ function onlHostStart() {
   onl.peer.why = onlSideProblems(onl.peer.side, curVer());
   if (onl.peer.why.length) { onlStatus('ゲストのデッキ：' + onl.peer.why.join('／'), true); return; }
   const c = readCfg(), a = new Uint32Array(1); crypto.getRandomValues(a);
-  const start = { cfg: c, sides: [mine, onl.peer.side], seed: (a[0] >>> 0) || 1, id: 'm' + Date.now().toString(36) + NETLINK.rand(5), names: [onlName(), onl.peer.name || 'ゲスト'] };
+  const start = { mode: onl.mode === 'coop' ? 'coop' : 'vs', cfg: c, sides: [mine, onl.peer.side], seed: (a[0] >>> 0) || 1, id: 'm' + Date.now().toString(36) + NETLINK.rand(5), names: [onlName(), onl.peer.name || 'ゲスト'] };
   start.cfg.seed = start.seed;
-  if (window.RDR_OPP) { const t=[window.RDR_OPP.tc(), onl.peer.tc].filter(x=>x>0), s=window.RDR_OPP.hpScale(Math.min(...t)); if (s!==1) start.cfg.hpScale=s; delete start.cfg.limitBreak; start.cfg.season=[]; window.RDR_OPP.boss(start.cfg, Math.min(...t)); } // リリース版 0.8.0〜：HPの補正は低いほうのトロフィークラス
+  delete start.cfg._rdrNoReward; // リリース版 0.17.0〜：報酬なしは2人それぞれの端末で決める
+  if (start.mode !== 'coop' && window.RDR_OPP) { const t=[window.RDR_OPP.tc(), onl.peer.tc].filter(x=>x>0), s=window.RDR_OPP.hpScale(Math.min(...t)); if (s!==1) start.cfg.hpScale=s; delete start.cfg.limitBreak; start.cfg.season=[]; window.RDR_OPP.boss(start.cfg, Math.min(...t)); } // リリース版 0.8.0〜：HPの補正は低いほうのトロフィークラス
   onlSend({ t: 'start', start });
   onlBegin(start);
-  onlSay('対戦を始めました');
+  onlSay(onl.mode === 'coop' ? '協力を始めました' : '対戦を始めました');
 }
 function onlShowResult() {
   const m = match, w = m.winner, t = $('nResTitle');
-  t.textContent = w == null ? '試合終了' : w === onl.mySide ? '勝利' : '敗北'; t.className = w === onl.mySide ? '' : 'lose';
-  $('nResSub').innerHTML = `<b>${game.wave} ウェーブ</b><br>オンライン対戦　相手：${esc(onl.oppName())}`;
+  if (window.RDR_REWARD) window.RDR_REWARD.reset();
+  if (m.coop) { t.textContent = '協力 終了'; t.className = ''; $('nResSub').innerHTML = `<b>${m.wave || game.wave} ウェーブ</b><br>オンライン協力　相方：${esc(onl.oppName())}`
+    + (window.RDR_REWARD ? window.RDR_REWARD.coopOnline(m, game, onl.rdr && onl.rdr.id === (onl.sess && onl.sess.id) ? onl.rdr : null) : ''); } // リリース版 0.17.0〜
+  else { t.textContent = w == null ? '試合終了' : w === onl.mySide ? '勝利' : '敗北'; t.className = w === onl.mySide ? '' : 'lose';
+  $('nResSub').innerHTML = `<b>${game.wave} ウェーブ</b><br>オンライン対戦　相手：${esc(onl.oppName())}`; }
   $('nResDeck').innerHTML = oppGame.cfg.deck.map(x => `<canvas data-t="${x}"></canvas>`).join('');
   onlResultBtns();
   nOpen('mResult');
@@ -18896,7 +19194,7 @@ function onlShowResult() {
 }
 function onlResultBtns() {
   const b = $('nResAgain');
-  if (onl.role === 'host') { b.textContent = '再戦（同じ部屋・新しいシード）'; b.disabled = !onlOpen() || !onl.peer.side; }
+  if (onl.role === 'host') { b.textContent = onl.mode === 'coop' ? 'もう一度（同じ部屋・新しいシード）' : '再戦（同じ部屋・新しいシード）'; b.disabled = !onlOpen() || !onl.peer.side; }
   else { b.textContent = onl.peerGone ? 'ホストが部屋を出ました' : 'ホストの再戦を待っています'; b.disabled = true; }
   $('nResHome').textContent = 'ホーム（部屋を出る）';
 }
@@ -19021,7 +19319,9 @@ function onlRender() {
       : `<b>${esc(onl.peer.name || 'ゲスト')}</b>${ps ? `<div class="odk">${onlDeckHtml(ps)}</div>` + (why.length ? `<span class="n-err">このルールでは使えません：${esc(why.join('／'))}</span>` : '<span class="ok">準備完了</span>') : '<br><span class="dim">デッキを選んでいます…</span>'}`;
     [...$('nRmPeer').querySelectorAll('canvas[data-t]')].forEach(c => { try { iconDie(c, game, c.dataset.t); } catch (e) {} });
     $('nRmStart').disabled = !on || !ps || why.length > 0;
-    $('nRmStart').textContent = onl.sess && !onl.sess.match.over ? '試合中' : '対戦開始';
+    $('nRmStart').textContent = onl.sess && !onl.sess.match.over ? '試合中' : onl.mode === 'coop' ? '協力開始' : '対戦開始';
+    $('nRmModeVs').classList.toggle('on', onl.mode !== 'coop'); $('nRmModeCo').classList.toggle('on', onl.mode === 'coop'); // 対戦／協力（8.7.0〜）
+    $('nRmModeVs').disabled = $('nRmModeCo').disabled = !!(onl.sess && !onl.sess.match.over);
     if (onl.sess && !onl.sess.match.over) $('nRmStart').disabled = true;
   }
   // ゲストの窓
@@ -19052,11 +19352,17 @@ function onlBar() {
   if (t !== onlKey) { onlKey = t; el.innerHTML = t; el.style.display = t ? '' : 'none'; }
 }
 onl.tick = raw => { if (onl.sess) onl.sess.tick(raw); onlBar(); };
+// 確認用（8.7.0〜）：通信なしでオンラインの試合を始める（RDUI.onlDebug.begin(start, side)）
+if (window.RDUI) window.RDUI.onlDebug = { begin(start, side) { onl.role = side ? 'guest' : 'host'; onl.mySide = side; onl.mode = start.mode === 'coop' ? 'coop' : 'vs'; onlBegin(start); return onl.sess; }, sess: () => onl.sess, cfg: () => readCfg() };
 onl.showResult = onlShowResult;
 
 // ---- 画面の部品をつなぐ ----
 function onlInit() {
-  $('nRoomMake').onclick = () => onlHostOpen();
+  $('nRoomMake').onclick = () => { onl.mode = 'vs'; onlHostOpen(); };
+  $('nCoRoomMake').onclick = () => { onl.mode = 'coop'; onlHostOpen(); }; // リリース版 0.17.0〜：オンライン協力
+  $('nCoRoomJoin').onclick = () => onlJoinOpen();
+  $('nRmModeVs').onclick = () => { if (onl.sess && !onl.sess.match.over) return; onl.mode = 'vs'; onlSendLobby(); onlRender(); };
+  $('nRmModeCo').onclick = () => { if (onl.sess && !onl.sess.match.over) return; onl.mode = 'coop'; onlSendLobby(); onlRender(); };
   $('nRoomJoin').onclick = () => onlJoinOpen();
   document.querySelectorAll('[data-onl-close]').forEach(b => b.onclick = () => { const ov = b.closest('.n-ov');
     if (ov.id === 'mManual') { if (onl.manual) { onl.manual.onclose = null; onl.manual.close(); onl.manual = null; onl.role = null; } nClose('mManual'); return; }
@@ -19094,7 +19400,7 @@ function onlInit() {
   };
   $('nMenuHome').onclick = () => {
     if (!onl.sess) return home0();
-    if (!onl.sess.match.over) { onl.sess.surrender(); nClose('mMenu'); return; }
+    if (!onl.sess.match.over) { if (onl.sess.coop && onl.rdr) onl.rdr.surrender = true; onl.sess.surrender(); nClose('mMenu'); return; } // リリース版 0.17.0〜：降参した人は報酬なし
     onlLeave();
   };
   $('nResAgain').onclick = () => { if (onl.sess) { if (onl.role === 'host') onlHostStart(); return; } again0(); };
