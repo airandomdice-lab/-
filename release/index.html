@@ -14247,7 +14247,7 @@ for (const id of Object.keys(DECKS)) {
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.18.0';
+RD.RELEASE_VERSION = '0.19.0';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
 RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '0.20.0', fp: '0cb96b12f148a470', hash: 'cca9734caba57dac' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
 </script>
@@ -14792,13 +14792,68 @@ RDR_DATA_FILE('catch', { version: '1.0.0', date: '2026-12-11' }, {
     ax_aya: '元・世界最強の相棒が、ダイスになって登場。魔力を操り、さまざまなダイスを呼び出す。',
   },
 });
+// ---- data/se.js ----
+// ===== リリース版のデータ：効果音（SE）（仕様書 2.20・「効果音と演出_計画」0.1） =====
+// 版 1.0.0・2026-12-12。数値と一覧だけを書く（動きは release_se.js）。make_release.py が data/_order.json の順に埋め込む。
+// 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
+// エンジンは変えない。エンジンの出来事の合図（g.on(合図)）を、自分の盤面（対戦・オンラインは自分の側、協力は自分の盤面）だけで聞いて鳴らす。
+//
+// sounds：音の作り方。kind:'synth'（プログラムで作る音。synth は release_se.js の作り方の名前）か kind:'file'（音源のファイル。src は mp3 か m4a）。
+//   vol：この音の大きさ（0〜1。全体の音量に掛ける）。synth の音は freq（基本の高さ Hz）・dur（長さ 秒）を変えられる。
+//   0.19.0 は全部 synth。音源に差し替えるときは { kind:'file', src:'se/pop.m4a', vol:0.6 } のように書く（0.19.1 から鳴らせる）。
+// scenes：場面。ev（エンジンの合図。'ui:…' はリリース版の画面から鳴らす場面）、sound（上の音）、
+//   group：同じ瞬間（エンジンの1歩の中）に同じ group の場面がいくつ起きても、prio のいちばん大きい1つだけ鳴らす。
+//   minGap：この場面を前に鳴らしてから、これだけ（ミリ秒。画面の時間）たたないと鳴らさない。maxPerSec：1秒に鳴らす上限。
+//   blocks：{ 場面: ミリ秒 }＝鳴らしたあと、その場面をしばらく鳴らさない（ガチャの音のあとの石の音など）。
+//   pitch：'pips'＝出目が大きいほど少し高く（1つにつき pitchStep 倍ずつ）。when：合図の中身で鳴らすかを決める（release_se.js の決まりの名前）。
+RDR_DATA_FILE('se', { version: '1.0.0', date: '2026-12-12' }, {
+  defaults: { on: true, vol: 40 },   // 最初の設定：音あり・音量40%（控えめ）
+  master: 0.7,                       // 全体の大きさ（音量100%のときの大きさ）
+  maxPerSec: 24,                     // 全部の音で1秒に鳴らす上限（これを超えたら鳴らさない）
+  pitchStep: 0.05,
+  sounds: {
+    pop:     { kind: 'synth', synth: 'pop',     freq: 520,  dur: 0.09, vol: 0.55 },   // ぽっ（ダイスが出た・変わった）
+    popUp:   { kind: 'synth', synth: 'pop',     freq: 620,  dur: 0.11, vol: 0.6 },    // 合成で出目が上がった（出目で少し高く）
+    popCopy: { kind: 'synth', synth: 'pop2',    freq: 700,  dur: 0.12, vol: 0.55 },   // ジョーカーのコピー（2つ重ねたぽっ）
+    hit:     { kind: 'synth', synth: 'tick',    freq: 1250, dur: 0.035, vol: 0.22 },  // 弾が当たった（少し硬め・小さめ）
+    hitCrit: { kind: 'synth', synth: 'tick',    freq: 1750, dur: 0.05, vol: 0.3 },    // 会心
+    tap:     { kind: 'synth', synth: 'click',   freq: 900,  dur: 0.03, vol: 0.25 },   // ボタン
+    gacha:   { kind: 'synth', synth: 'chime',   freq: 660,  dur: 0.5,  vol: 0.5 },    // ガチャを引く
+    gachaL:  { kind: 'synth', synth: 'chimeUp', freq: 784,  dur: 0.8,  vol: 0.55 },   // ガチャで伝説が出た
+    gem:     { kind: 'synth', synth: 'coin',    freq: 1320, dur: 0.16, vol: 0.4 },    // ダイヤ（ガチャ石）を使う
+    alarm:   { kind: 'synth', synth: 'alarm',   freq: 440,  dur: 0.9,  vol: 0.45 },   // デスウェーブ・凶暴化の始まり
+    win:     { kind: 'synth', synth: 'fanfare', freq: 523,  dur: 0.7,  vol: 0.55 },   // 勝った
+    lose:    { kind: 'synth', synth: 'down',    freq: 392,  dur: 0.5,  vol: 0.25 },   // 負けた（控えめ）
+  },
+  scenes: {
+    summon:   { ev: 'summon',    sound: 'pop',     group: 'pop', prio: 2, minGap: 40,  maxPerSec: 10, pitch: 'pips' },
+    placed:   { ev: 'diePlaced', sound: 'pop',     group: 'pop', prio: 1, minGap: 60,  maxPerSec: 8,  pitch: 'pips' },
+    merge:    { ev: 'merge',     sound: 'popUp',   group: 'pop', prio: 3, minGap: 40,  maxPerSec: 10, pitch: 'pips' },
+    copy:     { ev: 'action',    sound: 'popCopy', group: 'pop', prio: 4, minGap: 40,  maxPerSec: 10, when: 'copy' },
+    hit:      { ev: 'hit',       sound: 'hit',     group: 'hit', prio: 1, minGap: 90,  maxPerSec: 8 },
+    hitCrit:  { ev: 'hit',       sound: 'hitCrit', group: 'hit', prio: 2, minGap: 150, maxPerSec: 4,  when: 'crit' },
+    deathWave:{ ev: 'deathWave', sound: 'alarm',   group: 'warn', prio: 1, minGap: 1500, maxPerSec: 1 },
+    enrage:   { ev: 'enrage',    sound: 'alarm',   group: 'warn', prio: 2, minGap: 1500, maxPerSec: 1 },
+    win:      { ev: 'matchEnd',  sound: 'win',     group: 'end', prio: 2, minGap: 2000, maxPerSec: 1, when: 'win' },
+    lose:     { ev: 'matchEnd',  sound: 'lose',    group: 'end', prio: 1, minGap: 2000, maxPerSec: 1, when: 'lose' },
+    practiceEnd: { ev: 'gameOver', sound: 'lose',  group: 'end', prio: 1, minGap: 2000, maxPerSec: 1, when: 'solo' },
+    tap:      { ev: 'ui:tap',    sound: 'tap',     group: 'ui', prio: 1, minGap: 50,  maxPerSec: 12 },
+    gacha:    { ev: 'ui:gacha',  sound: 'gacha',   group: 'ui', prio: 3, minGap: 100, maxPerSec: 4, blocks: { gem: 800 } },
+    gachaL:   { ev: 'ui:gachaL', sound: 'gachaL',  group: 'ui', prio: 4, minGap: 100, maxPerSec: 4, blocks: { gem: 800 } },
+    gem:      { ev: 'ui:gem',    sound: 'gem',     group: 'ui', prio: 2, minGap: 120, maxPerSec: 4 },
+  },
+});
 // ---- data/changes.js ----
 // ===== リリース版のデータ：友人向けの変更点（更新のあとに1回だけ出す） =====
 // 版 1.6.0・2026-12-11。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // versions：新しい版から順に。items は友人に見せる短い文（作業の細かい話は CHANGES_Release に書く）
-RDR_DATA_FILE('changes', { version: '1.13.0', date: '2026-12-12' }, {
+RDR_DATA_FILE('changes', { version: '1.14.0', date: '2026-12-12' }, {
   versions: [
+    { version: '0.19.0', date: '2026-12-12', items: [
+      '🔊 効果音が付きました（ダイスを出す・合成・コピー、弾が当たる、ボタン、ガチャ、ダイヤを使う、デスウェーブ・凶暴化の警告、勝ったとき）',
+      '設定の「効果音」で、入り切りと音量を変えられます（最初は音あり・音量40%）。iPhone では最初に画面をタップしたときから鳴ります',
+    ] },
     { version: '0.18.0', date: '2026-12-12', items: [
       'トロフィーが 7,999（トロフィークラス18の終わり）まで上がるようになりました。クラス15〜18の報酬も受け取れます',
       'トロフィークラス15〜18の対戦に、新しい相手（環境のデッキと、たまに謎の環境外デッキ）が出るようになりました',
@@ -15059,7 +15114,7 @@ RDR_DATA_FILE('ai_files', { version: '1.1.0', date: '2026-12-12' }, { list:
 const SAVE = (function () {
 'use strict';
 const KEY = 'rdr_save', KEY_BROKEN = 'rdr_save_broken', KEY_PREV = 'rdr_save_prev';
-const FORMAT = 8;                 // 保存の形の版（中身の形を変えたら上げて、MIGRATIONS に直し方を足す。tools/fixtures に見本を足す）。2：連勝数 streak（0.7.0）。3：フィールドスキン skins（0.9.0）。4：shop・bag・rank・gachaLog・seenVersion（0.12.0）。5：bag.useTemp（0.13.0）。6：traits（0.14.0）。7：楽園・パープルクラブのスキンを新しい版のIDに読み替え（0.15.0）。8：chaos・rewards・exBag、楽園の受け取りの記録を skin_t9500 にも（0.16.0）
+const FORMAT = 9;                 // 保存の形の版（中身の形を変えたら上げて、MIGRATIONS に直し方を足す。tools/fixtures に見本を足す）。2：連勝数 streak（0.7.0）。3：フィールドスキン skins（0.9.0）。4：shop・bag・rank・gachaLog・seenVersion（0.12.0）。5：bag.useTemp（0.13.0）。6：traits（0.14.0）。7：楽園・パープルクラブのスキンを新しい版のIDに読み替え（0.15.0）。8：chaos・rewards・exBag、楽園の受け取りの記録を skin_t9500 にも（0.16.0）。9：settings（効果音の入り切り・音量。0.19.0）
 const CODE_FORMAT = 1;            // セーブコードの形式の版
 const CODE_PREFIX = 'RDR-';
 const SECRET = 'rdr•another-random-dice•release•save';   // 検査値の鍵（変えると今までのコードが読めなくなる）
@@ -15093,6 +15148,8 @@ const MIGRATIONS = {
   7: d => { d.chaos = freshChaos(); d.rewards = freshRewards(); d.exBag = freshExBag();
     if (isObj(d.claimed) && d.claimed.skin_tc20 && !d.claimed.skin_t9500) d.claimed.skin_t9500 = d.claimed.skin_tc20;
     return d; },
+  // 版8 → 版9（0.19.0）：好みの設定 settings（効果音 se：{ on, vol }。最初は data/se.js の defaults＝音あり・音量40%）
+  8: d => { d.settings = freshSettings(); return d; },
 };
 
 const now = () => Date.now();
@@ -15111,6 +15168,9 @@ function starterDice() {
   } catch (e) {}
   return out;
 }
+// 好みの設定（0.19.0〜）：効果音の入り切り・音量（0〜100%）。最初の値は data/se.js の defaults（なければ 音あり・40%）
+function freshSettings() { const D = (typeof RDR_DATA !== 'undefined' && RDR_DATA && RDR_DATA.se && RDR_DATA.se.defaults) || {}; return { se: { on: D.on !== false, vol: int(D.vol, 40, 0, 100) } }; }
+function normSettings(o) { const f = freshSettings(); o = isObj(o) ? o : {}; const s = isObj(o.se) ? o.se : {}; return { se: { on: typeof s.on === 'boolean' ? s.on : f.se.on, vol: int(s.vol, f.se.vol, 0, 100) } }; }
 // フィールドスキン（0.9.0〜）：own＝{ スキンID: レベル }（基本 none は0で最初から持っている）、sel＝デッキ1〜5で選んでいるスキン、blessLv＝祝福で使うレベル（0＝持っているレベルのまま）
 const DECKS_N = 5;
 function freshSkins() { return { own: { none: 0 }, sel: Array(DECKS_N).fill('none'), blessLv: 0 }; }
@@ -15203,6 +15263,7 @@ function fresh() {
     chaos: freshChaos(),          // カオスモードのレート（0.16.0〜。枠だけ）
     rewards: freshRewards(),      // トロフィーの道の受け取れる報酬（0.16.0〜）
     exBag: freshExBag(),          // ずっと持てるEXの持ち物（0.16.0〜。枠だけ）
+    settings: freshSettings(),    // 好みの設定（0.19.0〜。効果音）
     seenVersion: '',              // 最後に見た本体の版（0.12.0〜。変更点を1回だけ出す。空なら初めて遊ぶ人）
   };
 }
@@ -15233,7 +15294,7 @@ function normalize(d) {
   r.skins = normSkins(o.skins);
   r.shop = normShop(o.shop); r.bag = normBag(o.bag); r.rank = normRank(o.rank); r.gachaLog = normGachaLog(o.gachaLog);
   r.seenVersion = str(o.seenVersion, '', 32);
-  r.chaos = normChaos(o.chaos); r.rewards = normRewards(o.rewards); r.exBag = normExBag(o.exBag);
+  r.chaos = normChaos(o.chaos); r.rewards = normRewards(o.rewards); r.exBag = normExBag(o.exBag); r.settings = normSettings(o.settings);
   r.traits = {}; const tr = isObj(o.traits) ? o.traits : {};
   for (const k of Object.keys(tr)) { const L = arr(tr[k]).filter(x => typeof x === 'string').slice(0, 8); if (L.length) r.traits[String(k).slice(0, 64)] = [...new Set(L)]; }
   return r;
@@ -15272,7 +15333,10 @@ function save() {
 }
 function get() { if (!data) load(); return data; }
 // 中身を変えてすぐ保存する：SAVE.update(d => { d.gems += 10; })
-function update(fn) { const d = get(); try { fn(d); } finally { data = normalize(d); save(); } return data; }
+// 中身が変わったあとに呼ぶ（0.19.0〜。効果音が「石が減った」を知るため）：fn(新しい中身, { gems0：変える前の石 })
+const updHooks = [];
+function onUpdate(fn) { if (typeof fn === 'function') updHooks.push(fn); }
+function update(fn) { const d = get(), gems0 = d.gems; try { fn(d); } finally { data = normalize(d); save(); } for (const h of updHooks) try { h(data, { gems0 }); } catch (e) {} return data; }
 function replace(d, keepPrev) {
   const n = upgrade(d); if (!n) return false;
   try { const ls = store(); if (ls && keepPrev !== false && data) ls.setItem(KEY_PREV, JSON.stringify(data)); } catch (e) {}
@@ -15395,7 +15459,7 @@ function fromCode(code) {
 function importCode(code) { const r = fromCode(code); if (r.ok) { if (!replace(r.data)) return { ok: false, why: '読み込めませんでした' }; r.data = data; } return r; }
 
 return {
-  KEY, FORMAT, CODE_FORMAT, ID_MAP, MIGRATIONS, RECENT_N,
+  KEY, FORMAT, CODE_FORMAT, ID_MAP, MIGRATIONS, RECENT_N, onUpdate,
   load, save, get, update, replace, reset, fresh, normalize, upgrade, setStarter,
   toCode, fromCode, importCode,
   get status() { return status; }, get lastError() { return lastErr; },
@@ -16619,6 +16683,7 @@ function showResult(res, opt) {   // opt（0.16.1〜）：{ title, note（石の
   if (!opt) lastKind = kind;
   const cnt = { N: 0, R: 0, H: 0, L: 0 }; for (const r of res.results) if (r.id && !r.temp) cnt[r.rar]++;
   const best = cnt.L ? 'L' : cnt.H ? 'H' : '';
+  if (window.RDR_SE) window.RDR_SE.ui(cnt.L ? 'gachaL' : 'gacha');   // 0.19.0〜：ガチャの音（伝説が出たら別の音）
   $('nGrTitle').textContent = opt && opt.title ? opt.title : `${kind === 1 ? '単発' : kind === 10 ? '10連' : '100連'}の結果（${n} 個）`;
   const wh = $('nGrTitle').parentNode; wh.classList.remove('L', 'H'); if (best) wh.classList.add(best);
   const news = s.filter(x => x.isNew), ups = s.filter(x => !x.isNew && x.to > x.from), waste = s.reduce((a, x) => a + x.wasted, 0);
@@ -18074,6 +18139,222 @@ function init() {
 window.RDR_SHOP = { render, items, bagBar, detail, markCards, markSlots, homeNote, matchStart, check, testHtml, testBind, setOfs, showGot };
 init();
 })();
+</script>
+<script>
+// ===== リリース版：効果音（RDR_SE。リリース版 0.19.0〜。仕様書 2.20・「効果音と演出_計画」0.1） =====
+// エンジンには触らない（エンジンの <script> も関数も書き換えない）。エンジンの出来事の合図を g.on(合図) で聞いて鳴らすだけ。
+//   聞くのは自分の盤面（Game）だけ：練習＝その盤面、対戦＝自分の側（オンラインは自分の側）、協力＝自分の盤面。相手・味方の盤面の音は鳴らさない。
+//   聞く合図は data/se.js の場面に書いたものだけ。聞く関数は何も返さない（エンジンの emit の「false で取り消す」に関わらない）。
+// どの場面でどの音を鳴らすか・間引きの数字は data/se.js（RDR.DATA.se）。設定（入り切り・音量）はセーブの settings.se（版9。release_save.js）。
+// 前半（CORE）は DOM に依存しない（Node のテストでも動く。音を出す代わりに数を数える）。後半は画面（音を出す・設定・ボタンの音・iPhone の起こし方）。
+const RDR_SE = (function () {
+'use strict';
+const D = (typeof RDR !== 'undefined' && RDR.DATA && RDR.DATA.se) || {};
+const SC = D.scenes || {}, SO = D.sounds || {};
+// release_se.js が作れる音（synth の名前）
+const SYNTHS = ['pop', 'pop2', 'tick', 'click', 'chime', 'chimeUp', 'coin', 'alarm', 'fanfare', 'down'];
+// 聞いてよいエンジンの合図（必要なものだけ）と、'ui:' で始まる画面の場面
+const EVENTS = ['summon', 'diePlaced', 'merge', 'action', 'hit', 'deathWave', 'enrage', 'matchEnd', 'gameOver'];
+const UI_EVENTS = ['ui:tap', 'ui:gacha', 'ui:gachaL', 'ui:gem'];
+const WHEN = ['copy', 'crit', 'win', 'lose', 'solo'];
+
+// ---------- データの検査（読み込んだとき・check_data） ----------
+function check() {
+  const err = [];
+  if (!D.scenes || !D.sounds) { err.push('効果音：data/se.js がない'); return err; }
+  const num = (v, lo, hi) => typeof v === 'number' && isFinite(v) && v >= lo && v <= hi;
+  if (!D.defaults || typeof D.defaults.on !== 'boolean' || !num(D.defaults.vol, 0, 100)) err.push('効果音：defaults（on・vol 0〜100）がおかしい');
+  if (!num(D.master, 0, 1)) err.push('効果音：master は 0〜1');
+  if (!num(D.maxPerSec, 1, 200)) err.push('効果音：maxPerSec は 1〜200');
+  for (const k of Object.keys(SO)) { const s = SO[k];
+    if (s.kind === 'synth') { if (!SYNTHS.includes(s.synth)) err.push(`効果音：音 ${k} の synth「${s.synth}」は作れない（${SYNTHS.join('・')}）`);
+      if (!num(s.freq, 40, 8000) || !num(s.dur, 0.01, 3)) err.push(`効果音：音 ${k} の freq・dur がおかしい`); }
+    else if (s.kind === 'file') { if (typeof s.src !== 'string' || !/\.(mp3|m4a)$/i.test(s.src)) err.push(`効果音：音 ${k} の src は mp3 か m4a`); }
+    else err.push(`効果音：音 ${k} の kind は synth か file`);
+    if (!num(s.vol, 0, 1)) err.push(`効果音：音 ${k} の vol は 0〜1`); }
+  for (const k of Object.keys(SC)) { const s = SC[k];
+    if (!EVENTS.includes(s.ev) && !UI_EVENTS.includes(s.ev)) err.push(`効果音：場面 ${k} の合図「${s.ev}」は聞かない（${EVENTS.concat(UI_EVENTS).join('・')}）`);
+    if (!SO[s.sound]) err.push(`効果音：場面 ${k} の音「${s.sound}」がない`);
+    if (typeof s.group !== 'string' || !num(s.prio, 0, 100)) err.push(`効果音：場面 ${k} の group・prio がおかしい`);
+    if (!num(s.minGap, 0, 60000) || !num(s.maxPerSec, 1, 100)) err.push(`効果音：場面 ${k} の minGap・maxPerSec がおかしい`);
+    if (s.when != null && !WHEN.includes(s.when)) err.push(`効果音：場面 ${k} の when「${s.when}」は知らない（${WHEN.join('・')}）`);
+    if (s.pitch != null && s.pitch !== 'pips') err.push(`効果音：場面 ${k} の pitch は 'pips' だけ`);
+    for (const b of Object.keys(s.blocks || {})) if (!SC[b]) err.push(`効果音：場面 ${k} の blocks「${b}」がない`); }
+  return err;
+}
+const ERRORS = check();
+if (typeof RDR !== 'undefined' && RDR.CHECK && ERRORS.length) for (const e of ERRORS) RDR.CHECK.errors.push(e);   // テスト画面・check_data に出る
+
+// ---------- 設定（セーブの settings.se） ----------
+const settings = () => { const s = (typeof SAVE !== 'undefined' && SAVE.get().settings && SAVE.get().settings.se) || D.defaults || { on: true, vol: 40 }; return { on: !!s.on, vol: Math.max(0, Math.min(100, +s.vol || 0)) }; };
+const enabled = () => { const s = settings(); return s.on && s.vol > 0; };
+
+// ---------- 間引きと、同じ瞬間の音をまとめる ----------
+let clock = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+let sink = null;   // 音を出す関数 (soundId, { rate, vol, scene })。画面では Web Audio、テストでは数える
+const last = {}, win = {}, blockUntil = {};
+let gWin = { t: -1e9, n: 0 };
+const pending = {};   // group → { id, prio, rate }
+let flushQueued = false;
+const stats = { played: {}, dropped: {}, total: 0, perSec: [], curSec: null };
+function countSec(now) { const s = Math.floor(now / 1000); if (stats.curSec !== s) { if (stats.curSec != null) stats.perSec.push(stats.cur || 0); stats.curSec = s; stats.cur = 0; } stats.cur++; }
+// 場面 id を鳴らす候補にする（同じ瞬間の同じ group は、prio の大きい1つだけ）。opt：{ pips }
+function trigger(id, opt) {
+  const s = SC[id]; if (!s || !sink) return;
+  const now = clock();
+  if (now < (blockUntil[id] || 0)) return;
+  if (now - (last[id] == null ? -1e12 : last[id]) < s.minGap) { stats.dropped[id] = (stats.dropped[id] || 0) + 1; return; }
+  const p = pending[s.group];
+  if (p && p.prio >= s.prio) return;
+  const rate = s.pitch === 'pips' && opt && opt.pips > 1 ? 1 + (D.pitchStep || 0.05) * (Math.min(7, opt.pips) - 1) : 1;
+  pending[s.group] = { id, prio: s.prio, rate };
+  if (!flushQueued) { flushQueued = true; (typeof queueMicrotask === 'function' ? queueMicrotask : f => Promise.resolve().then(f))(flush); }
+}
+function flush() {
+  flushQueued = false;
+  const now = clock();
+  for (const g of Object.keys(pending)) {
+    const p = pending[g]; delete pending[g];
+    const s = SC[p.id];
+    const w = win[p.id] || (win[p.id] = { t: -1e9, n: 0 });
+    if (now - w.t >= 1000) { w.t = now; w.n = 0; }
+    if (now - gWin.t >= 1000) { gWin = { t: now, n: 0 }; }
+    if (w.n >= s.maxPerSec || gWin.n >= (D.maxPerSec || 24)) { stats.dropped[p.id] = (stats.dropped[p.id] || 0) + 1; continue; }
+    w.n++; gWin.n++; last[p.id] = now;
+    for (const b of Object.keys(s.blocks || {})) blockUntil[b] = now + s.blocks[b];
+    stats.played[p.id] = (stats.played[p.id] || 0) + 1; stats.total++; countSec(now);
+    try { sink(s.sound, { rate: p.rate, scene: p.id }); } catch (e) {}
+  }
+}
+
+// ---------- 盤面の合図を聞く ----------
+// game：自分の盤面。side：対戦の自分の側（matchEnd の勝ち負けを見る）。戻り値：聞くのをやめる関数
+function attach(game, side) {
+  if (!game || typeof game.on !== 'function') return () => {};
+  const offs = [], evs = {};
+  for (const id of Object.keys(SC)) { const s = SC[id]; if (EVENTS.includes(s.ev)) (evs[s.ev] = evs[s.ev] || []).push(id); }
+  const ok = (s, p) => {
+    switch (s.when) {
+      case 'copy': return !!p && p.result === 'copy';
+      case 'crit': return !!p && !!p.crit;
+      case 'win': return !!p && !p.coop && p.winner != null && p.winner === side;
+      case 'lose': return !!p && !p.coop && p.winner != null && p.winner !== side;
+      case 'solo': return !game.match;   // 練習（相手のいない盤面）の終わり
+      default: return true;
+    }
+  };
+  const pipsOf = (ev, p) => !p ? 0 : ev === 'merge' ? (p.pips | 0) + 1 : p.die ? p.die.pips | 0 : 0;
+  for (const ev of Object.keys(evs)) {
+    const ids = evs[ev];
+    offs.push(game.on(ev, p => { for (const id of ids) if (ok(SC[id], p)) trigger(id, { pips: pipsOf(ev, p) }); }));   // 何も返さない
+  }
+  return () => { for (const f of offs) try { f(); } catch (e) {} };
+}
+// 画面の場面（'ui:tap' など）
+function ui(name) { const ev = 'ui:' + name; for (const id of Object.keys(SC)) if (SC[id].ev === ev) trigger(id); }
+
+const CORE = { check, ERRORS, SYNTHS, EVENTS, UI_EVENTS, settings, enabled, attach, ui, trigger, flush, stats,
+  setClock(f) { clock = f || (() => performance.now()); }, setSink(f) { sink = f; },
+  reset() { for (const o of [last, win, blockUntil, pending, stats.played, stats.dropped]) for (const k of Object.keys(o)) delete o[k]; gWin = { t: -1e9, n: 0 }; stats.total = 0; stats.perSec = []; stats.curSec = null; stats.cur = 0; } };
+if (typeof document === 'undefined') return CORE;
+
+// ######################## 画面：音を出す（Web Audio） ########################
+let ac = null, out = null;
+function ctx() {
+  if (ac) return ac;
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+  try { ac = new AC(); out = ac.createGain(); out.connect(ac.destination); applyVol(); } catch (e) { ac = null; }
+  return ac;
+}
+function applyVol() { if (!out) return; const s = settings(); out.gain.value = s.on ? (D.master || 0.7) * s.vol / 100 : 0; }
+// 1つの音（ふくらみ a 秒・減り d 秒）
+function tone(t0, type, f0, f1, a, d, vol, filt) {
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = type;
+  o.frequency.setValueAtTime(f0, t0); if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t0 + Math.max(0.01, a + d * 0.6));
+  g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + d);
+  let n = o; if (filt) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = filt; o.connect(f); n = f; }
+  n.connect(g); g.connect(out); o.start(t0); o.stop(t0 + a + d + 0.03);
+}
+const RECIPES = {
+  pop: (t, f, d, v) => tone(t, 'sine', f * 1.6, f, 0.004, d, v),
+  pop2: (t, f, d, v) => { tone(t, 'sine', f * 1.5, f, 0.004, d * 0.6, v * 0.8); tone(t + 0.06, 'sine', f * 1.9, f * 1.25, 0.004, d * 0.7, v); },
+  tick: (t, f, d, v) => tone(t, 'triangle', f, f * 0.8, 0.002, d, v, f * 3),
+  click: (t, f, d, v) => tone(t, 'sine', f, f * 0.7, 0.002, d, v),
+  chime: (t, f, d, v) => { [1, 1.26, 1.5].forEach((m, i) => tone(t + i * 0.08, 'sine', f * m, f * m, 0.005, d * 0.6, v * 0.7)); },
+  chimeUp: (t, f, d, v) => { [1, 1.26, 1.5, 2].forEach((m, i) => tone(t + i * 0.09, 'triangle', f * m, f * m, 0.006, d * 0.55, v * 0.6)); tone(t + 0.36, 'sine', f * 2, f * 2, 0.01, d, v * 0.5); },
+  coin: (t, f, d, v) => { tone(t, 'triangle', f, f, 0.003, d * 0.45, v * 0.8); tone(t + 0.07, 'triangle', f * 1.5, f * 1.5, 0.003, d * 0.7, v); },
+  alarm: (t, f, d, v) => { for (let i = 0; i < 3; i++) { tone(t + i * d / 3, 'triangle', f, f, 0.01, d / 6, v, 1600); tone(t + i * d / 3 + d / 6, 'triangle', f * 0.8, f * 0.8, 0.01, d / 6, v, 1600); } },
+  fanfare: (t, f, d, v) => { [1, 1.26, 1.5].forEach((m, i) => tone(t + i * 0.1, 'triangle', f * m, f * m, 0.006, 0.14, v * 0.7)); tone(t + 0.3, 'triangle', f * 2, f * 2, 0.01, d, v); },
+  down: (t, f, d, v) => { [1, 0.84, 0.75].forEach((m, i) => tone(t + i * 0.13, 'sine', f * m, f * m, 0.01, d * 0.4, v * 0.8)); },
+};
+const files = {};   // 音源のファイル（0.19.1〜で使う。読み込めなければ鳴らさない）
+function playFile(S, rate, vol) {
+  const F = files[S.src] || (files[S.src] = { buf: null, loading: false });
+  if (F.buf) { const b = ac.createBufferSource(), g = ac.createGain(); b.buffer = F.buf; b.playbackRate.value = rate; g.gain.value = vol; b.connect(g); g.connect(out); b.start(); return; }
+  if (F.loading) return; F.loading = true;
+  fetch(S.src).then(r => r.arrayBuffer()).then(a => ac.decodeAudioData(a)).then(b => { F.buf = b; }).catch(() => {});
+}
+function play(id, o) {
+  const S = SO[id]; if (!S || !enabled()) return;
+  const c = ctx(); if (!c || c.state !== 'running') return;   // 起きていない（iPhone の最初のタップ前・裏に回った）ときは鳴らさない
+  const rate = (o && o.rate) || 1;
+  try { if (S.kind === 'file') playFile(S, rate, S.vol); else RECIPES[S.synth](c.currentTime + 0.005, S.freq * rate, S.dur, S.vol); } catch (e) {}
+}
+CORE.setSink((id, o) => { if (!document.hidden) play(id, o); });
+
+// iPhone：最初のタップで音を起こす（AudioContext の resume と、無音を1回）。裏に回って戻ったときも、次のタップで起こし直す
+let primed = false;
+function wake() {
+  if (!enabled()) return;
+  const c = ctx(); if (!c) return;
+  if (c.state !== 'running') { try { c.resume(); } catch (e) {} }
+  if (!primed) { primed = true; try { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } catch (e) {} }
+}
+for (const ev of ['pointerdown', 'touchend', 'keydown']) document.addEventListener(ev, wake, true);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ac && ac.state !== 'running') { try { ac.resume(); } catch (e) {} } });
+window.addEventListener('pageshow', () => { if (ac && ac.state !== 'running') { try { ac.resume(); } catch (e) {} } });
+
+// ボタンの音（リリース版の画面のボタン）
+document.addEventListener('click', e => { if (!enabled()) return; const b = e.target && e.target.closest && e.target.closest('button'); if (b && !b.disabled) ui('tap'); }, true);
+// ダイヤ（ガチャ石）を使った：セーブで石が減ったら（ガチャを引いたときはガチャの音が止める）
+if (typeof SAVE !== 'undefined' && SAVE.onUpdate) SAVE.onUpdate((d, info) => { if (info && d.gems < info.gems0 && enabled()) setTimeout(() => ui('gem'), 0); });
+
+// 自分の盤面に付ける（試合が替わったら付け直す）
+let cur = null, off = null;
+function follow() {
+  const U = window.RDR_UI, S = U && U.state ? U.state() : null, g = S && S.game, on = enabled();
+  const side = g && S.match && S.match.games ? Math.max(0, S.match.games.indexOf(g)) : 0;
+  const key = on && g ? g : null;
+  if (key === cur && (!key || cur._rdrSeSide === side)) return;
+  if (off) { off(); off = null; }
+  cur = key; if (key) { key._rdrSeSide = side; off = attach(key, side); }
+}
+setInterval(follow, 150);
+
+// 設定の欄（設定の窓の「セーブデータ」の上）：音の入り切りと音量
+function settingsUi() {
+  const at = document.getElementById('nSetSave'); if (!at || document.getElementById('seSet')) return;
+  const st = document.createElement('style');
+  st.textContent = `#seSet{display:flex;align-items:center;gap:8px;margin:4px 0 8px;padding:8px 10px;border-radius:12px;background:#eef1fb;color:#2a3566;font-weight:900}
+#seSet #seOn{min-width:64px;min-height:40px;border-radius:10px;font-weight:900}#seSet #seOn.off{background:#9aa0bf;color:#fff}
+#seSet input[type=range]{flex:1;min-width:0;height:32px}#seSet .v{min-width:42px;text-align:right;font-size:13px}`;
+  document.head.appendChild(st);
+  const box = document.createElement('div'); box.id = 'seSet';
+  box.innerHTML = `<span>🔊 効果音</span><button id="seOn"></button><input type="range" id="seVol" min="0" max="100" step="5" aria-label="効果音の音量"><span class="v" id="seVolV"></span>`;
+  at.parentNode.insertBefore(box, at);
+  const draw = () => { const s = settings(); const b = document.getElementById('seOn'); b.textContent = s.on ? '入' : '切'; b.classList.toggle('off', !s.on);
+    document.getElementById('seVol').value = s.vol; document.getElementById('seVolV').textContent = s.vol + '%'; document.getElementById('seVol').disabled = !s.on; };
+  const set = fn => { SAVE.update(d => { fn(d.settings.se); }); applyVol(); draw(); follow(); };
+  document.getElementById('seOn').onclick = () => { set(x => { x.on = !x.on; }); if (settings().on) { wake(); setTimeout(() => ui('tap'), 30); } };
+  document.getElementById('seVol').oninput = () => { set(x => { x.vol = +document.getElementById('seVol').value | 0; }); };
+  document.getElementById('seVol').onchange = () => { wake(); ui('gem'); };   // 聞いてみる
+  draw();
+}
+setTimeout(settingsUi, 0); setInterval(settingsUi, 1000);
+
+return Object.assign(CORE, { play, wake, follow, applyVol, ctxState: () => (ac ? ac.state : 'none'), gain: () => (out ? out.gain.value : null), attachedTo: () => cur });
+})();
+if (typeof window !== 'undefined') window.RDR_SE = RDR_SE;
 </script>
 <script>
 // サービスワーカー（0.12.0〜：新しい版を見つけたら画面に知らせる。画面は release_game.js が「更新があります → 再読み込み」を出す）
@@ -23019,7 +23300,7 @@ function nInit(){
   $('nVerInfo').textContent=`ランダムダイス リリース版 v${RD.RELEASE_VERSION}（もと：${RD.BASE_VERSION}）`;
   // 最初の画面：前に選んだ方。URL に #admin・#mode=…・#demo があれば、その回だけ管理者モード
   nSetMode(true, {import:false, save:false}); // リリース版：いつも新しいUI（管理者モードはない）
-  window.RDR_UI = { refresh: ()=>{ for(const D of NS.decks) RDR.fixDeck(D); nSave(); nRender(); }, state: ()=>({ mode: mode(), curEntry, match, oppGame, oppAi }), thumb: (c,f)=>nFieldThumb(c,f), trait: (t,v)=>{ if(v!==undefined){ if(v) NS.traits[t]=v; else delete NS.traits[t]; nSave(); } return NS.traits[t]||''; } /* 0.14.0〜：選んでいる特性 */, deck: ()=>nDeck().t.slice(), setField: f=>{ nDeck().field=f; nSave(); nRender(); } }; // ガチャ・テスト用のボタンから、上の帯・カバンを描き直す
+  window.RDR_UI = { refresh: ()=>{ for(const D of NS.decks) RDR.fixDeck(D); nSave(); nRender(); }, state: ()=>({ mode: mode(), curEntry, match, game, oppGame, oppAi }), /* game：自分の盤面（リリース版 0.19.0〜。効果音） */ thumb: (c,f)=>nFieldThumb(c,f), trait: (t,v)=>{ if(v!==undefined){ if(v) NS.traits[t]=v; else delete NS.traits[t]; nSave(); } return NS.traits[t]||''; } /* 0.14.0〜：選んでいる特性 */, deck: ()=>nDeck().t.slice(), setField: f=>{ nDeck().field=f; nSave(); nRender(); } }; // ガチャ・テスト用のボタンから、上の帯・カバンを描き直す
   window.addEventListener('resize',()=>{ if(nOn&&nHold) nRender(); });
 }
 function nRenderSet(){
