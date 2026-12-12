@@ -14255,7 +14255,7 @@ for (const id of Object.keys(DECKS)) {
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.19.2';
+RD.RELEASE_VERSION = '0.19.3';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
 RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '0.21.0', fp: 'fc635cf2dd4c87ed', hash: '5acf5e4948b5279e' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
 </script>
@@ -14821,7 +14821,10 @@ RDR_DATA_FILE('catch', { version: '1.0.0', date: '2026-12-11' }, {
 //     boss：bossSkill のボスの種類（knight など）、src：pctHit の src（lightsword など）、enemy：enemySpawn の敵の種類（slime など）。
 //     ev 'charging' は合図ではなく、release_se.js が 0.5 秒ごとに「充電のダイスが充電モードか」を見て出す（ゲームの時間）。
 //   label：テスト画面に出す名前。
-RDR_DATA_FILE('se', { version: '1.2.0', date: '2026-12-12' }, {
+//   0.19.3〜（1.3.0）：both: true＝対戦では相手の盤面の合図でも鳴らす（妨害が自分・相手のどちらの盤面に効いても鳴る。バブル・シールドで防いだときは合図が出ない）。
+//     ev 'fx'：合図ではなく、エンジンの画面用の演出の一覧に fx（種類の名前）が足されたとき（読むだけ）。
+//     ev 'note'：合図ではなく、エンジンの記録（ログ）に note で始まる行が足されたとき（読むだけ）。when 'coop'＝協力の盤面だけ。
+RDR_DATA_FILE('se', { version: '1.3.0', date: '2026-12-12' }, {
   defaults: { on: true, vol: 40 },   // 最初の設定：音あり・音量40%（控えめ）
   master: 0.7,                       // 全体の大きさ（音量100%のときの大きさ）
   maxPerSec: 24,                     // 全部の音で1秒に鳴らす上限（これを超えたら鳴らさない）
@@ -14840,11 +14843,12 @@ RDR_DATA_FILE('se', { version: '1.2.0', date: '2026-12-12' }, {
     win:     { kind: 'file', src: 'se/win.mp3',   vol: 0.6 },                                   // 勝った（音源 win.mp3）
     lose:    { kind: 'synth', synth: 'down',    freq: 392,  dur: 0.5,  vol: 0.25 },   // 負けた（控えめ）
     // ---- 0.19.2：ダイスごと・ボス（まずプログラムの音。音源にするときは { kind:'file', src:'se/〇〇.mp3', vol } に書き換える） ----
-    assassin:  { kind: 'synth', synth: 'slash',   freq: 1400, dur: 0.18, vol: 0.4 },    // 暗殺（相手の暗殺が自分のダイスに着弾）
+    assassin:  { kind: 'file', src: 'se/assassin.mp3', vol: 0.87 },                     // 暗殺の着弾（0.19.3〜 音源 Assassin.mp3）
     assistUp:  { kind: 'synth', synth: 'chimeUp', freq: 880,  dur: 0.35, vol: 0.35 },   // 協力の相方の暗殺で出目が上がった
-    convert:   { kind: 'synth', synth: 'sparkle', freq: 990,  dur: 0.45, vol: 0.4 },    // ロイヤル・ナイトの変換（同じ音）
-    silence:   { kind: 'synth', synth: 'mute',    freq: 330,  dur: 0.45, vol: 0.4 },    // 沈黙
-    hack:      { kind: 'synth', synth: 'glitch',  freq: 620,  dur: 0.35, vol: 0.3 },    // ハッキング（ix10・IIIIIIIIII）
+    convert:   { kind: 'file', src: 'se/royal.mp3', vol: 0.46 },                        // ロイヤル・ナイトの変換（同じ音。0.19.3〜 音源 Royal.mp3）
+    silence:   { kind: 'file', src: 'se/silence.mp3', vol: 0.9 },                       // 沈黙（0.19.3〜 音源 silent.mp3）
+    hack:      { kind: 'synth', synth: 'glitch',  freq: 620,  dur: 0.35, vol: 0.3 },    // IIIIIIIIII のハッキング
+    ix10:      { kind: 'file', src: 'se/ix10.mp3', vol: 0.4 },                          // ix10 のハッキング（0.19.3〜 音源 Hacking.mp3）
     freeze:    { kind: 'synth', synth: 'ice',     freq: 1800, dur: 0.5,  vol: 0.35 },   // 吹雪の早い寒波（全部が凍る）
     freezeOne: { kind: 'synth', synth: 'ice',     freq: 2200, dur: 0.25, vol: 0.25 },   // 雪玉の雪の破裂（凍る）
     shing:     { kind: 'synth', synth: 'shing',   freq: 2400, dur: 0.22, vol: 0.3 },    // 光の剣が刺さった（シャキン）
@@ -14852,7 +14856,10 @@ RDR_DATA_FILE('se', { version: '1.2.0', date: '2026-12-12' }, {
     rumbleBig: { kind: 'synth', synth: 'rumble',  freq: 55,   dur: 0.9,  vol: 0.35 },   // 地ならし
     charging:  { kind: 'synth', synth: 'hum',     freq: 220,  dur: 0.4,  vol: 0.14 },   // 充電中（小さく）
     chargeUp:  { kind: 'synth', synth: 'chimeUp', freq: 660,  dur: 0.3,  vol: 0.3 },    // 充電のレベルアップ
-    harmony:   { kind: 'synth', synth: 'bell',    freq: 784,  dur: 0.7,  vol: 0.3 },    // 陰陽の極の調和
+    harmony:   { kind: 'file', src: 'se/harmony.mp3', vol: 0.6 },                       // 陰陽の極の調和（0.19.3〜 音源 yingyang.mp3）
+    frozen:    { kind: 'file', src: 'se/frozen.mp3', vol: 0.48 },                       // 吹雪の減速の発動（7秒ごと。0.19.3〜 音源 FROZEN.mp3）
+    prism:     { kind: 'file', src: 'se/prism.mp3', vol: 0.59 },                        // 光のプリズムの複製（0.19.3〜 音源 Prism.mp3）
+    plasma:    { kind: 'file', src: 'se/plasma.mp3', vol: 0.5 },                        // プラズマシールドが防いだ（0.19.3〜 音源 Shield.mp3）
     growth:    { kind: 'synth', synth: 'pop2',    freq: 560,  dur: 0.14, vol: 0.4 },    // ランダム成長が成長した
     crack:     { kind: 'synth', synth: 'tick',    freq: 2600, dur: 0.03, vol: 0.14 },   // 亀裂の印（小さく・短く）
     shield:    { kind: 'synth', synth: 'thud',    freq: 300,  dur: 0.18, vol: 0.35 },   // 盾を置いた
@@ -14878,11 +14885,11 @@ RDR_DATA_FILE('se', { version: '1.2.0', date: '2026-12-12' }, {
     gachaL:   { ev: 'ui:gachaL', sound: 'gachaL',  group: 'ui', prio: 4, minGap: 100, maxPerSec: 4, blocks: { gem: 800 } },
     gem:      { ev: 'ui:gem',    sound: 'gem',     group: 'ui', prio: 2, minGap: 120, maxPerSec: 4 },
     // ---- 0.19.2：ダイスごと（自分の盤面で起きたこと）。組 dice は同じ瞬間に1つだけ、skill は妨害・ボスのスキル ----
-    assassinated: { ev: 'assassinated',  sound: 'assassin', group: 'skill', prio: 3, minGap: 300,  maxPerSec: 3, label: '暗殺（相手の暗殺が着弾）' },
+    assassinated: { ev: 'assassinated',  sound: 'assassin', group: 'skill', prio: 3, minGap: 300,  maxPerSec: 3, both: true, label: '暗殺の着弾（自分・相手）' },
     assassinUp:   { ev: 'assassinUp',    sound: 'assistUp', group: 'skill', prio: 2, minGap: 300,  maxPerSec: 3, label: '暗殺（協力の相方の出目上げ）' },
-    royal:        { ev: 'skillLanded',   sound: 'convert',  group: 'skill', prio: 6, minGap: 300,  maxPerSec: 2, skill: ['ロイヤル'], label: 'ロイヤルの変換（相手のロイヤル・祝福のロイヤル）' },
-    silenced:     { ev: 'skillLanded',   sound: 'silence',  group: 'skill', prio: 5, minGap: 300,  maxPerSec: 2, skill: ['沈黙'], label: '沈黙' },
-    ix10:         { ev: 'skillLanded',   sound: 'hack',     group: 'skill', prio: 4, minGap: 300,  maxPerSec: 2, skill: ['ix10'], label: 'ハッキング（ix10）' },
+    royal:        { ev: 'skillLanded',   sound: 'convert',  group: 'skill', prio: 6, minGap: 300,  maxPerSec: 2, skill: ['ロイヤル'], both: true, label: 'ロイヤルの変換（自分・相手）' },
+    silenced:     { ev: 'skillLanded',   sound: 'silence',  group: 'skill', prio: 5, minGap: 300,  maxPerSec: 2, skill: ['沈黙'], both: true, label: '沈黙（自分・相手）' },
+    ix10:         { ev: 'skillLanded',   sound: 'ix10',     group: 'skill', prio: 4, minGap: 300,  maxPerSec: 2, skill: ['ix10'], both: true, label: 'ix10 のハッキング（自分・相手）' },
     coldWave:     { ev: 'coldWave',      sound: 'freeze',   group: 'dice', prio: 6, minGap: 1000, maxPerSec: 1, label: '吹雪の早い寒波（凍る）' },
     snowBurst:    { ev: 'snowBurst',     sound: 'freezeOne', group: 'dice', prio: 3, minGap: 250, maxPerSec: 3, label: '雪玉の破裂（凍る）' },
     lightsword:   { ev: 'pctHit',        sound: 'shing',    group: 'dice', prio: 4, minGap: 200,  maxPerSec: 4, src: 'lightsword', label: '光の剣が刺さった' },
@@ -14893,6 +14900,10 @@ RDR_DATA_FILE('se', { version: '1.2.0', date: '2026-12-12' }, {
     harmony:      { ev: 'yinyangHarmony', sound: 'harmony', group: 'dice', prio: 5, minGap: 400,  maxPerSec: 2, when: 'start', label: '陰陽の極の調和（始まり）' },
     randomGrowth: { ev: 'randomGrowth',  sound: 'growth',   group: 'dice', prio: 3, minGap: 200,  maxPerSec: 4, label: 'ランダム成長が成長した' },
     crack:        { ev: 'crack',         sound: 'crack',    group: 'dice', prio: 1, minGap: 250,  maxPerSec: 2, label: '亀裂の印が付いた' },
+    blizzard:     { ev: 'fx',            sound: 'frozen',   group: 'dice', prio: 4, minGap: 2500, maxPerSec: 1, fx: 'blizSnow', label: '吹雪の減速の発動（7秒ごと）' },
+    prism:        { ev: 'prism',         sound: 'prism',    group: 'skill', prio: 4, minGap: 300, maxPerSec: 2, label: '光のプリズムの複製（対戦：2回目が出たとき）' },
+    prismCoop:    { ev: 'note',          sound: 'prism',    group: 'skill', prio: 4, minGap: 300, maxPerSec: 2, note: 'プリズム：', when: 'coop', label: '光のプリズムの複製（協力の支援）' },
+    plasma:       { ev: 'fx',            sound: 'plasma',   group: 'skill', prio: 7, minGap: 300, maxPerSec: 3, fx: 'plasmaBlock', label: 'プラズマシールドが防いだ' },
     shield:       { ev: 'shield',        sound: 'shield',   group: 'dice', prio: 2, minGap: 400,  maxPerSec: 2, label: '盾を置いた' },
     // ---- 0.19.2：ボス（自分の盤面のボス。バジリスクの小ボスも） ----
     knight:       { ev: 'bossSkill',     sound: 'convert',  group: 'skill', prio: 6, minGap: 500,  maxPerSec: 2, boss: 'knight', label: 'ナイトの変換' },
@@ -14916,11 +14927,15 @@ RDR_DATA_FILE('se', { version: '1.2.0', date: '2026-12-12' }, {
 //   name（設定に出す名前）、vol（この曲の大きさ 0〜2。曲どうしの聞こえる大きさをそろえる。全体の音量に掛ける。1 を超えるのは小さく録られている曲だけ）、
 //   loopStart・loopEnd（くり返す区間 秒。曲の頭と終わりの無音を外して、切れ目なくつなぐ。省くと曲の全部）。
 // bosses：ボスの種類（エンジンの BOSSES のID）→ 曲。書いていないボス・null のボスは鳴らさない。
+// deathWave（1.2.0〜）：デスウェーブ中のボスの曲の速さ（元の曲の速さを 1 として。速さを上げるとピッチも一緒に上がる）。
+//   level：デスウェーブの効果（敵の速さ・中ボスと高速の湧く頻度）が上がったウェーブの数（始まったウェーブは 0。maxLevel まで）。
+//   速さ＝1 ＋ step × level ＋（凶暴化のウェーブなら enrageAdd）。ramp：速さを変えるのにかける時間（秒）。
 // home：ホームの曲。default（最初に選ばれている曲）、choices（設定で選べる曲の順。'none'＝ホームでは鳴らさない）。
-RDR_DATA_FILE('bgm', { version: '1.1.0', date: '2026-12-12' }, {
+RDR_DATA_FILE('bgm', { version: '1.2.0', date: '2026-12-12' }, {
   defaults: { on: true, vol: 30 },   // 最初の設定：音楽あり・音量30%（控えめ）
   master: 0.6,                       // 全体の大きさ（音量100%のときの大きさ）
-  fade: 1.0,                         // 曲の切り替え・止めるときの、小さくしていく／大きくしていく時間（秒）
+  fade: 1.0,
+  deathWave: { step: 0.03, maxLevel: 8, enrageAdd: 0.15, ramp: 0.5 },   // 1段階 +3%（上限8段階＝+24%）、凶暴化のウェーブはさらに +15%                         // 曲の切り替え・止めるときの、小さくしていく／大きくしていく時間（秒）
   tracks: {
     snake:    { name: 'ボス：スネーク', src: 'bgm/snake.mp3',    bytes: 1040755, sec: 65.04,  vol: 0.86, loopStart: 0.089, loopEnd: 64.136 },   // THE SNAKE
     silence:  { name: 'ボス：サイレント', src: 'bgm/silence.mp3',  bytes: 833013,  sec: 52.06,  vol: 1.0,  loopStart: 0.068, loopEnd: 51.801 },   // THE SILENCE
@@ -14948,8 +14963,12 @@ RDR_DATA_FILE('bgm', { version: '1.1.0', date: '2026-12-12' }, {
 // 版 1.6.0・2026-12-11。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // versions：新しい版から順に。items は友人に見せる短い文（作業の細かい話は CHANGES_Release に書く）
-RDR_DATA_FILE('changes', { version: '1.16.0', date: '2026-12-12' }, {
+RDR_DATA_FILE('changes', { version: '1.17.0', date: '2026-12-12' }, {
   versions: [
+    { version: '0.19.3', date: '2026-12-12', items: [
+      '🎵 デスウェーブが強くなるたびに、ボスの曲が少しずつ速くなります（8段階まで）。凶暴化のウェーブはさらに速くなります',
+      '🔊 陰陽の極の調和・ロイヤル・沈黙・ix10・暗殺・吹雪の減速・光のプリズム・プラズマシールドの音が新しくなりました。ロイヤル・沈黙・ix10・暗殺は、自分が受けたときも相手に効いたときも鳴ります',
+    ] },
     { version: '0.19.2', date: '2026-12-12', items: [
       '🔊 ダイスとボスの効果音が増えました（暗殺・ロイヤル・沈黙・ハッキング・凍る・光の剣・地震・充電・陰陽の調和・ランダム成長・亀裂・盾、ナイト・メテオ・バジリスク・スライム・ボスロール）',
       '音楽をたくさん切り替えても、端末のメモリを使いすぎないようにしました（重くなったり落ちたりしにくくなります）',
@@ -18281,9 +18300,11 @@ const SYNTHS = ['pop', 'pop2', 'tick', 'click', 'chime', 'chimeUp', 'coin', 'ala
 const EVENTS = ['summon', 'diePlaced', 'merge', 'action', 'hit', 'deathWave', 'enrage', 'matchEnd', 'gameOver',
   // 0.19.2〜：ダイスごと・ボス。'charging' は合図ではなく、0.5 秒ごとに充電モードかを見る（postStep）
   'assassinated', 'assassinUp', 'skillLanded', 'coldWave', 'snowBurst', 'pctHit', 'quake', 'quakeLevel', 'charging', 'chargeLevel',
-  'yinyangHarmony', 'randomGrowth', 'crack', 'shield', 'bossSkill', 'enemySpawn', 'bossRoll'];
+  'yinyangHarmony', 'randomGrowth', 'crack', 'shield', 'bossSkill', 'enemySpawn', 'bossRoll',
+  // 0.19.3〜：'prism'（対戦のプリズムの2回目）。'fx'・'note' は合図ではなく、演出の一覧・記録（ログ）に足されたものを読む（postStep ごと。読むだけ）
+  'prism', 'fx', 'note'];
 const UI_EVENTS = ['ui:tap', 'ui:gacha', 'ui:gachaL', 'ui:gem'];
-const WHEN = ['copy', 'crit', 'win', 'lose', 'solo', 'start'];   // start（0.19.2〜）：陰陽の調和の始まり
+const WHEN = ['copy', 'crit', 'win', 'lose', 'solo', 'start', 'coop'];   // coop（0.19.3〜）：協力の盤面だけ   // start（0.19.2〜）：陰陽の調和の始まり
 
 // ---------- データの検査（読み込んだとき・check_data） ----------
 function check() {
@@ -18312,7 +18333,13 @@ function check() {
     if (s.skill != null && !(Array.isArray(s.skill) && s.skill.length && s.skill.every(x => typeof x === 'string' && x))) err.push(`効果音：場面 ${k} の skill は文字の並び`);
     if (s.skill != null && s.ev !== 'skillLanded') err.push(`効果音：場面 ${k} の skill は合図 skillLanded だけ`);
     for (const [f, ev] of [['boss', 'bossSkill'], ['src', 'pctHit'], ['enemy', 'enemySpawn']]) if (s[f] != null && (typeof s[f] !== 'string' || s.ev !== ev)) err.push(`効果音：場面 ${k} の ${f} は合図 ${ev} の文字だけ`);
-    if (s.label != null && typeof s.label !== 'string') err.push(`効果音：場面 ${k} の label は文字`); }
+    if (s.label != null && typeof s.label !== 'string') err.push(`効果音：場面 ${k} の label は文字`);
+    // 0.19.3〜
+    if (s.ev === 'fx' && !(typeof s.fx === 'string' && s.fx)) err.push(`効果音：場面 ${k} は ev 'fx' なので fx（演出の種類）が要る`);
+    if (s.fx != null && s.ev !== 'fx') err.push(`効果音：場面 ${k} の fx は ev 'fx' だけ`);
+    if (s.ev === 'note' && !(typeof s.note === 'string' && s.note)) err.push(`効果音：場面 ${k} は ev 'note' なので note（記録の始まりの文字）が要る`);
+    if (s.note != null && s.ev !== 'note') err.push(`効果音：場面 ${k} の note は ev 'note' だけ`);
+    if (s.both != null && typeof s.both !== 'boolean') err.push(`効果音：場面 ${k} の both は true か false`); }
   return err;
 }
 const ERRORS = check();
@@ -18362,10 +18389,11 @@ function flush() {
 
 // ---------- 盤面の合図を聞く ----------
 // game：自分の盤面。side：対戦の自分の側（matchEnd の勝ち負けを見る）。戻り値：聞くのをやめる関数
-function attach(game, side) {
+// opt（0.19.3〜）：{ other: true }＝相手の盤面に付ける（both: true の場面だけを聞く。対戦で、妨害が相手の盤面に効いたときも鳴らす）
+function attach(game, side, opt) {
   if (!game || typeof game.on !== 'function') return () => {};
-  const offs = [], evs = {};
-  for (const id of Object.keys(SC)) { const s = SC[id]; if (EVENTS.includes(s.ev)) (evs[s.ev] = evs[s.ev] || []).push(id); }
+  const offs = [], evs = {}, other = !!(opt && opt.other);
+  for (const id of Object.keys(SC)) { const s = SC[id]; if (EVENTS.includes(s.ev) && (!other || s.both)) (evs[s.ev] = evs[s.ev] || []).push(id); }
   const ok = (s, p) => {
     switch (s.when) {
       case 'copy': return !!p && p.result === 'copy';
@@ -18374,6 +18402,7 @@ function attach(game, side) {
       case 'lose': return !!p && !p.coop && p.winner != null && p.winner !== side;
       case 'solo': return !game.match;   // 練習（相手のいない盤面）の終わり
       case 'start': return !!p && !!p.start;   // 陰陽：このダイスで調和が始まった最初の1発
+      case 'coop': return !!game.coop;          // 協力の盤面（0.19.3〜）
     }
     return true;
   };
@@ -18395,14 +18424,32 @@ function attach(game, side) {
         if (C && C.mode === 'charge' && !game.over && game.board.some(d => d && d.type === 'charge')) for (const id of ids) trigger(id, {}); }));
       continue;
     }
+    if (ev === 'fx' || ev === 'note') continue;   // 下でまとめて見る
     offs.push(game.on(ev, p => { for (const id of ids) if (ok2(SC[id], p)) trigger(id, { pips: pipsOf(ev, p) }); }));   // 何も返さない
   }
+  // 0.19.3〜：演出の一覧（game.fx）・記録（game.events）に足されたものを、1歩ごとに読む（エンジンの状態は変えない）
+  const fxIds = evs.fx || [], noteIds = evs.note || [];
+  if (fxIds.length || noteIds.length) {
+    const seen = new WeakSet(); for (const f of game.fx || []) seen.add(f);   // 付けた時点の分は鳴らさない
+    let seq = (game.events && game.events.length) ? game.events[game.events.length - 1].seq || 0 : 0;
+    offs.push(game.on('postStep', () => {
+      if (fxIds.length) for (const f of game.fx || []) { if (seen.has(f)) continue; seen.add(f); for (const id of fxIds) if (SC[id].fx === f.k && ok(SC[id], f)) trigger(id, {}); }
+      if (noteIds.length && game.events) { const E = game.events; for (let i = E.length - 1; i >= 0 && (E[i].seq || 0) > seq; i--) { const m = String(E[i].msg || ''); for (const id of noteIds) if (m.startsWith(SC[id].note) && ok(SC[id], E[i])) trigger(id, {}); }
+        if (E.length) seq = Math.max(seq, E[E.length - 1].seq || 0); }
+    }));
+  }
   return () => { for (const f of offs) try { f(); } catch (e) {} };
+}
+// 自分の盤面に付け、対戦なら相手の盤面にも both の場面だけ付ける（0.19.3〜。協力の相方の盤面には付けない）
+function attachMine(g, side) {
+  const offs = [attach(g, side)], M = g.match;
+  if (M && !g.coop && Array.isArray(M.games)) for (const o of M.games) if (o && o !== g) offs.push(attach(o, side, { other: true }));
+  return () => offs.forEach(f => f());
 }
 // 画面の場面（'ui:tap' など）
 function ui(name) { const ev = 'ui:' + name; for (const id of Object.keys(SC)) if (SC[id].ev === ev) trigger(id); }
 
-const CORE = { check, ERRORS, SYNTHS, EVENTS, UI_EVENTS, settings, enabled, attach, ui, trigger, flush, stats,
+const CORE = { check, ERRORS, SYNTHS, EVENTS, UI_EVENTS, settings, enabled, attach, attachMine, ui, trigger, flush, stats,
   setClock(f) { clock = f || (() => performance.now()); }, setSink(f) { sink = f; },
   reset() { for (const o of [last, win, blockUntil, pending, stats.played, stats.dropped]) for (const k of Object.keys(o)) delete o[k]; gWin = { t: -1e9, n: 0 }; stats.total = 0; stats.perSec = []; stats.curSec = null; stats.cur = 0; } };
 if (typeof document === 'undefined') return CORE;
@@ -18520,7 +18567,7 @@ function follow() {
   const key = on && g ? g : null;
   if (key === cur && (!key || cur._rdrSeSide === side)) return;
   if (off) { off(); off = null; }
-  cur = key; if (key) { key._rdrSeSide = side; off = attach(key, side); }
+  cur = key; if (key) { key._rdrSeSide = side; off = attachMine(key, side); }
 }
 setInterval(follow, 150);
 
@@ -18606,6 +18653,7 @@ function check() {
     if (BO[b] != null && !TR[BO[b]]) err.push(`BGM：ボス ${b} の曲「${BO[b]}」がない`);
   }
   if (B) { const none = Object.keys(B).filter(b => !BO[b]); if (none.length) warn.push(`BGM：曲のないボス（鳴らさない）：${none.join('・')}`); }
+  { const W = D.deathWave; if (W && (!num(W.step, 0, 0.5) || !num(W.maxLevel, 0, 50) || W.maxLevel % 1 || !num(W.enrageAdd, 0, 1) || !num(W.ramp, 0, 5))) err.push('BGM：deathWave（step 0〜0.5・maxLevel 整数・enrageAdd 0〜1・ramp 0〜5）がおかしい'); }
   const H = D.home;   // ホームの曲（1.1.0〜）
   if (!H || !Array.isArray(H.choices) || !H.choices.length) err.push('BGM：home.choices（ホームで選べる曲）がない');
   else { for (const c of H.choices) if (c !== 'none' && !TR[c]) err.push(`BGM：ホームの曲「${c}」がない`);
@@ -18639,20 +18687,39 @@ function want(track, info) {
   cur = track;
   if (sink) try { sink(track); } catch (e) {}
 }
+// ---- デスウェーブ中の速さ（0.19.3〜。data/bgm.js の deathWave） ----
+//   盤面の状態（game.dw：death・spd・spawn・en）を読むだけ。level＝敵の速さ・湧く頻度が上がった回数（どちらか多いほう。maxLevel まで）
+function dwInfo(game) {
+  const W = D.deathWave, dw = game && game.dw, c = (game && game.cfg) || {};
+  if (!W || !game || !game.dwMode || !dw || !dw.death) return { on: false, level: 0, en: false, rate: 1 };
+  const k = (v, st) => st > 0 ? Math.round(((+v || 1) - 1) / st) : 0;
+  const level = Math.min(W.maxLevel, Math.max(k(dw.spd, c.dwSpdStep), k(dw.spawn, c.dwSpawnStep)));
+  const en = !!dw.en;
+  return { on: true, level, en, rate: Math.round((1 + W.step * level + (en ? W.enrageAdd : 0)) * 10000) / 10000 };
+}
+let rate = 1, rateSink = null;
+const rateLog = [];   // { t, wave, level, en, rate }
+function setRate(r, info) {
+  if (info) { rateLog.push(Object.assign({ t: clock(), rate: r }, info)); if (rateLog.length > LOG_MAX) rateLog.shift(); }   // ウェーブごとに記録（変わらなくても）
+  if (r === rate) return; rate = r;
+  if (rateSink) try { rateSink(r); } catch (e) {}
+}
 // game：自分の盤面。戻り値：聞くのをやめる関数（やめると曲も止める）
 function attach(game) {
   if (!game || typeof game.on !== 'function') return () => {};
   const offs = [];
-  offs.push(game.on('waveStart', p => { want(trackOf(p && p.bossType), { wave: p ? p.wave : game.wave, boss: p ? p.bossType : null, coop: p && p.coop || null, why: 'waveStart' }); }));
-  for (const ev of ['matchEnd', 'gameOver']) offs.push(game.on(ev, p => { want(null, { wave: game.wave, boss: null, why: ev }); }));
+  const syncRate = () => { const I = dwInfo(game); setRate(I.rate, { wave: game.wave, level: I.level, en: I.en, death: I.on }); };
+  offs.push(game.on('waveStart', p => { syncRate(); want(trackOf(p && p.bossType), { wave: p ? p.wave : game.wave, boss: p ? p.bossType : null, coop: p && p.coop || null, why: 'waveStart' }); }));
+  for (const ev of ['matchEnd', 'gameOver']) offs.push(game.on(ev, p => { want(null, { wave: game.wave, boss: null, why: ev }); setRate(1, null); }));
   // 付けた時点で試合が進んでいれば、今の次のボスに合わせる（最初の waveStart を聞きのがしても鳴る）
+  syncRate();
   if (!game.over && game.wave >= 1 && game.bossType) want(trackOf(game.bossType), { wave: game.wave, boss: game.bossType, why: 'attach' });
-  return () => { for (const f of offs) try { f(); } catch (e) {} };
+  return () => { for (const f of offs) try { f(); } catch (e) {} setRate(1, null); };
 }
 function stop(why) { want(null, { wave: null, boss: null, why: why || 'leave' }); }
 
-const CORE = { check, CHK, settings, enabled, trackOf, homeTrack, HOME, attach, stop, want, log, current: () => cur,
-  setSink(f) { sink = f; }, setClock(f) { clock = f || (() => performance.now()); }, reset() { cur = null; log.length = 0; } };
+const CORE = { check, CHK, settings, enabled, trackOf, homeTrack, HOME, dwInfo, rateLog, rate: () => rate, setRateSink(f) { rateSink = f; }, attach, stop, want, log, current: () => cur,
+  setSink(f) { sink = f; }, setClock(f) { clock = f || (() => performance.now()); }, reset() { cur = null; log.length = 0; rateLog.length = 0; rate = 1; } };
 if (typeof document === 'undefined') return CORE;
 
 // ######################## 画面：鳴らす（Web Audio。音の出口は効果音と共用） ########################
@@ -18681,7 +18748,7 @@ function heldInfo() { return Object.keys(held).map(id => ({ id, sec: +held[id].d
 function startVoice(id, buf) {
   const c = ac(), b = busNode(); if (!c || !b || !buf) return;
   const T = TR[id], src = c.createBufferSource(), g = c.createGain(), t = c.currentTime, f = D.fade || 1;
-  src.buffer = buf; src.loop = true;
+  src.buffer = buf; src.loop = true; src.playbackRate.value = rate;   // デスウェーブ中の速さ（0.19.3〜）
   const ls = Math.max(0, Math.min(buf.duration - 0.5, T.loopStart || 0)), le = T.loopEnd ? Math.min(buf.duration, T.loopEnd) : buf.duration;
   if (le - ls >= 1) { src.loopStart = ls; src.loopEnd = le; }
   held[id] = buf;
@@ -18721,6 +18788,8 @@ function resync() {
   switchTo(cur);
 }
 CORE.setSink(switchTo);
+// デスウェーブ中の速さを、鳴っている曲に ramp 秒かけて当てる（0.19.3〜）
+CORE.setRateSink(r => { const c = ac(); if (!c) return; const T = (D.deathWave && D.deathWave.ramp) || 0.5; for (const v of voices) if (!v.end) try { v.src.playbackRate.setTargetAtTime(r, c.currentTime, T / 3); } catch (e) {} });
 
 // 自分の盤面に付ける：画面が試合（battle）で、音楽が入りのときだけ。試合が替わったら付け直す。テスト画面で試しているときは見張らない
 let watchG = null, off = null, testing = false;
