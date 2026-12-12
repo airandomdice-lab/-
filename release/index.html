@@ -10480,7 +10480,7 @@ for (const id of Object.keys(FAMILIES)) makeAgent(id, FAMILIES[id]);
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.16.0';
+RD.RELEASE_VERSION = '0.16.1';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
 RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '0.19.1', fp: '0cb96b12f148a470', hash: 'c01ad6df9c64d42e' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
 </script>
@@ -10546,7 +10546,7 @@ RDR_DATA_FILE('gacha', { version: '1.2.0', date: '2026-12-10' }, {
 // ===== リリース版のデータ：トロフィー・ガチャ石の報酬（仕様書 2.6・2.7） =====
 // 版 1.1.0・2026-12-10。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
-RDR_DATA_FILE('rewards', { version: '1.2.0', date: '2026-12-11' }, {
+RDR_DATA_FILE('rewards', { version: '1.3.0', date: '2026-12-12' }, {
   // トロフィー（仕様書 2.7）。連勝ボーナス：n連勝目（n ≥ streakFrom）は streakBase ＋ streakStep ×（n − streakFrom）。頭打ちの上限は release_game.js の TUNE.trophyCap
   trophy: {"win": 50, "lose": -30, "streakFrom": 2, "streakBase": 5, "streakStep": 2, "floor": 0},
   // トロフィークラス 1〜20 の区切り（その値以上で所属）
@@ -10556,13 +10556,13 @@ RDR_DATA_FILE('rewards', { version: '1.2.0', date: '2026-12-11' }, {
   //   機能の入り切り features.rankBand（切。ランクポイントの増減は未決）
   rankBand: { from: 10000, step: 200, per: 3, ceiling: 2400, tiers: ["グランド", "マスター", "チャレンジャー", "チャンピオン"] },
   // トロフィーの道（0.16.0〜）：トロフィークラス（trophyItems・gacha.js の legend.rewards）のほかの段。報酬は届いたら「受け取れる」でため、道でタップして受け取る。
-  //   1つの報酬：{ key（受け取りの記録 claimed のキー。変えない）, kind：skin（id）・die（id）・item（it）・wip（準備中。label・icon。受け取れない） }
+  //   1つの報酬：{ key（受け取りの記録 claimed のキー。変えない）, kind：skin（id）・die（id）・item（it）・legend10（伝説 n 個をガチャの伝説の抽選で。0.16.1〜）・wip（準備中。label・icon。受け取れない） }
   //   steps：トロフィーの値 at の段。rankSteps：ランクポイント rank の段（いまは全部「準備中」）
   road: {
     steps: [
       { at: 9500, rewards: [
         { key: 'skin_t9500', kind: 'skin', id: 'paradise_710' },   // 神々の楽園（0.16.0 でクラス20から移した。前の版の受け取り skin_tc20 は、セーブの版8で skin_t9500 にも写す）
-        { kind: 'wip', icon: 'chest10', label: '伝説10連' },
+        { key: 'legend10_t9500', kind: 'legend10', n: 10 },   // 伝説10連（0.16.1〜）：ガチャの伝説と同じ抽選（伝説のプール・押し上げ・最大クラスの扱い）で伝説を10個
         { kind: 'wip', icon: 'stoneL', label: '伝説の原石' },
       ] },
     ],
@@ -10951,8 +10951,11 @@ RDR_DATA_FILE('catch', { version: '1.0.0', date: '2026-12-11' }, {
 // 版 1.6.0・2026-12-11。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // versions：新しい版から順に。items は友人に見せる短い文（作業の細かい話は CHANGES_Release に書く）
-RDR_DATA_FILE('changes', { version: '1.10.0', date: '2026-12-11' }, {
+RDR_DATA_FILE('changes', { version: '1.11.0', date: '2026-12-12' }, {
   versions: [
+    { version: '0.16.1', date: '2026-12-12', items: [
+      'トロフィー9,500 の「伝説10連」を受け取れるようになりました（ガチャの伝説と同じ抽選で伝説10個。カードをめくって見せます）',
+    ] },
     { version: '0.16.0', date: '2026-12-11', items: [
       'トロフィーの報酬は「トロフィーの道」で、光っている報酬をタップして受け取る形になりました（受け取れる報酬があると、ホームのボタンに赤い点が付きます）',
       '伝説の宝箱・遺産は、開ける演出のあとで中身が出ます。まとめて受け取ることもできます',
@@ -11713,6 +11716,13 @@ function pull(kind, rnd, mode) {
   });
   return { ok: true, price: c.price, results, summary: summarize(results.filter(x => !x.temp)), temps: results.filter(x => x.temp), mode: mode || 'normal' };
 }
+// 伝説 n 個（トロフィーの道の「伝説10連」。0.16.1〜）：ガチャの1回分と同じ drawOne を、伝説100%の確率で n 回。
+//   伝説のプール・押し上げ・最大クラスの扱い（全部最大なら近いレア度へ回す・最大のダイスは捨て）もガチャと同じ。d を直接書き換える。ガチャの履歴には数えない
+function drawLegends(d, n, rnd) {
+  rnd = rnd || Math.random; const out = [], base = { N: 0, R: 0, H: 0, L: 100 };
+  for (let i = 0; i < n; i++) { const r = drawOne(d, base, rnd, false); out.push(r || { id: null, rar: null, wasted: true, bonus: false }); }
+  return out;
+}
 // ダイスごとにまとめる：[{ id, rar, count, isNew, from, to, wasted }]（レア度の高い順）
 function summarize(results) {
   const by = new Map();
@@ -12231,7 +12241,7 @@ const maxTrophy = d => Math.max(d.trophyMax || 0, d.trophy || 0);
 // 段に届いたか（最高トロフィー・最高ランクポイントで見る）と、頭打ちより下か（上は鍵）
 function stepReached(st, d) { if (st.rank == null) return maxTrophy(d) >= st.at; return !!CONFIG.features.rankBand && maxTrophy(d) >= st.at && ((d.rank || {}).best || 0) >= st.rank; }
 function stepOpen(st) { const cap = trophyCap(); if (st.rank != null) return !!CONFIG.features.rankBand && (cap == null || cap >= st.at); return cap == null || st.at <= cap; }
-function rewardGrantable(r) { return r.kind === 'die' ? obtainable(r.id) : r.kind === 'skin' ? skinOk(r.id) : r.kind === 'item'; }
+function rewardGrantable(r) { return r.kind === 'die' ? obtainable(r.id) : r.kind === 'skin' ? skinOk(r.id) : r.kind === 'item' || r.kind === 'legend10'; }
 // 1つの報酬の状態：got（受け取った）・ready（受け取れる）・lock（頭打ちより上）・wip（準備中・見せるだけ）・wait（まだ届いていない）
 function rewardState(r, st, d) {
   d = d || S();
@@ -12268,6 +12278,7 @@ function claimReward(key, rnd) {
     for (const r of p.rewards) {
       if (r.kind === 'die') got.push(Object.assign({ kind: 'dice', reward: true }, give(d, r.id)));
       else if (r.kind === 'skin') { const had = skinOwned(r.id, d); if (!had) d.skins.own[r.id] = 1; got.push({ kind: 'skin', id: r.id, isNew: !had }); }
+      else if (r.kind === 'legend10') { for (const x of drawLegends(d, r.n | 0 || 10, rnd)) got.push(Object.assign({ kind: 'dice', legend10: true }, x)); }   // 0.16.1〜
       else if (r.kind === 'item') { const SH = RDR.SHOP; if (SH && SH.grantItem) for (const g of SH.grantItem(d, r.it, rnd)) got.push(g); }
     }
     syncReady(d);
@@ -12304,10 +12315,11 @@ function validateData() {
   for (const k of Object.keys(CONFIG.trophyItems || {})) for (const it of CONFIG.trophyItems[k]) if (!['gems', 'stone', 'classUp', 'chest', 'legacy'].includes(it.kind) || (it.kind === 'stone' && !RARS.includes(it.rar))) err(`トロフィー報酬 クラス${k}：知らないアイテム ${JSON.stringify(it)}`);
   // トロフィーの道（0.16.0〜）：報酬の形・キーの重なり・伝説とスキンがあるか
   { const keys = {}; for (const st of roadSteps()) for (const r of st.rewards) {
-      if (!['die', 'skin', 'item', 'pool', 'wip'].includes(r.kind)) err(`トロフィーの道 ${st.id}：知らない報酬 ${JSON.stringify(r)}`);
+      if (!['die', 'skin', 'item', 'legend10', 'pool', 'wip'].includes(r.kind)) err(`トロフィーの道 ${st.id}：知らない報酬 ${JSON.stringify(r)}`);
       if (r.kind === 'die' && !R.DICE[r.id]) err(`トロフィーの道 ${st.id}：伝説 ${r.id} がない`);
       if (r.kind === 'item' && (!r.it || !['gems', 'stone', 'classUp', 'chest', 'legacy'].includes(r.it.kind))) err(`トロフィーの道 ${st.id}：知らないアイテム ${JSON.stringify(r.it)}`);
-      if (['die', 'skin', 'item'].includes(r.kind) && !r.key) err(`トロフィーの道 ${st.id}：受け取りのキーがない ${JSON.stringify(r)}`);
+      if (r.kind === 'legend10' && !(r.n >= 1)) err(`トロフィーの道 ${st.id}：伝説10連の数 n がない`);
+      if (['die', 'skin', 'item', 'legend10'].includes(r.kind) && !r.key) err(`トロフィーの道 ${st.id}：受け取りのキーがない ${JSON.stringify(r)}`);
       if (r.key && r.kind !== 'item') { if (keys[r.key]) err(`トロフィーの道：キー ${r.key} が重なっている`); keys[r.key] = 1; } } }
   for (const id of ((CONFIG.shop || {}).temp || {}).ex || []) if (!R.DICE[id]) warn(`期限付きダイス：EX ${id} がない（飛ばす）`);
   for (const id of Object.keys((CONFIG.ex || {}).dice || {})) if (!R.DICE[id]) warn(`ダイスの上書き：${id} がない`);
@@ -12374,7 +12386,7 @@ if (typeof SAVE !== 'undefined' && SAVE.setStarter) SAVE.setStarter(starterDice)
 const CHECK = validateData();
 return { roadSteps, rewardState, pendingRewards, syncReady, ensureReady, claimReward, claimAll, markRoadSeen, rankNameOf, stepReached, stepOpen,
   CONFIG, DATA, TUNE, CHECK, BANDS, bandFor, poolList, pickEntry, sourceFor, pickForced, settleLevels, deathWaveFor, validateData, setClock, now, rawNow, pickupNow, pickupWeek, pickupOn, catchOf, drawPickupBonus, traitList, traitUnlocked, traitReady, canUnlockTrait, unlockTrait, traitFor, grantTrophyItems, ensureTrophyItems, itemCapClass, applyDiceOverrides, tempOf, activeTemps, upOf, canUse, usingTemp, playCls, deckUsesTemp, noReward, pickW, RARS, RAR_NAME, pools, rarityOf, obtainable, allIds, owned, cls, unlockCls, needFor, progress, isMax, give, crit, critOf,
-  starterIds, starterDice, ensureStarter, legendPool, legendTarget, trophyClassOf, grantTrophyRewards, effRates, canPull, pull, summarize, simulate, drawsFor, fixDeck, deckOk, bagList, coopReward, payCoop,
+  starterIds, starterDice, ensureStarter, legendPool, legendTarget, trophyClassOf, grantTrophyRewards, effRates, canPull, pull, summarize, drawLegends, simulate, drawsFor, fixDeck, deckOk, bagList, coopReward, payCoop,
   streakBonus, applyBattle, payBattle, curTc, hpScaleFor, bandOf, randomDeck, makeOpponent, oppParts, compose, pickFor, deckLists, KIND_LABEL,
   rankOf, tcInfo, firstTable, payFirst, trophyCap, capNextClass, dicePoint, deckPoint, myDeckPoint, spreadCls, spreadCrit, distWeight, pickByDistance, coopBand, coopRandomDeck, makeCoopMate, COOP_LABEL, skinList, skinCap, skinOwned, skinLevel, skinPlayLevel, canBuySkin, buySkin, canLevelUpSkin, levelUpSkin, skinSel, setSkinSel, setBlessLv, grantSkinRewards, ensureSkinRewards, bossListFor };
 })();
@@ -12571,12 +12583,14 @@ function render() {
   if ($('nSetAdv')) $('nSetAdv').style.display = TEST ? '' : 'none'; // 0.9.0〜：オンラインの接続設定は #rdrtest のときだけ
 }
 let lastMode = 'normal', lastKind = 10, gaMode = 'normal';   // gaMode：'normal'（通常ガチャ）・'pickup'（ピックアップ。0.14.0〜）
-function showResult(res) {
+let grOk = null;   // 0.16.1〜：結果の窓の OK のあとにすること（トロフィーの道の伝説10連）
+function showResult(res, opt) {   // opt（0.16.1〜）：{ title, note（石の行の代わり）, onOk }。opt があるときは「もう一回」を出さない
+  opt = opt || null; grOk = opt && opt.onOk || null;
   const s = res.summary, n = res.results.filter(r => r.id && !r.temp).length + (res.temps || []).length, kind = res.results.length === 1 ? 1 : res.results.length <= 11 ? 10 : 100;
-  lastKind = kind;
+  if (!opt) lastKind = kind;
   const cnt = { N: 0, R: 0, H: 0, L: 0 }; for (const r of res.results) if (r.id && !r.temp) cnt[r.rar]++;
   const best = cnt.L ? 'L' : cnt.H ? 'H' : '';
-  $('nGrTitle').textContent = `${kind === 1 ? '単発' : kind === 10 ? '10連' : '100連'}の結果（${n} 個）`;
+  $('nGrTitle').textContent = opt && opt.title ? opt.title : `${kind === 1 ? '単発' : kind === 10 ? '10連' : '100連'}の結果（${n} 個）`;
   const wh = $('nGrTitle').parentNode; wh.classList.remove('L', 'H'); if (best) wh.classList.add(best);
   const news = s.filter(x => x.isNew), ups = s.filter(x => !x.isNew && x.to > x.from), waste = s.reduce((a, x) => a + x.wasted, 0);
   $('nGrSum').innerHTML = (cnt.L ? `<div class="g-hit">🌟 伝説 ${cnt.L} 個！ ${s.filter(x => x.rar === 'L').map(x => esc(DN(x.id))).join('・')}</div>` : '')
@@ -12584,7 +12598,7 @@ function showResult(res) {
     + (news.length ? `<div><b class="nw">NEW</b> 新しく解放：${news.map(x => esc(DN(x.id))).join('・')}</div>` : '')
     + (ups.length ? `<div><b class="up">▲</b> クラスアップ：${ups.map(x => `${esc(DN(x.id))} ${x.from}→${x.to}`).join('・')}</div>` : '')
     + (waste ? `<div class="sm">最大クラスのため、もらえなかった分：${waste} 個</div>` : '')
-    + `<div class="sm">ガチャ石 −${fmt(res.price)}（のこり ${fmt(SAVE.get().gems)}）・クリティカルダメージ ${RDR.crit()}%</div>`;
+    + `<div class="sm">${opt && opt.note ? esc(opt.note) : `ガチャ石 −${fmt(res.price)}（のこり ${fmt(SAVE.get().gems)}）`}・クリティカルダメージ ${RDR.crit()}%</div>`;
   const list = $('nGrList'); list.classList.remove('skip');
   list.style.setProperty('--st', s.length > 24 ? '22ms' : s.length > 6 ? '70ms' : '120ms');
   list.innerHTML = s.map((x, i) => { const pg = RDR.progress(x.id);
@@ -12597,7 +12611,8 @@ function showResult(res) {
   if (TM.some(x => x.pickup)) $('nGrSum').insertAdjacentHTML('afterbegin', `<div class="g-hit">🌟 PICK UP！ ${TM.filter(x => x.pickup).map(x => esc(DN(x.id))).join('・')}</div>`);
   list.onclick = () => list.classList.add('skip');   // タップでめくりを飛ばす
   list.querySelectorAll('canvas[data-t]').forEach(c => icon(c, c.dataset.t));
-  const ag = $('nGrAgain'); if (ag) { const c = RDR.canPull(kind); ag.disabled = !c.ok; lastMode = res.mode || 'normal'; ag.textContent = `もう一回（${kind === 1 ? '単発' : kind + '連'} 💎${fmt(RDR.CONFIG.gacha.price[kind])}）`; }
+  const ag = $('nGrAgain'); if (ag) ag.style.display = opt ? 'none' : '';
+  if (ag && !opt) { const c = RDR.canPull(kind); ag.disabled = !c.ok; lastMode = res.mode || 'normal'; ag.textContent = `もう一回（${kind === 1 ? '単発' : kind + '連'} 💎${fmt(RDR.CONFIG.gacha.price[kind])}）`; }
   document.querySelectorAll('#nui .n-ov.act').forEach(x => x.classList.remove('act'));
   $('mGacha').classList.add('act'); $('mGacha').scrollTop = 0;
 }
@@ -12610,7 +12625,7 @@ function doPull(k, mode) {
 function init() {
   if (!$('nGacha')) return;
   for (const k of [1, 10, 100]) { const b = $('nGa' + k); if (b) b.onclick = () => doPull(k); }
-  $('nGrOk').onclick = () => { $('mGacha').classList.remove('act'); render(); };
+  $('nGrOk').onclick = () => { $('mGacha').classList.remove('act'); render(); if (grOk) { const f = grOk; grOk = null; f(); } };
   if ($('nGrAgain')) $('nGrAgain').onclick = () => doPull(lastKind, lastMode);   // 0.13.0〜：もう一回
   render();
 }
@@ -12850,7 +12865,7 @@ function nextReward() {   // 0.16.0〜：道の段から（頭打ちより上・
   return null;
 }
 const stepName = st => st.rank != null ? RDR.rankNameOf(st.rank) : st.c ? `クラス ${st.c}` : `🏆 ${st.at.toLocaleString('en-US')}`;
-function rwLabel(x) { return x.kind === 'die' ? `伝説 ${DN(x.id)}` : x.kind === 'skin' ? `スキン ${FN(x.id)}` : x.kind === 'item' ? itemLabel(x.it) : x.kind === 'pool' ? `${DN(x.id)}（プールに入る）` : x.label || '準備中'; }
+function rwLabel(x) { if (x.kind === 'legend10') return `伝説${x.n || 10}連`; return x.kind === 'die' ? `伝説 ${DN(x.id)}` : x.kind === 'skin' ? `スキン ${FN(x.id)}` : x.kind === 'item' ? itemLabel(x.it) : x.kind === 'pool' ? `${DN(x.id)}（プールに入る）` : x.label || '準備中'; }
 // ######## トロフィー報酬（0.11.0 のトロフィーの道を 0.14.0 で作り直した）：クラスごとの報酬・受け取り・準備中・今いる所 ########
 function trInit() {
   const st = document.createElement('style');
@@ -12949,7 +12964,7 @@ function trRender() {
   h.push(`<div class="tr-sum">いま 🏆 <b>${f(d.trophy)}</b>（${I.rank ? esc(I.rank) : 'クラス ' + I.tc}）・BEST ${f(d.trophyMax || 0)}<br>報酬はクラスに届くと「受け取れる」になります。<b>光っている報酬をタップして受け取ってください。</b>${cap != null ? `<br>クラス ${capC} から上は準備中です（トロフィーは ${f(cap)} まで）。` : ''}</div>`);
   const tile = (x, st) => {
     const sta = RDR.rewardState(x, st, d), isNew = sta === 'ready' && (rdyAt[x.key] || 0) > seen;
-    const ic = x.kind === 'die' || x.kind === 'pool' ? `<canvas data-t="${esc(x.id)}"></canvas>` : x.kind === 'skin' ? RDR_ICON.svg('skin') : x.kind === 'item' ? itemIcon(x.it) : wipIcon(x);
+    const ic = x.kind === 'legend10' ? wipIcon({ icon: 'chest10' }) : x.kind === 'die' || x.kind === 'pool' ? `<canvas data-t="${esc(x.id)}"></canvas>` : x.kind === 'skin' ? RDR_ICON.svg('skin') : x.kind === 'item' ? itemIcon(x.it) : wipIcon(x);
     const lb = x.kind === 'pool' ? `${DN(x.id)}（プール）` : rwLabel(x);
     return `<div class="tl ${x.kind} s-${sta}"${sta === 'ready' ? ` data-k="${esc(x.key)}" role="button"` : ''}>${isNew ? '<i class="nw">NEW</i>' : ''}${ic}${esc(lb)}${sta === 'ready' ? '<em class="go">受け取る</em>' : sta === 'wip' ? '<em class="wp">準備中</em>' : ''}</div>`;
   };
@@ -12983,9 +12998,15 @@ function trClaim(keys, el) {
   if (trBusy) return; trBusy = true;
   const res = []; for (const k of keys) { const r = RDR.claimReward(k); if (r.ok) res.push(r); else toast(r.why); }
   const done = () => { trBusy = false; trRender(); window.RDR_HOME.render(); render();
-    if (!res.length) return; const got = res.flatMap(r => r.got);
+    if (!res.length) return; const all = res.flatMap(r => r.got), l10 = all.filter(g => g.legend10), got = all.filter(g => !g.legend10);
     const title = res.length > 1 ? `報酬を ${res.length} つ受け取りました` : `${stepName(res[0].step)} の報酬`;
-    if (window.RDR_SHOP && window.RDR_SHOP.showGot) window.RDR_SHOP.showGot(got, title, { z: 99985 }); };
+    const other = () => { if (got.length && window.RDR_SHOP && window.RDR_SHOP.showGot) window.RDR_SHOP.showGot(got, title, { z: 99985 }); };
+    if (!l10.length) { other(); return; }
+    // 伝説10連（0.16.1〜）：ガチャの結果の窓でカードをめくって見せる。OK で道に戻る（ほかの報酬もあれば、そのあと出す）
+    const st = res.find(r => r.rewards.some(x => x.kind === 'legend10')).step;
+    $('trWin').style.display = 'none';
+    showResult({ results: l10, summary: RDR.summarize(l10), temps: [], price: 0, mode: 'reward' },
+      { title: `伝説${l10.length}連・${stepName(st)} の報酬`, note: 'トロフィーの道の報酬（ガチャの伝説と同じ抽選）', onOk: () => { trOpen(); other(); } }); };
   const boxes = res.flatMap(r => r.rewards).filter(x => x.kind === 'item' && (x.it.kind === 'chest' || x.it.kind === 'legacy'));
   if (!boxes.length) { if (el) el.classList.add('pop'); setTimeout(done, el ? 260 : 0); return; }
   const it = boxes[0].it, ov = document.createElement('div'); ov.id = 'trOpenFx';
