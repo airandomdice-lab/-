@@ -1,14 +1,16 @@
 // ===== ランダムダイス リリース版：サービスワーカー（オフラインで起動できるように） =====
-// 版：0.19.0（make_release.py が書き換える。中身が1文字でも変わると、端末が新しい sw.js に入れ替える）
+// 版：0.19.1（make_release.py が書き換える。中身が1文字でも変わると、端末が新しい sw.js に入れ替える）
 //
 // 方針：
 //   - 同じサイトのファイル（index.html・manifest・アイコン・ai/ など）は「ネット優先、つながらなければ保存した分」。
 //     つながっていれば毎回いちばん新しい版を開く（更新がすぐ届く）。オフラインなら最後に開いた版で起動する。
 //   - ネットが遅いとき（TIMEOUT_MS を過ぎたとき）は保存した分ですぐ起動する（裏で取りに行った新しい版は次回に使う）。
 //   - ほかのサイトへの通信（オンライン対戦の仲介サーバー 0.peerjs.com など）には触らない。WebSocket・WebRTC はもともと通らない。
+//   - 音源（bgm/・se/ の mp3・m4a。0.19.1〜）は「保存した分を優先」。最初に鳴らしたときに取りに行って保存し、次からはネットを使わない
+//     （オフラインでも鳴る。最初に全部は読み込まない＝PRECACHE に入れない）。曲を差し替えるときはファイル名を変える。
 //   - 進行状況のセーブ（localStorage の rdr_save）には触らない。キャッシュを消してもセーブは消えない。
 'use strict';
-const VERSION = '0.19.0';
+const VERSION = '0.19.1';
 const CACHE = 'rdr-app';            // 版ごとに分けない（版が変わってもオフライン用の分を残し、上書きしていく）
 const TIMEOUT_MS = 4000;
 const PRECACHE = [
@@ -77,12 +79,24 @@ async function netFirst(ev) {
   }
 }
 
+// 音源：保存した分があればそれ、なければ取りに行って保存（正常に全部取れたものだけ。途中までの 206 は保存しない）
+async function cacheFirst(ev) {
+  const req = ev.request, key = keyOf(req);
+  const hit = await fromCache(key);
+  if (hit) return hit;
+  const r = await fetch(req);
+  if (r && r.ok && r.status === 200 && r.type === 'basic') { const c = await caches.open(CACHE); ev.waitUntil(c.put(key, r.clone()).catch(() => {})); }
+  return r;
+}
+const AUDIO = /\/(bgm|se)\/[^/]+\.(mp3|m4a)$/i;
+
 self.addEventListener('fetch', (ev) => {
   const req = ev.request;
   if (req.method !== 'GET') return;
   const u = new URL(req.url);
   if (u.origin !== self.location.origin) return;   // ほかのサイト（オンライン対戦の仲介など）は通常どおり
   if (u.pathname.endsWith('/sw.js')) return;
+  if (AUDIO.test(u.pathname) && !req.headers.has('range')) { ev.respondWith(cacheFirst(ev).catch(() => Response.error())); return; }
   ev.respondWith(netFirst(ev));
 });
 
