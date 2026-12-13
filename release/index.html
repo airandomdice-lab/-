@@ -14255,7 +14255,7 @@ for (const id of Object.keys(DECKS)) {
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.19.9';
+RD.RELEASE_VERSION = '0.19.12';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
 RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '0.21.0', fp: 'fc635cf2dd4c87ed', hash: '5acf5e4948b5279e' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
 </script>
@@ -15127,7 +15127,8 @@ RDR_DATA_FILE('dice_info', { version: '0.2.0', date: '2026-12-12' }, {
 //     妨害（暗殺・ロイヤル・沈黙・ix10）は minGap 80・1秒に8回まで・組をそれぞれ自分だけに（同じ瞬間に起きても全部鳴る）。
 //   0.19.8〜（1.6.0）：delay：鳴らすのをこのミリ秒だけ遅らせる（盾 200）。亀裂は音源 crack.mp3 で、合図 crack（亀裂が最大でない敵に当たり、倒れなかったとき）にヒットと同じ頻度まで。
 //   0.19.9〜（1.7.0）：merge・hit の3段階の高さを [0, 2, 4]（元の音・2半音上・4半音上）から [-0.5, 0, 0.5]（元の音を真ん中に、半音の半分ずつ上下）に（ユーザー指定）。
-RDR_DATA_FILE('se', { version: '1.7.0', date: '2026-12-12' }, {
+//   0.19.12〜（1.8.0）：盾の音の delay を 200 → 300（さらに0.1秒遅らせる。ユーザー指定）。
+RDR_DATA_FILE('se', { version: '1.8.0', date: '2026-12-12' }, {
   defaults: { on: true, vol: 40 },   // 最初の設定：音あり・音量40%（控えめ）
   master: 0.7,                       // 全体の大きさ（音量100%のときの大きさ）
   maxPerSec: 24,                     // 全部の音で1秒に鳴らす上限（これを超えたら鳴らさない）
@@ -15207,7 +15208,7 @@ RDR_DATA_FILE('se', { version: '1.7.0', date: '2026-12-12' }, {
     prism:        { ev: 'prism',         sound: 'prism',    group: 'skill', prio: 4, minGap: 300, maxPerSec: 2, label: '光のプリズムの複製（対戦：2回目が出たとき）' },
     prismCoop:    { ev: 'note',          sound: 'prism',    group: 'skill', prio: 4, minGap: 300, maxPerSec: 2, note: 'プリズム：', when: 'coop', label: '光のプリズムの複製（協力の支援）' },
     plasma:       { ev: 'fx',            sound: 'plasma',   group: 'skill', prio: 7, minGap: 300, maxPerSec: 3, fx: 'plasmaBlock', label: 'プラズマシールドが防いだ' },
-    shield:       { ev: 'shield',        sound: 'shield',   group: 'dice', prio: 2, minGap: 400,  maxPerSec: 2, delay: 200, label: '盾を置いた' },   // 0.19.8〜：0.2秒遅らせて鳴らす
+    shield:       { ev: 'shield',        sound: 'shield',   group: 'dice', prio: 2, minGap: 400,  maxPerSec: 2, delay: 300, label: '盾を置いた' },   // 0.19.8〜：遅らせて鳴らす（0.19.8 は0.2秒、0.19.12〜 0.3秒）
     // ---- 0.19.2：ボス（自分の盤面のボス。バジリスクの小ボスも） ----
     knight:       { ev: 'bossSkill',     sound: 'convert',  group: 'skill', prio: 6, minGap: 500,  maxPerSec: 2, boss: 'knight', label: 'ナイトの変換' },
     meteor:       { ev: 'skillLanded',   sound: 'meteor',   group: 'skill', prio: 5, minGap: 500,  maxPerSec: 2, skill: ['メテオ'], label: 'マジシャンのメテオの着地' },
@@ -15266,8 +15267,12 @@ RDR_DATA_FILE('bgm', { version: '1.2.0', date: '2026-12-12' }, {
 // 版 1.6.0・2026-12-11。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // versions：新しい版から順に。items は友人に見せる短い文（作業の細かい話は CHANGES_Release に書く）
-RDR_DATA_FILE('changes', { version: '1.23.0', date: '2026-12-13' }, {
+RDR_DATA_FILE('changes', { version: '1.24.0', date: '2026-12-13' }, {
   versions: [
+    { version: '0.19.12', date: '2026-12-13', items: [
+      'トロフィークラス15〜18の相手のデッキの名前に、その試合の中身が出るようになりました（例 月9太陽盾：自由枠のダイスと月のクラス）',
+      '🛡️ 盾を置いたときの音を、もう少し（0.3秒）遅らせて鳴らすようにしました',
+    ] },
     { version: '0.19.9', date: '2026-12-13', items: [
       '🔊 合成・ダイスを出す音と、弾が当たる音の高さの違いを小さくしました（元の音を真ん中に、半音の半分ずつ上下）',
     ] },
@@ -16531,7 +16536,7 @@ function oppParts(d, rnd, pick) {
       const fs = P.fields || [], field = fs.length > 1 ? fs[Math.floor(rnd() * fs.length)] : fs[0] || 'none';
       const io = clone0(P.options || {}) || {}; delete io.cls; delete io.freeSlot; io.tc = tc;
       return { kind, tc, src: S.pool, index: all.indexOf(P), id: P.id, deck, free, cls: c, base: Object.assign({}, c), cd, baseCd: cd, field, fieldLv: tc,
-        inner: P.ai, innerOpts: io, hc: !!S.hc, hcTable: typeof S.hc === 'string' ? S.hc : null, name: `${S.namePrefix || ''}${P.name}（${nm(deck)}）` };
+        inner: P.ai, innerOpts: io, hc: !!S.hc, hcTable: typeof S.hc === 'string' ? S.hc : null, name: `${S.namePrefix || ''}${b4Name(P, free, c)}（${nm(deck)}）` };   // 0.19.12〜：名前は試合ごとに組み立てる（b4Name）
     }
     const cdBase = V.cd === 'deck' ? +((P.vals || {}).cd) || 0 : tc * (+V.cdPerTc || 0);
     const v = avgVals(d, P.deck, t => rarityOf(t) === 'L' ? V.legendCls : tc, cdBase);
@@ -16540,6 +16545,19 @@ function oppParts(d, rnd, pick) {
       inner: P.ai, innerOpts: clone0(P.options || {}) || {}, hc: !!S.hc, name: `${S.namePrefix || ''}${P.name}（${nm(P.deck)}）` };
   }
   return null;
+}
+// 帯4（新しいラインナップ）の相手の名前（0.19.12〜。「帯4_ラインナップ」1.4 §3.3）。試合の始めに、選ばれた自由枠と引いたクラスで組み立てる（表示だけ。抽選には使わない）
+//   自由枠：名前の終わりの「自由枠」「ランダム」を、選ばれたダイスの名前（ゲームで出す名前。2つならデッキに入る順につなぐ）にする。終わりがそれ以外（月太陽ランダム成長）は後ろに足す。
+//     自由枠の候補がまだない太陽の3つ（b4_x5・x6・x18）は、自由枠が選ばれないので名前はそのまま。決まった編成と同じ名前になってもそのまま。
+//   月のクラス：デッキ（自由枠も入れて）に月があれば、名前の最初の「月」のすぐ後ろに、その試合の月のクラスを書く（例 月9太陽生贄・台風地獄月8・守護者月9）。
+//   休憩回（帯3のデッキ）・ほかの帯はここを通らない（名前は今までどおり）
+function b4Name(P, free, cls) {
+  let n = String(P.name || '');
+  if (free && free.length) { const fx = free.map(t => (E().DICE[t] || {}).name || t).join('');
+    n = /(自由枠|ランダム)$/.test(n) ? n.replace(/(自由枠|ランダム)$/, fx) : n + fx; }
+  const deck = (P.deck || []).concat(free || []), mc = deck.includes('moon') && cls ? cls.moon : null;
+  if (mc != null) { const i = n.indexOf('月'); if (i >= 0) n = n.slice(0, i + 1) + mc + n.slice(i + 1); }
+  return n;
 }
 // 決まりどおりの選び方（トロフィークラスから）。帯がなければ null
 function pickFor(tc, rnd) {
@@ -16953,7 +16971,7 @@ function validateData() {
 if (typeof SAVE !== 'undefined' && SAVE.setStarter) SAVE.setStarter(starterDice);
 
 const CHECK = validateData();
-return { roadSteps, rewardState, pendingRewards, syncReady, ensureReady, claimReward, claimAll, markRoadSeen, rankNameOf, stepReached, stepOpen,
+return { b4Name, roadSteps, rewardState, pendingRewards, syncReady, ensureReady, claimReward, claimAll, markRoadSeen, rankNameOf, stepReached, stepOpen,
   CONFIG, DATA, TUNE, CHECK, BANDS, bandFor, poolList, pickEntry, sourceFor, pickForced, settleLevels, deathWaveFor, validateData, setClock, now, rawNow, pickupNow, pickupWeek, pickupOn, catchOf, drawPickupBonus, traitList, traitUnlocked, traitReady, canUnlockTrait, unlockTrait, traitFor, grantTrophyItems, ensureTrophyItems, itemCapClass, applyDiceOverrides, tempOf, activeTemps, upOf, canUse, usingTemp, playCls, deckUsesTemp, noReward, pickW, RARS, RAR_NAME, pools, rarityOf, obtainable, allIds, owned, cls, unlockCls, needFor, progress, isMax, give, crit, critOf,
   starterIds, starterDice, ensureStarter, legendPool, legendTarget, trophyClassOf, grantTrophyRewards, effRates, canPull, pull, summarize, drawLegends, simulate, drawsFor, fixDeck, deckOk, bagList, coopReward, payCoop,
   streakBonus, applyBattle, payBattle, curTc, hpScaleFor, bandOf, randomDeck, makeOpponent, oppParts, compose, pickFor, deckLists, KIND_LABEL,
