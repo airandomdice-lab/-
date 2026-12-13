@@ -1143,8 +1143,8 @@ const INIT_CLASS = { N: 1, R: 3, H: 5, L: 7, D: 15 }; // D：デーモン（ア�
 const PU_COST = [0, 100, 200, 400, 700]; // Lv1→2:100 …
 const TRACK_LEN = 12.0;
 const AI_API_VERSION = 1; // 自動操作AIの観測・操作の形式の版（互換が崩れる変更で上げる）
-const SIM_NAME = 'AnotherRD';       // アナザーランダムダイス（AIRandomDicesim 6.0.0τ から分岐。0.1.0〜 名前を分けた。0.8.2〜 本筋 7.1.7、0.13.0〜 本筋 8.1.1 を取り込み。0.14.0〜 限界突破。0.14.1〜 本筋 8.1.4 の見た目。0.15.0〜 本筋 8.2.2、0.16.0〜 本筋 8.3.1 を取り込み。0.16.1〜 全体のHPの倍率 hpScale。0.17.0〜 本筋 8.5.2 を取り込み。0.17.1〜 EXダイスの数値を性能値の表に。0.18.0〜 本筋 8.6.0、0.18.1〜 本筋 8.6.1 を取り込み。0.19.0〜 パープルクラブEX。0.19.1〜 本筋 8.6.2、0.20.0〜 本筋 8.7.0（オンライン協力）、0.20.1〜 本筋 8.7.1、0.21.0〜 本筋 8.8.0 を取り込み）
-const SIM_VERSION = '0.21.0';      // シミュレータ本体の版。エンジン・仕様を変えたら必ず上げる（REPLAY_GUIDE §6）
+const SIM_NAME = 'AnotherRD';       // アナザーランダムダイス（AIRandomDicesim 6.0.0τ から分岐。0.1.0〜 名前を分けた。0.8.2〜 本筋 7.1.7、0.13.0〜 本筋 8.1.1 を取り込み。0.14.0〜 限界突破。0.14.1〜 本筋 8.1.4 の見た目。0.15.0〜 本筋 8.2.2、0.16.0〜 本筋 8.3.1 を取り込み。0.16.1〜 全体のHPの倍率 hpScale。0.17.0〜 本筋 8.5.2 を取り込み。0.17.1〜 EXダイスの数値を性能値の表に。0.18.0〜 本筋 8.6.0、0.18.1〜 本筋 8.6.1 を取り込み。0.19.0〜 パープルクラブEX。0.19.1〜 本筋 8.6.2、0.20.0〜 本筋 8.7.0（オンライン協力）、0.20.1〜 本筋 8.7.1、0.21.0〜 本筋 8.8.0、0.22.0〜 本筋 8.9.0、0.22.1〜 本筋 8.9.1、0.22.2〜 本筋 8.9.2 を取り込み）
+const SIM_VERSION = '0.22.2';      // シミュレータ本体の版。エンジン・仕様を変えたら必ず上げる（REPLAY_GUIDE §6）
 const REPLAY_FORMAT_VERSION = 1;  // リプレイ（記録ファイル）の形式の版（練習 rd-replay）
 const BATTLE_REPLAY_FORMAT_VERSION = 1; // 対戦リプレイ（rd-replay-battle）の形式の版
 const COOP_REPLAY_FORMAT_VERSION = 1;   // 協力リプレイ（rd-replay-coop）の形式の版（8.0.0〜）
@@ -5737,6 +5737,11 @@ defineDice('bounty', { name: '懸賞金', since: '6.0.5', rar: 'H', color: '#4a6
     ow.sp += gain; ow.ws.spOther += gain;
     ow.note(`懸賞金の回収：+${gain}SP（${b}段）`);
     g.emit('bountyPaid', { die: d, to: ow, sp: gain });
+    if (g.coop && !g.over) { // 協力（8.9.0〜、ユーザー指定）：ダイスの持ち主にも同じSP
+      g.sp += gain; g.ws.spOther += gain;
+      g.note(`懸賞金の回収（持ち主）：+${gain}SP（${b}段）`);
+      g.emit('bountyPaid', { die: d, to: g, sp: gain, owner: true });
+    }
   } });
 
 defineDice('teleport', { name: 'テレポート', since: '6.0.5', rar: 'H', color: '#a03fe0', random: true,
@@ -6818,8 +6823,9 @@ DICE[axaX('nuke')].nukeTick = function (g) { return DICE.nuke.deckTick.call(this
 //   ・暗殺：相方のダイス1つの出目+1（予告つき。到達時間は対戦の暗殺と同じ。プラズマ・バブルでは消えない）
 //   ・ix10：相方のダイス1つの攻撃力アップ（△ 値はハッキングの比率と同じ。重ねると大きいほう）
 //   ・転移：SPモンスターを2つの入口に（倒すと撃破SP＋ボーナス＝撃破SP×4×出目×組み合わせ。2人とも）
-//   ・沈黙：通路の敵（ボス以外）を出目の数だけ止める（△ 時間は沈黙の時間）
-//   ・ロイヤル：相方のダイスの種類を変える（対戦と同じ動き）／懸賞金：相方のダイスに印（回収は印を付けた側）
+//   ・沈黙：自分側の通路と合流後の中央の通路の敵を、ゴールに近い順に出目の数だけ止める（移動とスキル。8.9.0〜）
+//   ・ロイヤル：相方のダイスの種類を変える（対戦と同じ動き）／懸賞金：相方のダイスに印（回収は印を付けた側と、ダイスの持ち主の両方。8.9.0〜）
+//   ・バブル：自分の盤面に加えて、相方の盤面にも出目の数だけバブル（8.9.0〜）
 //   ・フロー：敵の減速（CoopMatch.enemySlow）／時間：相方のダイスの攻撃速度アップ（Game.oppSlow）／砂嵐：相方の盤面に火力の砂埃
 //   ・祝福：効果は相方の盤面にも（祝福の像は自分の分だけ）。伝説のロイヤルは転移の効果（ボス転移なし）に
 // =====================================================================
@@ -6864,11 +6870,34 @@ DICE.assassin.coopMerge = function (g, m) {
     P.addPending('assassinUp', g.cfg.assassinTime, [i], null, '相方の暗殺', [d.id]);
   });
 };
+// 沈黙（8.9.0〜、ユーザー指定）：相方の盤面には何もしない。自分側の通路（合流前で自分の入口から来た敵）と、合流後の中央の通路にいる敵を、
+//   ゴールに近い順（先頭から）に出目の数だけ止める（移動とスキル。ボス・小ボス・中ボスも止める。SPモンスターは除く）。
+//   時間は対戦の沈黙と同じ（10＋0.25×(クラス−7)＋1×(PU−1) 秒。cp.silenceSec>0 ならその秒）。止まっている敵に重ねると延びる。ボスは次のスキルも延びた分だけ遅れる
+//   光のプリズム：ほかの協力の効果（CoopMatch.cast）と同じく2回（2回目も同じ選び方なので、先頭の敵の止まる時間がもう1回分延びる）
 if (DICE.silence) DICE.silence.coopMerge = function (g, m) {
   const M = g.match, T = M.cp.silenceSec > 0 ? M.cp.silenceSec : g.stat('silence', 'silT');
-  const vs = g.shuffle(M.enemies.filter(e => e.alive && !e.bossType && e.kind !== 'spmon' && e.kind !== 'mid')).slice(0, m.pips);
-  for (const e of vs) e.frozenUntil = Math.max(e.frozenUntil, M.t) + T;
-  g.note(`沈黙 → 敵${vs.length}体を止めた（${T.toFixed(2)}秒）`);
+  const n = M.cast(g, '沈黙', () => 1) || 1;
+  for (let k = 0; k < n; k++) {
+    const vs = M.enemies.filter(e => e.alive && e.kind !== 'spmon' && (e.pos >= COOP_MERGE || e.lane === g.side)).sort((a, b) => b.pos - a.pos).slice(0, m.pips);
+    for (const e of vs) {
+      const prev = Math.max(M.t, e.frozenUntil), until = prev + T;
+      if (e.nextSkill != null) e.nextSkill += until - prev;
+      e.frozenUntil = until;
+    }
+    g.note(`沈黙 → 自分側と中央の敵${vs.length}体を止めた（${T.toFixed(2)}秒）`);
+    g.emit('coopSilence', { enemies: vs, ids: vs.map(e => e.id), sec: T, n: m.pips, repeat: k });
+  }
+};
+// バブル（8.9.0〜、ユーザー指定）：協力では、相方の盤面にも出目の数だけバブル（相方のバブルのないダイスからランダム）。光のプリズムで2回。
+//   自分の盤面には今までどおり（onMerge）。バブルどうしの合成で周りに広げるのは自分の盤面だけ
+if (DICE.bubble) DICE.bubble.coopMerge = function (g, m) {
+  g.match.cast(g, 'バブル', P => {
+    const vs = g.shuffle(P.diceCells().filter(i => !P.board[i].bubble)).slice(0, m.pips);
+    for (const i of vs) P.board[i].bubble = true;
+    g.note(`バブル → 相方の${vs.length}個にバブル`);
+    P.note(`相方のバブル：${vs.map(i => P.cellName(i)).join('、') || 'なし'}`);
+    P.emit('bubbleOn', { cells: vs, from: g.side });
+  });
 };
 if (DICE.royal) DICE.royal.coopMerge = function (g, m) { g.match.cast(g, 'ロイヤル', P => DICE.royal.strike(g, P, m.pips)); };
 DICE.ix10.coopMerge = function (g, m) {
@@ -9683,7 +9712,9 @@ for (const id of Object.keys(FAMILIES)) makeAgent(id, FAMILIES[id]);
 })();
 </script>
 <script>
-// 協力の味方AI（rdr_co_*）0.1.0
+// 協力の味方AI（rdr_co_*）0.2.0
+// 0.2.0（リリース版 0.19.13・エンジン AnotherRD 0.22.2＝本筋 8.9.0）：協力の懸賞金・バブル・沈黙の変更に合わせて、合成の得の見積もりを直した（coopExtra）。
+//   懸賞金：自分のダイスに付いた印も、合成すると自分に SP（印を付けた相方にも）。バブル：相方の盤面にも出目の数だけ。沈黙：自分側と中央の敵（ボスも）をゴールに近い順に止める。
 // リリース版（AnotherRD 0.16.1・HP 複合 6.0.5）の協力のクイックマッチで、味方（相方）の席に入るAI。ミスは入れない（手加減の包みは使わない）。
 // 1つのファイルに、共通の核と系統ごとのAI（IDは下の FAMILIES）を入れてある。
 //
@@ -9843,7 +9874,7 @@ function core(ctx, FAM) {
   const opSummon = note => ({ ops: [{ op: 'summon' }], more: true, note });
   const opPu = (t, note) => ({ ops: [{ op: 'powerUp', type: t }], more: true, note });
   function idle(r) { if (S.idle === r) return null; S.idle = r; return { ops: [], note: r }; }
-  const clone = b => b.map(d => (d ? { type: d.type, pips: d.pips, sealed: d.sealed, hacked: d.hacked, bossTransfer: d.bossTransfer } : null));
+  const clone = b => b.map(d => (d ? { type: d.type, pips: d.pips, sealed: d.sealed, hacked: d.hacked, bossTransfer: d.bossTransfer, bounty: d.bounty, bubble: d.bubble } : null));   // bounty・bubble：0.2.0〜
   const NM = {}; for (const d of INFO.deck) NM[d.type] = d.name;
   const dn = d => `${NM[d.type] || d.type}${d.pips}`;
 
@@ -9985,10 +10016,20 @@ function core(ctx, FAM) {
     if (has('assassin') && P && P.board && P.board.some(d => d && d.pips < 7)) e += prism * (0.6 * AVG.v[3] + 0.5);
     // ix10：相方の攻撃ダイスの攻撃力アップ
     if (has('ix10') && P && P.board && P.board.some(Boolean)) e += prism * 0.5 * AVG.v[3];
-    // 懸賞金：相方のダイスに印（相方が合成するとSP）
+    // 懸賞金：相方のダイスに印（相方が合成するとSP。0.2.0〜 8.9.0 で相方にも入る）
     if (has('bounty') && P && P.board && P.board.some(Boolean)) e += prism * spVal(obs, 60 * y.pips);
-    // 沈黙：通路の敵（ボス以外）を出目の数だけ止める。危ないときほど得
-    if (has('silence')) e += (0.2 + 2 * dg) * y.pips * 0.4 * AVG.v[2];
+    // 自分のダイスに付いた印（0.2.0〜。8.9.0〜 協力では持ち主にも同じSP）：合成で消える x と、変わる y の印の分が自分に入る
+    { const BSP = O.bsp != null ? +O.bsp : 150; let g = 0;
+      for (const d of [x, y]) if (d && d.bounty > 0) g += BSP * [1, 2, 4][Math.min(3, d.bounty) - 1];
+      if (g) e += spVal(obs, g); }
+    // バブル（0.2.0〜 8.9.0）：相方の盤面のバブルのないダイスに、出目の数だけバブル（相方を守る。光のプリズムで2回）
+    if (has('bubble') && P && P.board) { const free = P.board.filter(d => d && !d.bubble).length;
+      if (free) e += prism * Math.min(y.pips, free) * 0.08 * AVG.v[3]; }
+    // 沈黙（0.2.0〜 8.9.0）：自分側の通路と合流後の中央の通路の敵を、ゴールに近い順に出目の数だけ止める（ボスも。相方の盤面には効かない。光のプリズムで2回）。
+    //   ゴールに近いほど・ボスほど得。止まっている敵に重ねても延びるだけ（少し下げる）
+    if (has('silence')) { const vs = (obs.enemies || []).filter(q => q.kind !== 'spmon' && (q.merged || q.lane === 'own')).sort((a, b) => (b.progress || 0) - (a.progress || 0)).slice(0, y.pips);
+      let v = 0; for (const q of vs) v += (0.05 + 1.2 * Math.max(0, (q.progress || 0) - 0.3)) * (q.bossLike ? 2.5 : 1) * (q.frozen ? 0.6 : 1);
+      e += prism * (v + 1.5 * dg * vs.length) * 0.4 * AVG.v[2]; }
     // ロイヤル：相方のダイスの種類を変えてしまう（損）
     if (has('royal')) e -= prism * (0.8 + 0.4 * y.pips) * AVG.v[2];
     return e;
@@ -10272,7 +10313,7 @@ function coreYY(ctx) {
   const summonReady = obs => obs.legal.summon && !(obs.control && obs.control.summonReadyIn > 1e-9);
   const opAct = (a, obs, note) => ({ ops: [{ op: 'act', from: a.from, to: a.to, fromId: obs.board[a.from].id, toId: obs.board[a.to].id, expect: a.result }], more: true, note });
   function idle(r) { if (S.idle === r) return null; S.idle = r; return { ops: [], note: r }; }
-  const clone = b => b.map(d => (d ? { type: d.type, pips: d.pips, sealed: d.sealed, hacked: d.hacked } : null));
+  const clone = b => b.map(d => (d ? { type: d.type, pips: d.pips, sealed: d.sealed, hacked: d.hacked, bounty: d.bounty, bubble: d.bubble } : null));   // bounty・bubble：0.2.0〜
   const isY = d => d && d.type === 'yinyang';
   function typeProbs(obs) {
     const bl = obs.field && obs.field.blessing;
@@ -14255,9 +14296,9 @@ for (const id of Object.keys(DECKS)) {
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.19.12';
+RD.RELEASE_VERSION = '0.19.13';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
-RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '0.21.0', fp: 'fc635cf2dd4c87ed', hash: '5acf5e4948b5279e' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
+RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '0.22.2', fp: '20e26a7d4b27a5bb', hash: '5da5ade955b512eb' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
 </script>
 <script>
 var RDR_DATA = (typeof RDR_DATA !== 'undefined' && RDR_DATA) || {};
@@ -14802,7 +14843,7 @@ RDR_DATA_FILE('catch', { version: '1.0.0', date: '2026-12-11' }, {
 });
 // ---- data/dice_info.js ----
 // ===== リリース版のデータ：ダイスの詳しい情報（カバンでタップしたときの窓） =====
-// 版 0.2.0・2026-12-12。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
+// 版 0.3.0・2026-12-13（0.19.13：協力の懸賞金・バブル・沈黙の説明をエンジン 0.22.2＝本筋 8.9.0 に合わせた）。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 //
 // dice：{ ダイスのID: { desc, st, detail, merge, pu, battle, coop } }
@@ -14820,7 +14861,7 @@ RDR_DATA_FILE('catch', { version: '1.0.0', date: '2026-12-11' }, {
 //   pu：POWER UP で上がるもの。書いていなければ、st の中で PUごと の値があるものを「名前 +値」で並べる（なければ defaults.puNone）
 //   battle・coop：対戦・協力での違い。どちらも書いていなければ defaults.same
 //   特性：エンジンのダイスの traits（名前・desc）をそのまま出す（ここには書かない）
-RDR_DATA_FILE('dice_info', { version: '0.2.0', date: '2026-12-12' }, {
+RDR_DATA_FILE('dice_info', { version: '0.3.0', date: '2026-12-13' }, {
   defaults: {
     merge: '同じ種類・同じ出目のダイスどうしで合成でき、出目が1つ上のランダムなダイスになる。',
     puNone: 'POWER UPで上がる性能はない。',
@@ -14922,7 +14963,7 @@ RDR_DATA_FILE('dice_info', { version: '0.2.0', date: '2026-12-12' }, {
       st: [['atk', '基本攻撃力', 'atk', ''], ['spd', '攻撃速度', 'spd', 's'], ['tgt', '攻撃対象', '=前方'], ['sp', '懸賞金', 'bsp', ''], ['opp', '印の最大段数', '=3段']],
       detail: ['印は1つのダイスに3段まで重なる。段が多いほどもらえるSPが多い。', '相手が合成するほど、こちらにSPが入る。'],
       merge: '合成すると、ふつうの合成に加えて相手のダイスに懸賞金の印を付ける。',
-      battle: '対戦では、相手のダイスに印を付ける。', coop: '協力では、相方のダイスに印を付ける。印が消えたときのSPは、印を付けた側に入る。' },
+      battle: '対戦では、相手のダイスに印を付ける。', coop: '協力では、相方のダイスに印を付ける。印の付いたダイスが合成・変化・消滅すると、印を付けた側とダイスの持ち主の2人ともに同じSPが入る。' },
     speedgun: { desc: '敵の移動速度が、元の速さから変わっている（減速・加速している）ほど大きなダメージを与える。',
       st: [['atk', '基本攻撃力', 'atk', ''], ['spd', '攻撃速度', 'spd', 's'], ['tgt', '攻撃対象', '=前方'], ['buff', 'ダメージ増加（出目1つあたり）', 'rate', '%']],
       detail: ['ダメージ＝攻撃力×(1＋ダメージ増加×出目×速さの変化)。', '吹雪・氷・砂などの減速と組み合わせると強い。'] },
@@ -15015,7 +15056,7 @@ RDR_DATA_FILE('dice_info', { version: '0.2.0', date: '2026-12-12' }, {
       st: [['atk', '基本攻撃力', 'atk', ''], ['spd', '攻撃速度', 'spd', 's'], ['tgt', '攻撃対象', '=前方'], ['time', '沈黙の時間', 'silT', 's'], ['opp', '沈黙させる数', '=出目の数']],
       detail: ['沈黙したダイスは、攻撃も効果も止まる。', '沈黙中のダイスにまたかけると、時間が延びる。バブルには防がれる。'],
       merge: '合成すると、ふつうの合成に加えて沈黙させる。',
-      battle: '対戦では、相手のダイスを沈黙させる。', coop: '協力では、通路の敵（ボス・中ボス以外）を出目の数だけ、沈黙の時間のあいだ止める。' },
+      battle: '対戦では、相手のダイスを沈黙させる。', coop: '協力では、相方の盤面には何もしない。自分側の通路と、合流したあとの中央の通路の敵を、ゴールに近い順に出目の数だけ、沈黙の時間のあいだ止める（移動もスキルも。ボスも止まる）。光のプリズムでは2回。' },
     flow_672: { desc: '攻撃しない。盤面のフローの出目の合計に応じて、相手の通路の敵を加速させる。',
       st: [['tgt', '効果の対象', '=相手の通路'], ['opp', '敵の加速（出目1つあたり）', [0.07, 0.0075, 0.025], '%'], ['opp', '加速の上限', '=+1000%'], ['count', '数える出目', '=盤面のフローの合計']],
       detail: ['フローを増やすほど、相手の敵が速くなる。', 'PUの分（+2.5%ずつ）は、フロー1個ごとに足される。'],
@@ -15039,7 +15080,8 @@ RDR_DATA_FILE('dice_info', { version: '0.2.0', date: '2026-12-12' }, {
     bubble: { desc: '合成すると、出目の数だけ自分のランダムなダイスを[バブル]で包む。バブルのダイスは会心率が上がり、スキルを1回防ぐ。',
       st: [['atk', '基本攻撃力', 'atk', ''], ['spd', '攻撃速度', 'spd', 's'], ['tgt', '攻撃対象', '=前方'], ['crit', 'バブルの会心率増加', 'crit', '%'], ['count', 'バブルを付ける数', '=出目の数'], ['count', '防ぐ回数', '=1回']],
       detail: ['バブルは、ボスや相手のスキル（暗殺・ロイヤル・沈黙・ix10など）を1回防いで割れる。', 'バブルの会心率は、ほかの会心率アップとは重ならず大きいほうが効く。'],
-      merge: '合成すると、ふつうの合成に加えてバブルを付ける。バブルどうしを合成すると、上下左右のダイスにもバブルが付く。' },
+      merge: '合成すると、ふつうの合成に加えてバブルを付ける。バブルどうしを合成すると、上下左右のダイスにもバブルが付く。',
+      battle: '対戦では、自分の盤面にだけバブルを付ける。', coop: '協力では、自分の盤面に加えて、相方の盤面のバブルのないダイスにも出目の数だけバブルを付ける（光のプリズムでは相方に2回）。上下左右に広げるのは自分の盤面だけ。' },
     transfer_650: { desc: '転移のダイスを含む合成をすると、相手の盤面に中ボスを送り込む。15%の確率で[ボス転移]として現れる。',
       st: [['atk', '基本攻撃力', 'atk', ''], ['spd', '攻撃速度', 'spd', 's'], ['tgt', '攻撃対象', '=前方'], ['prob', 'ボス転移の確率', '=15%'], ['opp', '送る中ボスのHP', '=通常モンスター×出目の合計']],
       detail: ['送る中ボスの強さは、合成に関わった転移の出目の合計で決まる。', 'ボス転移が関わると、ランダムなボスを送り込む。'],
@@ -15128,7 +15170,9 @@ RDR_DATA_FILE('dice_info', { version: '0.2.0', date: '2026-12-12' }, {
 //   0.19.8〜（1.6.0）：delay：鳴らすのをこのミリ秒だけ遅らせる（盾 200）。亀裂は音源 crack.mp3 で、合図 crack（亀裂が最大でない敵に当たり、倒れなかったとき）にヒットと同じ頻度まで。
 //   0.19.9〜（1.7.0）：merge・hit の3段階の高さを [0, 2, 4]（元の音・2半音上・4半音上）から [-0.5, 0, 0.5]（元の音を真ん中に、半音の半分ずつ上下）に（ユーザー指定）。
 //   0.19.12〜（1.8.0）：盾の音の delay を 200 → 300（さらに0.1秒遅らせる。ユーザー指定）。
-RDR_DATA_FILE('se', { version: '1.8.0', date: '2026-12-12' }, {
+//   0.19.13〜（1.9.0）：協力の沈黙（合図 coopSilence。エンジン 0.22.2）でも沈黙の音（自分の盤面。光のプリズムの2回目は鳴らさない first）。テレポートの格納（合図 capture・die でしぼる）は
+//     音源 teleport.mp3（ユーザーの動画から。頭の無音 0.18秒を切った）。陰陽の極の調和の音を、とあのダイス（ax_omega）でも鳴らす（also）。
+RDR_DATA_FILE('se', { version: '1.9.0', date: '2026-12-13' }, {
   defaults: { on: true, vol: 40 },   // 最初の設定：音あり・音量40%（控えめ）
   master: 0.7,                       // 全体の大きさ（音量100%のときの大きさ）
   maxPerSec: 24,                     // 全部の音で1秒に鳴らす上限（これを超えたら鳴らさない）
@@ -15166,7 +15210,8 @@ RDR_DATA_FILE('se', { version: '1.8.0', date: '2026-12-12' }, {
     plasma:    { kind: 'file', src: 'se/plasma.mp3', vol: 0.5 },                        // プラズマシールドが防いだ（0.19.3〜 音源 Shield.mp3）
     growth:    { kind: 'synth', synth: 'pop2',    freq: 560,  dur: 0.14, vol: 0.4 },    // ランダム成長が成長した
     crack:     { kind: 'file', src: 'se/crack.mp3', vol: 0.55 },                        // 亀裂の弾が当たった（0.19.8〜 音源 kiretu.mp3。頭の無音 0.11秒を切った）
-    shield:    { kind: 'file', src: 'se/shield.mp3', vol: 0.55 },                       // 盾を置いた（0.19.7〜 音源 tate.mp3。頭の無音 0.77秒を切った）
+    shield:    { kind: 'file', src: 'se/shield.mp3', vol: 0.55 },
+    teleport:  { kind: 'file', src: 'se/teleport.mp3', vol: 0.55 },                     // テレポートの格納（0.19.13〜 音源 1000108409.mp4。頭の無音 0.18秒を切った）                       // 盾を置いた（0.19.7〜 音源 tate.mp3。頭の無音 0.77秒を切った）
     meteor:    { kind: 'synth', synth: 'boom',    freq: 90,   dur: 0.6,  vol: 0.45 },   // マジシャンのメテオの着地
     summon:    { kind: 'synth', synth: 'magic',   freq: 330,  dur: 0.7,  vol: 0.4 },    // バジリスクの召喚
     split:     { kind: 'synth', synth: 'blob',    freq: 300,  dur: 0.3,  vol: 0.4 },    // スライムの分裂
@@ -15193,6 +15238,7 @@ RDR_DATA_FILE('se', { version: '1.8.0', date: '2026-12-12' }, {
     assassinUp:   { ev: 'assassinUp',    sound: 'assistUp', group: 'skill', prio: 2, minGap: 300,  maxPerSec: 3, label: '暗殺（協力の相方の出目上げ）' },
     royal:        { ev: 'skillLanded',   sound: 'convert',  group: 'royal', prio: 6, minGap: 80,  maxPerSec: 8, skill: ['ロイヤル'], both: true, noCap: true, label: 'ロイヤルの変換（自分・相手）' },
     silenced:     { ev: 'skillLanded',   sound: 'silence',  group: 'silence', prio: 5, minGap: 80,  maxPerSec: 8, skill: ['沈黙'], both: true, noCap: true, label: '沈黙（自分・相手）' },
+    coopSilence:  { ev: 'coopSilence',   sound: 'silence',  group: 'silence', prio: 5, minGap: 80,  maxPerSec: 8, first: true, noCap: true, label: '協力の沈黙（自分側と中央の敵を止めた）' },   // 0.19.13〜
     ix10:         { ev: 'skillLanded',   sound: 'ix10',     group: 'ix10', prio: 4, minGap: 80,  maxPerSec: 8, skill: ['ix10'], both: true, noCap: true, label: 'ix10 のハッキング（自分・相手）' },
     coldWave:     { ev: 'coldWave',      sound: 'freeze',   group: 'dice', prio: 6, minGap: 1000, maxPerSec: 1, label: '吹雪の早い寒波（凍る）' },
     snowBurst:    { ev: 'snowBurst',     sound: 'freezeOne', group: 'dice', prio: 3, minGap: 250, maxPerSec: 3, label: '雪玉の破裂（凍る）' },
@@ -15201,8 +15247,9 @@ RDR_DATA_FILE('se', { version: '1.8.0', date: '2026-12-12' }, {
     quakeLevel:   { ev: 'quakeLevel',    sound: 'rumbleBig', group: 'dice', prio: 5, minGap: 1000, maxPerSec: 1, label: '地ならし' },
     charging:     { ev: 'charging',      sound: 'charging', group: 'charge', prio: 1, minGap: 1500, maxPerSec: 1, label: '充電中（充電モードのあいだ）' },
     chargeLevel:  { ev: 'chargeLevel',   sound: 'chargeUp', group: 'charge', prio: 2, minGap: 300, maxPerSec: 3, label: '充電のレベルアップ' },
-    harmony:      { ev: 'harmonyOn', sound: 'harmony', group: 'dice', prio: 5, minGap: 400,  maxPerSec: 2, label: '陰陽の極の調和（調和になったとき）' },   // 0.19.6〜：撃つたびではなく、調和になったときだけ
+    harmony:      { ev: 'harmonyOn', sound: 'harmony', group: 'dice', prio: 5, minGap: 400,  maxPerSec: 2, also: ['ax_omega'], label: '陰陽の極の調和（調和になったとき。とあのダイスも）' },   // 0.19.6〜：撃つたびではなく、調和になったときだけ
     randomGrowth: { ev: 'randomGrowth',  sound: 'growth',   group: 'dice', prio: 3, minGap: 200,  maxPerSec: 4, label: 'ランダム成長が成長した' },
+    teleportCapture: { ev: 'capture',    sound: 'teleport', group: 'teleport', prio: 2, minGap: 90, maxPerSec: 8, die: ['teleport'], label: 'テレポートが敵を格納した' },   // 0.19.13〜：ヒットと同じ頻度まで
     crack:        { ev: 'crack',         sound: 'crack',    group: 'crack', prio: 1, minGap: 90,  maxPerSec: 8, label: '亀裂の弾が当たった（亀裂がまだ最大でなく、倒れなかった敵）' },   // 0.19.8〜：ヒットと同じ頻度まで（minGap 90・1秒に8回）。組は自分だけ
     blizzard:     { ev: 'fx',            sound: 'frozen',   group: 'dice', prio: 4, minGap: 2500, maxPerSec: 1, fx: 'blizSnow', label: '吹雪の減速の発動（7秒ごと）' },
     prism:        { ev: 'prism',         sound: 'prism',    group: 'skill', prio: 4, minGap: 300, maxPerSec: 2, label: '光のプリズムの複製（対戦：2回目が出たとき）' },
@@ -15267,8 +15314,15 @@ RDR_DATA_FILE('bgm', { version: '1.2.0', date: '2026-12-12' }, {
 // 版 1.6.0・2026-12-11。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // versions：新しい版から順に。items は友人に見せる短い文（作業の細かい話は CHANGES_Release に書く）
-RDR_DATA_FILE('changes', { version: '1.24.0', date: '2026-12-13' }, {
+RDR_DATA_FILE('changes', { version: '1.25.0', date: '2026-12-13' }, {
   versions: [
+    { version: '0.19.13', date: '2026-12-13', items: [
+      '🤝 協力の懸賞金：印の付いたダイスが合成などで消えると、印を付けた人とダイスの持ち主の2人ともSPがもらえるようになりました',
+      '🤝 協力のバブル：合成すると、自分の盤面に加えて相方の盤面にもバブルが付くようになりました',
+      '🤝 協力の沈黙：相方のダイスではなく、自分側と真ん中の通路の敵を、ゴールに近い順に出目の数だけ止めるようになりました（ボスも止まります）',
+      '⚠ オンライン協力は、2人とも更新してから遊んでください（版が違うとつながりません）。オンライン協力の止まりにくさの直しは、ゲームの本体に入りました',
+      '🔊 テレポートが敵を格納したときの音・とあのダイスの極の調和の音を付けました。協力の沈黙でも沈黙の音が鳴ります',
+    ] },
     { version: '0.19.12', date: '2026-12-13', items: [
       'トロフィークラス15〜18の相手のデッキの名前に、その試合の中身が出るようになりました（例 月9太陽盾：自由枠のダイスと月のクラス）',
       '🛡️ 盾を置いたときの音を、もう少し（0.3秒）遅らせて鳴らすようにしました',
@@ -15399,7 +15453,7 @@ RDR_DATA_FILE('changes', { version: '1.24.0', date: '2026-12-13' }, {
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // make_release.py はこの一覧の順に ai/ のファイルを1本ずつ <script> にして埋め込む（下の [ … ] は JSON として読む。コメントを中に書かない）。
 // AIを足すとき：ai/ にファイルを置き、ここに1行足す。デッキに使うときは opp_pool・coop_pool のそのデッキの ai を書き換える
-RDR_DATA_FILE('ai_files', { version: '1.1.0', date: '2026-12-12' }, { list:
+RDR_DATA_FILE('ai_files', { version: '1.2.0', date: '2026-12-12' }, { list:
 [
  {
   "file": "rdr_ailib.js",
@@ -15447,7 +15501,7 @@ RDR_DATA_FILE('ai_files', { version: '1.1.0', date: '2026-12-12' }, { list:
  },
  {
   "file": "rdr_coop.js",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "ids": [
    "rdr_co_cog",
    "rdr_co_yinyang",
@@ -18662,7 +18716,9 @@ const EVENTS = ['summon', 'diePlaced', 'merge', 'action', 'hit', 'deathWave', 'e
   // 0.19.3〜：'prism'（対戦のプリズムの2回目）。'fx'・'note' は合図ではなく、演出の一覧・記録（ログ）に足されたものを読む（postStep ごと。読むだけ）
   'prism', 'fx', 'note',
   // 0.19.6〜：'harmonyOn' は合図ではなく、0.2 秒（ゲームの時間）ごとに陰陽が極の調和かを見て、調和になったときだけ（postStep。読むだけ）
-  'harmonyOn'];
+  'harmonyOn',
+  // 0.19.13〜：協力の沈黙（エンジン 0.22.2＝本筋 8.9.0。skillLanded ではない。repeat：光のプリズムの2回目は 1）・テレポートの格納（capture。ブラックホールも出すので die でしぼる）
+  'coopSilence', 'capture'];
 const UI_EVENTS = ['ui:tap', 'ui:gacha', 'ui:gachaL', 'ui:gem'];
 const WHEN = ['copy', 'crit', 'win', 'lose', 'solo', 'start', 'coop'];   // coop（0.19.3〜）：協力の盤面だけ   // start（0.19.2〜）：陰陽の調和の始まり
 
@@ -18701,7 +18757,11 @@ function check() {
     if (s.note != null && s.ev !== 'note') err.push(`効果音：場面 ${k} の note は ev 'note' だけ`);
     if (s.both != null && typeof s.both !== 'boolean') err.push(`効果音：場面 ${k} の both は true か false`);
     if (s.noCap != null && typeof s.noCap !== 'boolean') err.push(`効果音：場面 ${k} の noCap は true か false`);   // 0.19.7〜
-    if (s.delay != null && !num(s.delay, 0, 3000)) err.push(`効果音：場面 ${k} の delay は 0〜3000（ミリ秒）`); }   // 0.19.8〜
+    if (s.delay != null && !num(s.delay, 0, 3000)) err.push(`効果音：場面 ${k} の delay は 0〜3000（ミリ秒）`);   // 0.19.8〜
+    // 0.19.13〜：die（合図 capture のダイスの系統）・first（プリズムの2回目を鳴らさない）・also（harmonyOn で見るほかのダイス）
+    if (s.die != null && (s.ev !== 'capture' || !Array.isArray(s.die) || !s.die.length || !s.die.every(x => typeof x === 'string' && x))) err.push(`効果音：場面 ${k} の die は合図 capture の、ダイスの系統の並び`);
+    if (s.first != null && typeof s.first !== 'boolean') err.push(`効果音：場面 ${k} の first は true か false`);
+    if (s.also != null && (s.ev !== 'harmonyOn' || !Array.isArray(s.also) || !s.also.every(x => typeof x === 'string' && x))) err.push(`効果音：場面 ${k} の also は harmonyOn の、ダイスの並び`); }
   return err;
 }
 const ERRORS = check();
@@ -18774,6 +18834,8 @@ function attach(game, side, opt) {
     if (s.boss && !(p && p.type === s.boss)) return false;
     if (s.src && !(p && p.src === s.src)) return false;
     if (s.enemy && !(p && p.enemy && p.enemy.kind === s.enemy)) return false;
+    if (s.die) { const t = p && p.die && p.die.type; if (!t || !s.die.includes(RD.aiType ? RD.aiType(t) : t)) return false; }   // 0.19.13〜：合図を出したダイスの系統でしぼる（capture）
+    if (s.first && p && p.repeat > 0) return false;   // 0.19.13〜：光のプリズムの2回目（repeat 1）は鳴らさない（1回目とまとめる）
     return true;
   };
   const ok2 = (s, p) => match(s, p) && ok(s, p);
@@ -18790,7 +18852,9 @@ function attach(game, side, opt) {
       // 陰陽の系統（family yinyang）のダイスごとに、縦の列（col）と横の列（row）が両方そろっているかを lineStatus で見る（読むだけ）。
       // 前の状態はダイスごとに WeakMap に覚え、「調和でない（初めて見た）→ 調和」に変わったときだけ鳴らす。崩れたら false に戻す（また組めばもう一度鳴る）。
       // 付けた時点で調和になっているダイスは鳴らさない（つなぎ直し・作り直しで盤面ができたとき）。同じ瞬間に何個なっても1回（ids ごと）
-      const was = new WeakMap(), isYY = d => { const X = RD.DICE[d.type]; return !!X && (d.type === 'yinyang' || X.family === 'yinyang'); };
+      // 0.19.13〜：場面の also のダイス（とあのダイス ax_omega。陰陽の系統ではないが、同じ十字で極の調和になる）も見る
+      const also = new Set(ids.flatMap(id => SC[id].also || []));
+      const was = new WeakMap(), isYY = d => { const X = RD.DICE[d.type]; return !!X && (d.type === 'yinyang' || X.family === 'yinyang' || also.has(d.type)); };
       const scan = sound => { let n = 0, pips = 0; const b = game.board || [];
         for (let i = 0; i < b.length; i++) { const d = b[i]; if (!d || !isYY(d)) continue;
           const ln = game.lineStatus(i, d.type), on = !!(ln && ln.col && ln.row);
@@ -19915,8 +19979,73 @@ V('fx', 'prismFlash', { top: true, draw({ ctx, X, Y, S }, g, f, a) {
   ctx.save(); ctx.lineWidth = Math.max(2, 0.05 * S);
   rb.forEach((c, k) => { ctx.strokeStyle = `rgba(${c},${0.8 * a})`; ctx.beginPath(); ctx.arc(x, y, R + k * 0.06 * S, 0, 7); ctx.stroke(); });
   ctx.restore(); } });
-V('field', 'crystal', { theme: { bg: ['#eaf6fc', '#bcdff0'], track: '#f8fcff', panel: '#d6ebf6', cell: '#f5fbff', stroke: '#9cc7df', label: '#4a7894', panelBorder: '#8cc6e6' } });
-V('field', 'crystal_665', { theme: { bg: ['#eaf6fc', '#bcdff0'], track: '#f8fcff', panel: '#d6ebf6', cell: '#f5fbff', stroke: '#9cc7df', label: '#4a7894', panelBorder: '#8cc6e6' } }); // 水晶 6.6.5（3.8.0〜）：見た目は同じ
+// ===== 霜風の水晶渓谷（8.9.1〜 作りこみ）：青黒い岩の渓谷に、紫と水色の水晶の群れ。通路は霜の付いた灰色の岩道。
+//   盤面は灰色の石板で、まわりに青く光る文字を刻んだ黒い石。雪が舞い、盤面の下に次の霜風までのゲージ。霜風が吹くと全体が青白く光る
+const CRYS_LAST = new WeakMap(); // 盤面 → 前に見た次の霜風の時刻（吹いた瞬間を見分けるだけ）
+function crysCluster(ctx, x, y, s, rot, cols) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  [[-0.35, 0.9, -0.35], [0, 1.25, 0], [0.32, 0.8, 0.3], [0.6, 0.55, 0.55], [-0.62, 0.5, -0.6]].forEach(([u, h, a], k) => {
+    ctx.save(); ctx.translate(u * s, 0); ctx.rotate(a * 0.5); const w = s * 0.22, H2 = h * s;
+    const gr = ctx.createLinearGradient(-w, 0, w, 0); gr.addColorStop(0, cols[0]); gr.addColorStop(0.5, cols[1]); gr.addColorStop(1, cols[2]);
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(-w, 0); ctx.lineTo(-w * 0.8, -H2 * 0.8); ctx.lineTo(0, -H2); ctx.lineTo(w * 0.8, -H2 * 0.8); ctx.lineTo(w, 0); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = Math.max(1, s * 0.03); ctx.beginPath(); ctx.moveTo(0, -H2); ctx.lineTo(-w * 0.15, -H2 * 0.1); ctx.stroke(); ctx.restore(); });
+  ctx.restore();
+}
+function crysRune(ctx, x, y, w, h, rot, k) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  ctx.fillStyle = '#1e2433'; ctx.beginPath(); ctx.moveTo(-w / 2, -h * 0.4); ctx.lineTo(-w * 0.3, -h / 2); ctx.lineTo(w / 2, -h * 0.45); ctx.lineTo(w * 0.45, h / 2); ctx.lineTo(-w / 2, h * 0.42); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#3a4560'; ctx.lineWidth = Math.max(1, w * 0.05); ctx.stroke();
+  ctx.shadowColor = '#5fd0ff'; ctx.shadowBlur = w * 0.4; ctx.strokeStyle = '#7fe0ff'; ctx.lineWidth = Math.max(1, w * 0.07); ctx.lineCap = 'round'; ctx.beginPath();
+  const R = [[[-0.2, -0.25], [0.15, 0], [-0.1, 0.25]], [[-0.2, 0.25], [0, -0.25], [0.2, 0.25]], [[-0.2, -0.2], [0.2, -0.2], [0, 0.25]], [[0, -0.28], [0, 0.28], [-0.18, 0]]][k % 4];
+  R.forEach(([u, v], j) => j ? ctx.lineTo(u * w, v * h) : ctx.moveTo(u * w, v * h)); ctx.stroke();
+  ctx.restore();
+}
+V('field', 'crystal', { theme: { bg: ['#3a4560', '#1d2232'], track: '#7c8596', panel: '#a9b0ba', cell: '#9aa2ad', stroke: '#7d8694', label: '#dbe8f6' },
+  trackEdge: '#5a6476',
+  deco({ ctx, W, H, S }) {
+    for (let k = 0; k < 40; k++) { const x = fieldHash(k + 11) * W, y = fieldHash(k + 51) * H, r = (0.15 + fieldHash(k + 91) * 0.35) * S;
+      ctx.fillStyle = k % 2 ? 'rgba(20,25,40,.35)' : 'rgba(120,135,165,.15)'; ctx.beginPath(); ctx.ellipse(x, y, r * 1.4, r, fieldHash(k) * 3, 0, 7); ctx.fill(); }
+    const purple = ['#5b4fd6', '#a7a0ff', '#4639b8'], ice = ['#4aa3d8', '#c9f2ff', '#2f7fb8'];
+    crysCluster(ctx, 0.35 * S, H - 0.1 * S, 0.55 * S, 0.1, purple); crysCluster(ctx, W - 0.4 * S, H - 0.05 * S, 0.6 * S, -0.15, purple);
+    crysCluster(ctx, 0.2 * S, 0.9 * S, 0.45 * S, 0.5, ice); crysCluster(ctx, W - 0.25 * S, 1.2 * S, 0.5 * S, -0.6, ice);
+    crysCluster(ctx, W * 0.5, H + 0.05 * S, 0.4 * S, 0, ice);
+    ctx.fillStyle = 'rgba(255,255,255,.55)'; for (let k = 0; k < 50; k++) { const x = fieldHash(k + 300) * W, y = fieldHash(k + 400) * H; ctx.beginPath(); ctx.arc(x, y, (0.01 + fieldHash(k + 500) * 0.02) * S, 0, 7); ctx.fill(); }
+    ctx.fillStyle = 'rgba(120,170,255,.25)'; for (let k = 0; k < 30; k++) { const q = Math.max(2, 0.04 * S); ctx.fillRect(W * 0.55 + fieldHash(k + 700) * W * 0.45, fieldHash(k + 800) * 0.4 * S, q, q); }
+  },
+  // 通路：灰色の岩道に、ふちの霜
+  track({ ctx, S }, path) { ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    path(); ctx.strokeStyle = 'rgba(220,240,255,.7)'; ctx.lineWidth = 0.96 * S; ctx.setLineDash([0.05 * S, 0.04 * S, 0.12 * S, 0.05 * S]); ctx.stroke();
+    path(); ctx.setLineDash([]); ctx.strokeStyle = '#7c8596'; ctx.lineWidth = 0.86 * S; ctx.stroke();
+    path(); ctx.setLineDash([0.02 * S, 0.3 * S]); ctx.strokeStyle = 'rgba(40,46,60,.35)'; ctx.lineWidth = 0.6 * S; ctx.stroke(); ctx.restore(); },
+  // 盤面：ぎざぎざの灰色の石板と、まわりの文字を刻んだ黒い石・紫の欠片
+  panel({ ctx, S }, b) {
+    const jag = k => (fieldHash(k + 140) - 0.3) * 0.08 * S;
+    ctx.save(); ctx.translate(0, 0.1 * S); fieldOutline(ctx, b, 0.2 * S, jag, 10); ctx.fillStyle = '#4a5160'; ctx.fill(); ctx.restore();
+    fieldOutline(ctx, b, 0.2 * S, jag, 10); const gr = ctx.createLinearGradient(0, b.y, 0, b.y + b.h); gr.addColorStop(0, '#b9c0c9'); gr.addColorStop(1, '#949ca8'); ctx.fillStyle = gr; ctx.fill();
+    ctx.strokeStyle = '#6d7584'; ctx.lineWidth = 0.035 * S; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 0.02 * S; for (let k = 0; k < 6; k++) { const x = b.x + fieldHash(k + 600) * b.w, y = b.y + fieldHash(k + 610) * b.h; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 0.25 * S, y + 0.08 * S); ctx.stroke(); }
+    const R = [[-0.03, 0.2, 0.4], [-0.03, 0.62, -0.3], [0.1, -0.08, 0.6], [0.5, -0.09, -0.2], [0.88, -0.08, 0.3], [1.03, 0.3, -0.5], [1.03, 0.8, 0.4], [0.75, 1.08, -0.2], [0.22, 1.08, 0.3]];
+    R.forEach(([u, v, a], k) => crysRune(ctx, b.x + u * b.w, b.y + v * b.h, 0.24 * S, 0.3 * S, a, k));
+    ctx.fillStyle = '#7f6cf0'; for (let k = 0; k < 12; k++) { const u = fieldHash(k + 900), side = k % 4, x = side < 2 ? b.x + u * b.w : side === 2 ? b.x - 0.12 * S : b.x + b.w + 0.12 * S, y = side === 0 ? b.y - 0.14 * S : side === 1 ? b.y + b.h + 0.14 * S : b.y + u * b.h;
+      ctx.beginPath(); ctx.moveTo(x, y - 0.05 * S); ctx.lineTo(x + 0.04 * S, y); ctx.lineTo(x, y + 0.05 * S); ctx.lineTo(x - 0.04 * S, y); ctx.closePath(); ctx.fill(); }
+  },
+  // 雪と、次の霜風までのゲージ、霜風が吹いた瞬間の光
+  top(p, g) {
+    const { ctx, S, X, Y, W, H } = p, t = p.now / 1000;
+    ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.75)';
+    for (let k = 0; k < 28; k++) { const sp = 0.25 + fieldHash(k + 1) * 0.3, x = ((fieldHash(k + 2) + t * 0.03 * (k % 3 - 1)) % 1 + 1) % 1 * W + Math.sin(t * 1.3 + k) * 0.1 * S, y = ((fieldHash(k + 3) + t * sp * 0.25) % 1) * H;
+      ctx.beginPath(); ctx.arc(x, y, (0.015 + fieldHash(k + 4) * 0.02) * S, 0, 7); ctx.fill(); }
+    ctx.restore();
+    const nx = g.vars.crystalNext; if (nx == null) return;
+    const k = Math.max(0, Math.min(1, 1 - (nx - g.t) / 20)), x0 = Math.min(X(0.55), X(4.45)), y0 = Math.max(Y(0.42), Y(2.82)) + 0.36 * S, w = 3.9 * S, h = 0.11 * S;
+    ctx.fillStyle = 'rgba(15,18,35,.8)'; p.roundRect(x0, y0, w, h, h / 2); ctx.fill();
+    const gr = ctx.createLinearGradient(x0, 0, x0 + w, 0); gr.addColorStop(0, '#9fdcff'); gr.addColorStop(1, '#7a62ff'); ctx.fillStyle = gr; if (k > 0) { p.roundRect(x0, y0, w * k, h, h / 2); ctx.fill(); }
+    let L = CRYS_LAST.get(g); if (!L || L.nx !== nx) { if (L && nx > L.nx) L = { nx, at: p.now }; else L = { nx, at: -1e9 }; CRYS_LAST.set(g, L); }
+    const fl = (p.now - L.at) / 600;
+    if (fl >= 0 && fl < 1) { ctx.save(); ctx.globalAlpha = (1 - fl) * 0.55; const g2 = ctx.createRadialGradient(W / 2, H / 2, 0.5 * S, W / 2, H / 2, W * 0.7); g2.addColorStop(0, 'rgba(220,245,255,.2)'); g2.addColorStop(1, 'rgba(150,215,255,.9)'); ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+  } });
+V('field', 'crystal_665', RD.FIELDS.crystal.view); // 水晶 6.6.5（3.8.0〜）：見た目は同じ
+
 
 // ---------- ダイスに付く状態 ----------
 //   z：重ね順（小さいほど下。3未満は「非活性の暗がり」より下、3以上は上）
@@ -21642,7 +21771,8 @@ function snapM(m, full) {
 function loadM(m, s) {
   // ダイスの通し番号は盤面ごとなので、どちらの盤面のマスにあるダイスかで使い回す相手を決める
   const G = m.games, dice = G.map(g => { const M = new Map(); for (const d of g.board) if (d) M.set(d.id, d); return M; }), en = new Map();
-  const wasType = new Map(); for (const g of G) for (const d of g.board) if (d) wasType.set(d, d.type); // リリース版 0.19.4〜（本筋で直ったら外す）：読み込む前のダイスの種類
+  const shotType = new Map(); for (const g of G) for (const sh of g.shots || []) if (sh && sh.d) shotType.set(sh, sh.d.type); // 弾を出したダイスの種類（8.9.0〜）
+  const wasType = new Map(); for (const g of G) for (const d of g.board) if (d) wasType.set(d, d.type); // 読み込む前の盤面のダイスの種類（8.9.2〜。id が同じでも種類が変わったダイスの弾を捨てる）
   for (const e of m.enemies) en.set(e.id, e);
   const N = s.n, out = new Array(N.length), owner = new Map();
   s.g.forEach((sk, k) => { const b = sk.board; if (Array.isArray(b) && Array.isArray(N[b[0]])) for (const r of N[b[0]]) if (Array.isArray(r)) owner.set(r[0], k); });
@@ -21670,7 +21800,8 @@ function loadM(m, s) {
     const sk = s.g[k];
     for (const key of Object.keys(g)) if (!SKIP.has(key) && !LIGHT.has(key) && typeof g[key] !== 'function' && !(key in sk)) delete g[key];
     for (const key of Object.keys(sk)) g[key] = dec(sk[key]);
-    if (!('shots' in sk)) { const alive = new Set(m.enemies), on = new Set(g.board); g.shots = (g.shots || []).filter(sh => sh && alive.has(sh.tgt) && sh.d && (on.has(sh.d) || sh.d.type) && (!wasType.has(sh.d) || wasType.get(sh.d) === sh.d.type)); } /* リリース版 0.19.4〜（本筋で直ったら外す）：種類が変わったダイスの弾は捨てる（ゲストの弾は見た目だけ） */
+    // 手元の弾は、狙いの敵が残っていて、出したダイスが盤面に同じ種類のまま残っているものだけ残す（8.9.0〜：同じIDで種類が変わったダイスの弾が残り、当たると止まっていた）
+    if (!('shots' in sk)) { const alive = new Set(m.enemies), on = new Set(g.board); g.shots = (g.shots || []).filter(sh => sh && alive.has(sh.tgt) && sh.d && on.has(sh.d) && sh.d.type === shotType.get(sh) && (!wasType.has(sh.d) || wasType.get(sh.d) === sh.d.type)); }
     if (!g.fx) g.fx = [];
   });
   if (s.r) { G[0].rng.set(s.r[0]); G[1].rng.set(s.r[1]); m.rng.set(s.r[2]); }
@@ -21704,7 +21835,7 @@ class CoopSession {
   get lat() { return this.rtt == null ? 0.03 : Math.min(0.25, this.rtt / 2000); }
   send(o) { if (this.hooks.send) this.hooks.send(o); }
   event(kind, info) { if (this.hooks.onEvent) this.hooks.onEvent(kind, info || {}); }
-  sendState(full) { if (!this.host) return; this.send({ t: 'cs', s: snapM(this.match, !!full), a: this.peerOp, over: this.match.over }); this.snapAcc = 0; }
+  sendState(full) { if (!this.host) return; this.send({ t: 'cs', s: snapM(this.match, !!full), f: full ? 1 : 0, a: this.peerOp, over: this.match.over }); this.snapAcc = 0; }
   // 自分の操作。ホスト：その場で入れる。ゲスト：手元にも先に入れて（すぐ動いて見えるように）、ホストへ送る
   input(op, a, b) {
     const c = OPS.indexOf(op), g = this.me;
@@ -21721,8 +21852,8 @@ class CoopSession {
     if (this.sincePing >= PING_EVERY) { this.sincePing = 0; this.send({ t: 'p', ts: nowMs() }); }
     if (this.match.over) return;
     this.silent += real;
-    if (!this.host && this.rdrBroken) { this.hold = 1; this.rdrNeed = (this.rdrNeed || 0) + real; if (this.rdrNeed >= 5) { this.rdrNeed = 0; this.send({ t: 'cneed' }); } return; } // リリース版 0.19.4〜（本筋で直ったら外す）
-    if (!this.host && (!this.gotFirst || this.silent > COOP_STALL)) { this.hold = 1; return; } // ゲスト：ホストからの状態を待つ
+    if (!this.host && this.needFull) { this.needAcc = (this.needAcc || 0) + real; if (this.needAcc >= 1) { this.needAcc = 0; this.send({ t: 'cneed' }); } }
+    if (!this.host && (!this.gotFirst || this.needFull || this.silent > COOP_STALL)) { this.hold = 1; return; } // ゲスト：ホストからの状態を待つ
     this.hold = 0;
     this.acc += real; let n = 0;
     while (this.acc >= H && n < 16 && !this.match.over) { this.match.step(H); this.acc -= H; n++; }
@@ -21741,11 +21872,13 @@ class CoopSession {
         this.sendState(); return;
       }
       case 'csur': if (this.host && !this.match.over) { const g = this.mir; g.life = 0; g.gameOver(); } return;
+      case 'cneed': if (this.host) this.sendState(true); return; // ゲストが全体の状態を頼んだ（8.9.0〜）
       case 'cs': { // ホストからの試合の状態（ゲスト）
         if (this.host || !msg.s) return;
-        if (this.rdrBroken) return; // リリース版 0.19.4〜（本筋で直ったら外す）：壊れた試合には上書きしない（作り直し＝全体の状態 sync を待つ）
-        try { loadM(this.match, msg.s); } catch (e) { this.rdrBroken = true; this.hold = 1; this.loadFails = (this.loadFails || 0) + 1; this.rdrNeed = 0; this.send({ t: 'cneed' }); this.event('loadFail', { err: String(e && e.message || e) }); return; } // リリース版 0.19.4〜（本筋で直ったら外す）
-        this.gotFirst = true;
+        if (this.needFull && !msg.f) return; // 読み込みに失敗したあとは、全体の状態が届くまで待つ
+        // 読み込みが途中で失敗したら手元で進めず、ホストに全体の状態を頼む（8.9.0〜。新しい合図 cneed）
+        try { loadM(this.match, msg.s); } catch (e) { this.needFull = true; this.needAcc = 0; this.send({ t: 'cneed' }); return; }
+        this.needFull = false; this.gotFirst = true;
         if (msg.over || this.match.over) { this.match.over = true; for (const g of this.match.games) g.over = true; this.event('over', {}); return; }
         // 届くまでにかかった分だけ先に進める（最大0.25秒）
         const k = Math.min(15, Math.round(this.lat / H)); for (let i = 0; i < k && !this.match.over; i++) this.match.step(H);
@@ -21756,7 +21889,7 @@ class CoopSession {
   }
   reconnected() { this.silent = 0; if (this.host) this.sendState(true); }
   syncState() { return { start: this.start, coop: snapM(this.match, true), over: this.match.over }; }
-  adoptSync(st) { try { if (st.coop) loadM(this.match, st.coop); } catch (e) { return false; } this.gotFirst = true; if (st.over) { this.match.over = true; for (const g of this.match.games) g.over = true; } return true; }
+  adoptSync(st) { try { if (st.coop) loadM(this.match, st.coop); } catch (e) { this.needFull = true; this.send({ t: 'cneed' }); return false; } this.needFull = false; this.gotFirst = true; if (st.over) { this.match.over = true; for (const g of this.match.games) g.over = true; } return true; }
 }
 // つなぎ直したとき、どちらの試合を残すか（mine・theirs：{ id } または null）。true ならこちらの状態を相手に渡す
 function leaderIsMe(mySide, mine, theirs) {
@@ -22583,7 +22716,7 @@ function drawBoard(g, main, agent){
         ctx.fillStyle=e.kind==='boss'?(k>0.5?'#ff5d5d':k>0.2?'#ff8a3a':'#ffd23a'):'#d17ab8'; if(k>0){ roundRect(bx,by,bw*k,bh,bh/2); ctx.fill(); } }
       if(e.marked){ ctx.save(); ctx.setLineDash([4,3]); ring('#b07bff',Math.max(2,0.04*S),1.06); ctx.restore(); } // 相手の転移・テレポートの放出
       if(g.enemySlow(e,true)>0) ring('#8fd3ff',Math.max(1.2,0.025*S),1.1);
-      if(e.frozenUntil>g.t) ring('#e0f7ff',Math.max(2,0.04*S),1.14);
+      iceBlock(g,e,X(x),Y(y),sr*0.95); // 凍結中：氷で覆う（8.9.1〜）
       for(const t of g.cfg.deck){ const DV=DICE[t].view; if(DV&&DV.enemyMark) DV.enemyMark(P,g,e,X(x),Y(y),sr); } // 敵に付くしるし（ロック・亀裂。7.0.0〜）
       continue;
     }
@@ -22596,7 +22729,7 @@ function drawBoard(g, main, agent){
     if(EV.color) inner(EV.color,Math.max(1.5,0.03*S));                 // 種類（高速・中ボス・ボス・亡霊など）
     if(e.marked) inner('#b07bff',Math.max(1.5,0.03*S));                // テレポートの放出
     if(g.enemySlow(e,true)>0) inner('#8fd3ff',Math.max(1.2,0.025*S));       // 減速中（氷・吹雪など）
-    if(e.frozenUntil>g.t) inner('#e0f7ff',Math.max(2,0.04*S));         // 凍結中
+    if(e.frozenUntil>g.t){ ctx.globalAlpha=1; iceBlock(g,e,X(x),Y(y),r); } // 凍結中：氷で覆う（8.9.1〜）
     if(e.snow>0){ ctx.fillStyle='#ffffff'; ctx.strokeStyle='#5aa9d6'; ctx.lineWidth=1; const dr=Math.max(1.8,0.045*S); // 雪玉の数（4.0.0〜）
       for(let k=0;k<e.snow;k++){ ctx.beginPath(); ctx.arc(X(x)-r+dr*1.3+k*dr*2.3,Y(y)+r-dr*1.3,dr,0,7); ctx.fill(); ctx.stroke(); } }
     ctx.globalAlpha=1;
@@ -22854,6 +22987,21 @@ function drawSkillFx(g){
       ctx.restore(); }
   }
   SKX.fx.set(g,keep);
+}
+// 凍った敵を覆う氷（8.9.1〜）：敵より少し大きい、角ばった半透明の氷。面の筋・光・上の小さな氷柱。止まり終わる0.35秒前からひびが入り、薄くなって消える
+function iceBlock(g,e,x,y,r){
+  const left=e.frozenUntil-g.t; if(!(left>0)) return;
+  const a=Math.min(1,left/0.35), R=r*1.32, sd=(e.id||1)*0.37, pts=[];
+  for(let k=0;k<7;k++){ const an=k/7*Math.PI*2-Math.PI/2+Math.sin(sd+k)*0.18, rr=R*(0.9+0.12*Math.sin(sd*3.1+k*1.7)); pts.push([x+Math.cos(an)*rr,y+Math.sin(an)*rr]); }
+  ctx.save(); ctx.globalAlpha=Math.max(0.25,a);
+  const gr=ctx.createLinearGradient(x-R,y-R,x+R,y+R); gr.addColorStop(0,'rgba(225,248,255,.78)'); gr.addColorStop(0.5,'rgba(130,205,245,.6)'); gr.addColorStop(1,'rgba(80,160,225,.72)');
+  ctx.fillStyle=gr; ctx.beginPath(); pts.forEach(([px,py],k)=>k?ctx.lineTo(px,py):ctx.moveTo(px,py)); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.95)'; ctx.lineWidth=Math.max(1.5,0.035*S); ctx.lineJoin='round'; ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.55)'; ctx.lineWidth=Math.max(1,0.018*S); ctx.beginPath(); for(let k=0;k<7;k+=2){ ctx.moveTo(x+(pts[k][0]-x)*0.25,y+(pts[k][1]-y)*0.25); ctx.lineTo(pts[k][0],pts[k][1]); } ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.7)'; ctx.beginPath(); ctx.moveTo(x-R*0.55,y-R*0.35); ctx.lineTo(x-R*0.15,y-R*0.62); ctx.lineTo(x-R*0.05,y-R*0.5); ctx.lineTo(x-R*0.45,y-R*0.22); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='rgba(200,240,255,.9)'; for(const u of [-0.45,0.1,0.5]){ const bx=x+u*R, by=y+R*0.78; ctx.beginPath(); ctx.moveTo(bx-0.05*S,by-0.02*S); ctx.lineTo(bx,by+0.12*S); ctx.lineTo(bx+0.05*S,by-0.02*S); ctx.closePath(); ctx.fill(); }
+  if(left<0.35){ ctx.strokeStyle='rgba(255,255,255,.9)'; ctx.lineWidth=Math.max(1,0.02*S); ctx.beginPath(); ctx.moveTo(x-R*0.1,y-R*0.8); ctx.lineTo(x+R*0.08,y-R*0.2); ctx.lineTo(x-R*0.15,y+R*0.25); ctx.lineTo(x+R*0.1,y+R*0.8); ctx.moveTo(x+R*0.08,y-R*0.2); ctx.lineTo(x+R*0.6,y-R*0.05); ctx.stroke(); }
+  ctx.restore();
 }
 const seen=new WeakMap();
 // 出現のアニメーション（7.1.5〜、本家の動画をコマ送りで合わせた。30fps で1コマ＝約0.033秒）。新しく生まれたダイス（召喚・合成・変化・コピー・出目の変化）だけ：
@@ -24518,7 +24666,7 @@ function onlMsg(L, m) {
     case 'lobby': return onlOnLobby(m);
     case 'side': return onlOnSide(m);
     case 'start': if (onl.role === 'guest' && m.start) { onlBegin(m.start); onlSay('ホストが対戦を始めました'); } return;
-    case 'cneed': if (onl.role === 'host' && onl.sess && onl.sess.coop) onlSend({ t: 'sync', st: onl.sess.syncState() }); return; // リリース版 0.19.4〜（本筋で直ったら外す）
+    case 'cneed': if (m.rdr && onl.role === 'host' && onl.sess && onl.sess.coop) { onlSend({ t: 'sync', st: onl.sess.syncState() }); return; } if (onl.sess) onl.sess.onMessage(m); return; // リリース版 0.19.4〜（0.19.13〜 rdr の印つきだけ）：再同期
     case 'sync': if (m.st && m.st.start && onl.rdrResyncAt) { onl.rdrResyncAt = 0; onlBegin(m.st.start, m.st); onlSay('再同期しました（ホストの試合の状態から作り直しました）'); return; } // リリース版 0.19.4〜
       if (m.st && m.st.start) { onlBegin(m.st.start, m.st); onlSay('相手が持っている試合の状態を受け取って、続きから再開します'); } return;
     case 'full': onl.full = true; onlStatus('この部屋は満員です（ほかの人が入っています）', true); onlLeave(true); return;
@@ -24597,7 +24745,6 @@ const onlHooks = {
     else if (k === 'standinEnd') onlSay(i.kept ? '相手が戻りました（相手の盤面を優先します）' : '相手が戻りました（代わりに進めた盤面を渡しました）');
     else if (k === 'adopt') onlSay(i.over ? '離れている間に、相手の端末が代わりに進めた盤面で決着しました' : '離れている間は、相手の端末が盤面を代わりに進めていました。その続きから再開します');
     else if (k === 'hold') onlSay('戻りました。相手の様子を確かめています…');
-    else if (k === 'loadFail') rdrResync('auto', i.err); // リリース版 0.19.4〜（本筋で直ったら外す）：読み込みの失敗 → 自動で再同期
   },
 };
 function onlBegin(start, st) {
@@ -24882,22 +25029,29 @@ function rdrErrShow(msg, where) {
 function rdrWhere(e) { const s = String((e && e.stack) || ''); return (s.match(/at [^\n]+/g) || []).slice(0, 3).map(x => x.replace(/\(.*?([^/]+:\d+:\d+)\)/, '($1)')).join(' ← '); }
 function rdrLoopErr(e) {
   rdrErrShow(String(e && e.message || e), rdrWhere(e));
-  if (onl.sess && onl.sess.coop && onl.role === 'guest') { onl.sess.rdrBroken = true; rdrResync('auto', e && e.message); }
+  if (onl.sess && onl.sess.coop && onl.role === 'guest') rdrResync('auto', e && e.message);
 }
 window.addEventListener('error', ev => { if (ev && ev.message) rdrErrShow(ev.message, (ev.filename || '').split('/').pop() + ':' + (ev.lineno || '')); });
 // 再同期（ゲスト・協力）：ホストに全体の状態を頼み（cneed）、届いたら手元の試合を捨てて作り直す（onlBegin）。自動は5秒に1回まで
 function rdrResync(why, err) {
   if (!(onl.role === 'guest' && onl.sess && onl.sess.coop)) return false;
-  // 試合の rdrBroken：NET の CoopSession が手元で進めず、作り直すまで5秒ごとに頼み直す（ボタンのときも、届くまで試合は止まって見える）
+  // 0.19.13〜：エンジンの needFull を立てる（ゲストは手元で進めず、全体の状態が届くまで1秒ごとに cneed を送る。8.9.0〜）。届くまで試合は止まって見える
   const now = Date.now();
   if (why === 'auto' && now - (onl.rdrAutoLast || 0) < 5000) return false;
-  if (why === 'auto') onl.rdrAutoLast = now; onl.rdrResyncAt = now; onl.sess.rdrBroken = true;
+  if (why === 'auto') onl.rdrAutoLast = now; onl.rdrResyncAt = now; onl.sess.needFull = true; onl.sess.needAcc = 0;
   if (!onlOpen()) { onlSay('つながっていないので、つながったら再同期します'); return false; }
-  onlSend({ t: 'cneed' }); onlSay(why === 'auto' ? '表示が崩れたので、ホストの状態から作り直しています…' : '再同期しています…');
-  setTimeout(() => { if (onl.rdrResyncAt === now) { onl.rdrResyncAt = 0; onlSay('再同期の返事を待っています（届くまで5秒ごとに頼み直します）'); } }, 6000);
+  onlSend({ t: 'cneed', rdr: 1 }); onlSay(why === 'auto' ? '表示が崩れたので、ホストの状態から作り直しています…' : '再同期しています…');
+  setTimeout(() => { if (onl.rdrResyncAt === now) { onl.rdrResyncAt = 0; onlSay('再同期の返事を待っています（全体の状態が届くまで1秒ごとに頼み直します）'); } }, 6000);
   return true;
 }
 document.addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('#rdrResync'); if (b && !b.disabled) rdrResync('button'); });
+// 0.19.13〜：エンジンは読み込みに失敗すると、手元で進めずに全体の状態を頼み続ける（needFull。8.9.0〜）。試合が壊れていると全体の状態も読み込めず、ずっと待つことがあるので、
+//   needFull が3秒続いたら、リリース版の再同期（ホストの状態から試合を作り直す）に切り替える（自動の再同期。5秒に1回まで）
+let rdrNeedSince = 0;
+setInterval(() => { const s = onl.sess;
+  if (!(s && s.coop && onl.role === 'guest' && !s.match.over && s.needFull)) { rdrNeedSince = 0; return; }
+  if (!rdrNeedSince) { rdrNeedSince = Date.now(); return; }
+  if (Date.now() - rdrNeedSince >= 3000 && !onl.rdrResyncAt) { rdrNeedSince = 0; rdrResync('auto', '試合の状態を読み込めない'); } }, 1000);
 // 開き直したとき：localStorage に有効な部屋（30分以内・協力）があれば、ホームに「協力の続きに戻る」（自動では入らない）
 function rdrResumeHide() { const b = $('rdrCoResume'); if (b) b.remove(); }
 function rdrResumeOffer() {
@@ -24918,8 +25072,13 @@ setInterval(() => { if (onl.role && onl.code && onl.sess) onlSave(); }, 60000); 
 window.RDR_ONL = { resync: rdrResync, resumeOffer: rdrResumeOffer, errShow: rdrErrShow, msg: m => onlMsg(onl.link, m), setLink: L => { onl.link = L; } };   // テスト用（tools/r0194.js）
 // ---------- ループ ----------
 let last=performance.now(), acc=0, autoAcc=0;
-function loop(now){ try { rdrLoopBody(now); } catch (e) { rdrLoopErr(e); } requestAnimationFrame(loop); } // リリース版 0.19.4〜（本筋で直ったら外す）
-function rdrLoopBody(now){
+// 画面のループ（8.9.0〜：1フレームの中で例外が出てもループを止めない。続けて出るときは記録だけ）
+let loopErrN=0;
+function loop(now){
+  try{ loopBody(now); }catch(e){ loopErrN++; if(loopErrN<=5 || loopErrN%300===0) console.error('loop', e); if(typeof rdrLoopErr==='function') rdrLoopErr(e); /* リリース版 0.19.13〜：赤い帯・自動の再同期 */ }
+  requestAnimationFrame(loop);
+}
+function loopBody(now){
   const rawDt=Math.max(0,(now-last)/1000), real=Math.min(0.1,rawDt); last=now;
   if(onl.sess||onl.role) onl.tick(rawDt);
   const thinking = ()=> (ai && ai.blocking()) || (oppAi && oppAi.blocking()); // 非同期AIの返答待ちでゲームを止める設定のとき
