@@ -14255,7 +14255,7 @@ for (const id of Object.keys(DECKS)) {
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.19.7';
+RD.RELEASE_VERSION = '0.19.9';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
 RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '0.21.0', fp: 'fc635cf2dd4c87ed', hash: '5acf5e4948b5279e' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
 </script>
@@ -15125,17 +15125,19 @@ RDR_DATA_FILE('dice_info', { version: '0.2.0', date: '2026-12-12' }, {
 //     ev 'note'：合図ではなく、エンジンの記録（ログ）に note で始まる行が足されたとき（読むだけ）。when 'coop'＝協力の盤面だけ。
 //   0.19.7〜（1.5.0）：noCap: true＝全体の上限（maxPerSec 24）に数えない・止められない（妨害の音。連続で打ったら打った分だけ鳴らす。重なってよい）。
 //     妨害（暗殺・ロイヤル・沈黙・ix10）は minGap 80・1秒に8回まで・組をそれぞれ自分だけに（同じ瞬間に起きても全部鳴る）。
-RDR_DATA_FILE('se', { version: '1.5.0', date: '2026-12-12' }, {
+//   0.19.8〜（1.6.0）：delay：鳴らすのをこのミリ秒だけ遅らせる（盾 200）。亀裂は音源 crack.mp3 で、合図 crack（亀裂が最大でない敵に当たり、倒れなかったとき）にヒットと同じ頻度まで。
+//   0.19.9〜（1.7.0）：merge・hit の3段階の高さを [0, 2, 4]（元の音・2半音上・4半音上）から [-0.5, 0, 0.5]（元の音を真ん中に、半音の半分ずつ上下）に（ユーザー指定）。
+RDR_DATA_FILE('se', { version: '1.7.0', date: '2026-12-12' }, {
   defaults: { on: true, vol: 40 },   // 最初の設定：音あり・音量40%（控えめ）
   master: 0.7,                       // 全体の大きさ（音量100%のときの大きさ）
   maxPerSec: 24,                     // 全部の音で1秒に鳴らす上限（これを超えたら鳴らさない）
   pitchStep: 0.05,
   sounds: {
-    pop:     { kind: 'file', src: 'se/merge.mp3', vol: 0.6, semis: [0, 2, 4] },                // ぽっ（ダイスが出た・変わった。音源 merge.mp3）
-    popUp:   { kind: 'file', src: 'se/merge.mp3', vol: 0.7, semis: [0, 2, 4] },                // 合成
-    popCopy: { kind: 'file', src: 'se/merge.mp3', vol: 0.7, semis: [0, 2, 4] },                // ジョーカーのコピー
-    hit:     { kind: 'file', src: 'se/hit.mp3',   vol: 0.4, semis: [0, 2, 4] },                // 弾が当たった（音源 hit.mp3）
-    hitCrit: { kind: 'file', src: 'se/hit.mp3',   vol: 0.55, semis: [0, 2, 4] },               // 会心（同じ音を少し大きく）
+    pop:     { kind: 'file', src: 'se/merge.mp3', vol: 0.6, semis: [-0.5, 0, 0.5] },                // ぽっ（ダイスが出た・変わった。音源 merge.mp3）
+    popUp:   { kind: 'file', src: 'se/merge.mp3', vol: 0.7, semis: [-0.5, 0, 0.5] },                // 合成
+    popCopy: { kind: 'file', src: 'se/merge.mp3', vol: 0.7, semis: [-0.5, 0, 0.5] },                // ジョーカーのコピー
+    hit:     { kind: 'file', src: 'se/hit.mp3',   vol: 0.4, semis: [-0.5, 0, 0.5] },                // 弾が当たった（音源 hit.mp3）
+    hitCrit: { kind: 'file', src: 'se/hit.mp3',   vol: 0.55, semis: [-0.5, 0, 0.5] },               // 会心（同じ音を少し大きく）
     tap:     { kind: 'synth', synth: 'click',   freq: 900,  dur: 0.03, vol: 0.25 },   // ボタン
     gacha:   { kind: 'synth', synth: 'chime',   freq: 660,  dur: 0.5,  vol: 0.5 },    // ガチャを引く
     gachaL:  { kind: 'synth', synth: 'chimeUp', freq: 784,  dur: 0.8,  vol: 0.55 },   // ガチャで伝説が出た
@@ -15162,7 +15164,7 @@ RDR_DATA_FILE('se', { version: '1.5.0', date: '2026-12-12' }, {
     prism:     { kind: 'file', src: 'se/prism.mp3', vol: 0.59 },                        // 光のプリズムの複製（0.19.3〜 音源 Prism.mp3）
     plasma:    { kind: 'file', src: 'se/plasma.mp3', vol: 0.5 },                        // プラズマシールドが防いだ（0.19.3〜 音源 Shield.mp3）
     growth:    { kind: 'synth', synth: 'pop2',    freq: 560,  dur: 0.14, vol: 0.4 },    // ランダム成長が成長した
-    crack:     { kind: 'synth', synth: 'tick',    freq: 2600, dur: 0.03, vol: 0.14 },   // 亀裂の印（小さく・短く）
+    crack:     { kind: 'file', src: 'se/crack.mp3', vol: 0.55 },                        // 亀裂の弾が当たった（0.19.8〜 音源 kiretu.mp3。頭の無音 0.11秒を切った）
     shield:    { kind: 'file', src: 'se/shield.mp3', vol: 0.55 },                       // 盾を置いた（0.19.7〜 音源 tate.mp3。頭の無音 0.77秒を切った）
     meteor:    { kind: 'synth', synth: 'boom',    freq: 90,   dur: 0.6,  vol: 0.45 },   // マジシャンのメテオの着地
     summon:    { kind: 'synth', synth: 'magic',   freq: 330,  dur: 0.7,  vol: 0.4 },    // バジリスクの召喚
@@ -15200,12 +15202,12 @@ RDR_DATA_FILE('se', { version: '1.5.0', date: '2026-12-12' }, {
     chargeLevel:  { ev: 'chargeLevel',   sound: 'chargeUp', group: 'charge', prio: 2, minGap: 300, maxPerSec: 3, label: '充電のレベルアップ' },
     harmony:      { ev: 'harmonyOn', sound: 'harmony', group: 'dice', prio: 5, minGap: 400,  maxPerSec: 2, label: '陰陽の極の調和（調和になったとき）' },   // 0.19.6〜：撃つたびではなく、調和になったときだけ
     randomGrowth: { ev: 'randomGrowth',  sound: 'growth',   group: 'dice', prio: 3, minGap: 200,  maxPerSec: 4, label: 'ランダム成長が成長した' },
-    crack:        { ev: 'crack',         sound: 'crack',    group: 'dice', prio: 1, minGap: 250,  maxPerSec: 2, label: '亀裂の印が付いた' },
+    crack:        { ev: 'crack',         sound: 'crack',    group: 'crack', prio: 1, minGap: 90,  maxPerSec: 8, label: '亀裂の弾が当たった（亀裂がまだ最大でなく、倒れなかった敵）' },   // 0.19.8〜：ヒットと同じ頻度まで（minGap 90・1秒に8回）。組は自分だけ
     blizzard:     { ev: 'fx',            sound: 'frozen',   group: 'dice', prio: 4, minGap: 2500, maxPerSec: 1, fx: 'blizSnow', label: '吹雪の減速の発動（7秒ごと）' },
     prism:        { ev: 'prism',         sound: 'prism',    group: 'skill', prio: 4, minGap: 300, maxPerSec: 2, label: '光のプリズムの複製（対戦：2回目が出たとき）' },
     prismCoop:    { ev: 'note',          sound: 'prism',    group: 'skill', prio: 4, minGap: 300, maxPerSec: 2, note: 'プリズム：', when: 'coop', label: '光のプリズムの複製（協力の支援）' },
     plasma:       { ev: 'fx',            sound: 'plasma',   group: 'skill', prio: 7, minGap: 300, maxPerSec: 3, fx: 'plasmaBlock', label: 'プラズマシールドが防いだ' },
-    shield:       { ev: 'shield',        sound: 'shield',   group: 'dice', prio: 2, minGap: 400,  maxPerSec: 2, label: '盾を置いた' },
+    shield:       { ev: 'shield',        sound: 'shield',   group: 'dice', prio: 2, minGap: 400,  maxPerSec: 2, delay: 200, label: '盾を置いた' },   // 0.19.8〜：0.2秒遅らせて鳴らす
     // ---- 0.19.2：ボス（自分の盤面のボス。バジリスクの小ボスも） ----
     knight:       { ev: 'bossSkill',     sound: 'convert',  group: 'skill', prio: 6, minGap: 500,  maxPerSec: 2, boss: 'knight', label: 'ナイトの変換' },
     meteor:       { ev: 'skillLanded',   sound: 'meteor',   group: 'skill', prio: 5, minGap: 500,  maxPerSec: 2, skill: ['メテオ'], label: 'マジシャンのメテオの着地' },
@@ -15264,8 +15266,16 @@ RDR_DATA_FILE('bgm', { version: '1.2.0', date: '2026-12-12' }, {
 // 版 1.6.0・2026-12-11。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // versions：新しい版から順に。items は友人に見せる短い文（作業の細かい話は CHANGES_Release に書く）
-RDR_DATA_FILE('changes', { version: '1.21.0', date: '2026-12-13' }, {
+RDR_DATA_FILE('changes', { version: '1.23.0', date: '2026-12-13' }, {
   versions: [
+    { version: '0.19.9', date: '2026-12-13', items: [
+      '🔊 合成・ダイスを出す音と、弾が当たる音の高さの違いを小さくしました（元の音を真ん中に、半音の半分ずつ上下）',
+    ] },
+    { version: '0.19.8', date: '2026-12-13', items: [
+      '🔊 亀裂のダイスの弾が当たったときの音が新しくなりました（亀裂がまだ最大でない敵に当たったとき）',
+      '🛡️ 盾を置いたときの音を、少し（0.2秒）遅らせて鳴らすようにしました',
+      'カバンのダイスの窓で「デッキに入れる」を「くわしい説明」の上に動かしました',
+    ] },
     { version: '0.19.7', date: '2026-12-13', items: [
       '🔊 沈黙・ロイヤル・暗殺・ix10 を続けて打ったとき、2回目からの音が鳴らないことがあったのを直しました（打った分だけ鳴ります）',
       '🛡️ 盾のダイスが盾を置いたときの音が新しくなりました',
@@ -18672,7 +18682,8 @@ function check() {
     if (s.ev === 'note' && !(typeof s.note === 'string' && s.note)) err.push(`効果音：場面 ${k} は ev 'note' なので note（記録の始まりの文字）が要る`);
     if (s.note != null && s.ev !== 'note') err.push(`効果音：場面 ${k} の note は ev 'note' だけ`);
     if (s.both != null && typeof s.both !== 'boolean') err.push(`効果音：場面 ${k} の both は true か false`);
-    if (s.noCap != null && typeof s.noCap !== 'boolean') err.push(`効果音：場面 ${k} の noCap は true か false`); }   // 0.19.7〜
+    if (s.noCap != null && typeof s.noCap !== 'boolean') err.push(`効果音：場面 ${k} の noCap は true か false`);   // 0.19.7〜
+    if (s.delay != null && !num(s.delay, 0, 3000)) err.push(`効果音：場面 ${k} の delay は 0〜3000（ミリ秒）`); }   // 0.19.8〜
   return err;
 }
 const ERRORS = check();
@@ -18716,7 +18727,7 @@ function flush() {
     w.n++; if (!s.noCap) gWin.n++; last[p.id] = now;
     for (const b of Object.keys(s.blocks || {})) blockUntil[b] = now + s.blocks[b];
     stats.played[p.id] = (stats.played[p.id] || 0) + 1; stats.total++; countSec(now);
-    try { sink(s.sound, { rate: p.rate, scene: p.id }); } catch (e) {}
+    try { sink(s.sound, { rate: p.rate, scene: p.id, delay: s.delay || 0 }); } catch (e) {}   // delay（0.19.8〜）：鳴らすのを遅らせる（ミリ秒）
   }
 }
 
@@ -18873,9 +18884,9 @@ function loadBuffer(src, opt) {
     .catch(e => { F.err = String(e && e.message || e); F.p = null; return null; });
   return F.p;
 }
-function playFile(S, rate, vol) {
+function playFile(S, rate, vol, delay) {
   const F = files[S.src];
-  if (F && F.buf) { const b = ac.createBufferSource(), g = ac.createGain(); b.buffer = F.buf; b.playbackRate.value = rate; g.gain.value = vol; b.connect(g); g.connect(out); b.start(); return; }
+  if (F && F.buf) { const b = ac.createBufferSource(), g = ac.createGain(); b.buffer = F.buf; b.playbackRate.value = rate; g.gain.value = vol; b.connect(g); g.connect(out); b.start(ac.currentTime + (delay || 0)); return; }
   loadBuffer(S.src);   // 今回は鳴らさない（読み込めたら次から鳴る）
 }
 function play(id, o) {
@@ -18883,7 +18894,8 @@ function play(id, o) {
   const c = ctx(); if (!c || c.state !== 'running') return;   // 起きていない（iPhone の最初のタップ前・裏に回った）ときは鳴らさない
   let rate = (o && o.rate) || 1;
   if (S.semis && S.semis.length) rate *= Math.pow(2, S.semis[Math.floor(Math.random() * S.semis.length)] / 12);   // 0.19.1〜：鳴らすたびに半音をランダムに（画面の乱数。試合の乱数は使わない）
-  try { if (S.kind === 'file') playFile(S, rate, S.vol); else RECIPES[S.synth](c.currentTime + 0.005, S.freq * rate, S.dur, S.vol); } catch (e) {}
+  const dl = Math.max(0, ((o && o.delay) || 0) / 1000);   // 0.19.8〜：遅らせて鳴らす（Web Audio の時刻で。画面の時間）
+  try { if (S.kind === 'file') playFile(S, rate, S.vol, dl); else RECIPES[S.synth](c.currentTime + 0.005 + dl, S.freq * rate, S.dur, S.vol); } catch (e) {}
 }
 CORE.setSink((id, o) => { if (!document.hidden) play(id, o); });
 
@@ -19351,12 +19363,15 @@ function render(t) {
   // くわしい説明・合成・POWER UP・対戦と協力・特性
   let mo = $('riMore'); if (!mo) { mo = document.createElement('div'); mo.id = 'riMore'; box.insertBefore(mo, cr.nextSibling); }
   const sc = (title, body) => body ? `<div class="sc"><b>${title}</b>${body}</div>` : '';
+  { const u0 = $('nDUse') && $('nDUse').parentNode; if (u0 && u0.parentNode === mo) box.appendChild(u0); }   // 0.19.8〜：ボタン（エンジンの要素）は消さない：外に出してから書き直す
   mo.innerHTML = (v0.detail.length ? `<details class="sc" id="riDet"><summary>くわしい説明</summary><ul>${v0.detail.map(s => `<li>${kw(s)}</li>`).join('')}</ul></details>` : '')
     + sc('合成したとき', kw(v0.merge)) + sc('POWER UP', kw(v0.pu))
     + (v0.same ? sc('対戦・協力', kw(v0.same)) : sc('対戦', kw(v0.battle)) + sc('協力', kw(v0.coop)))
     + (v0.traits.length ? sc(`特性（クラス${(RDR.CONFIG.trait || {}).minClass || 10}から）`, v0.traits.map(x => `<div class="tr"><i>「${esc(x.name)}」</i>${kw(x.desc)}</div>`).join('')) : '');
-  // 並び：札と説明 → 特性の選択 → 数値 → クリダメ → 説明の欄 → 期限付き・原石 → デッキに入れる
+  // 並び：札と説明 → 特性の選択 → 数値 → クリダメ → デッキに入れる → 説明の欄 → 期限付き・原石（0.19.8〜）
   const tb = $('nDTraitBox'); if (tb && tb.previousSibling !== top) box.insertBefore(tb, top.nextSibling);
+  // 0.19.8〜：「デッキに入れる」を「▶ くわしい説明」の上に（欄の先頭）
+  const ub = $('nDUse') && $('nDUse').parentNode; if (ub && ub.parentNode !== mo) { ub.id = ub.id || 'riUseRow'; ub.style.margin = '8px 0 2px'; } if (ub) mo.insertBefore(ub, mo.firstChild);
 }
 window.RDR_INFO = { render, view, check };
 return { render, view, check, valueOf, fmt };
