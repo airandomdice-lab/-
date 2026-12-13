@@ -1143,8 +1143,8 @@ const INIT_CLASS = { N: 1, R: 3, H: 5, L: 7, D: 15 }; // D：デーモン（ア�
 const PU_COST = [0, 100, 200, 400, 700]; // Lv1→2:100 …
 const TRACK_LEN = 12.0;
 const AI_API_VERSION = 1; // 自動操作AIの観測・操作の形式の版（互換が崩れる変更で上げる）
-const SIM_NAME = 'AnotherRD';       // アナザーランダムダイス（AIRandomDicesim 6.0.0τ から分岐。0.1.0〜 名前を分けた。0.8.2〜 本筋 7.1.7、0.13.0〜 本筋 8.1.1 を取り込み。0.14.0〜 限界突破。0.14.1〜 本筋 8.1.4 の見た目。0.15.0〜 本筋 8.2.2、0.16.0〜 本筋 8.3.1 を取り込み。0.16.1〜 全体のHPの倍率 hpScale。0.17.0〜 本筋 8.5.2 を取り込み。0.17.1〜 EXダイスの数値を性能値の表に。0.18.0〜 本筋 8.6.0、0.18.1〜 本筋 8.6.1 を取り込み。0.19.0〜 パープルクラブEX。0.19.1〜 本筋 8.6.2、0.20.0〜 本筋 8.7.0（オンライン協力）、0.20.1〜 本筋 8.7.1、0.21.0〜 本筋 8.8.0、0.22.0〜 本筋 8.9.0、0.22.1〜 本筋 8.9.1、0.22.2〜 本筋 8.9.2 を取り込み）
-const SIM_VERSION = '0.22.2';      // シミュレータ本体の版。エンジン・仕様を変えたら必ず上げる（REPLAY_GUIDE §6）
+const SIM_NAME = 'AnotherRD';       // アナザーランダムダイス（AIRandomDicesim 6.0.0τ から分岐。0.1.0〜 名前を分けた。0.8.2〜 本筋 7.1.7、0.13.0〜 本筋 8.1.1 を取り込み。0.14.0〜 限界突破。0.14.1〜 本筋 8.1.4 の見た目。0.15.0〜 本筋 8.2.2、0.16.0〜 本筋 8.3.1 を取り込み。0.16.1〜 全体のHPの倍率 hpScale。0.17.0〜 本筋 8.5.2 を取り込み。0.17.1〜 EXダイスの数値を性能値の表に。0.18.0〜 本筋 8.6.0、0.18.1〜 本筋 8.6.1 を取り込み。0.19.0〜 パープルクラブEX。0.19.1〜 本筋 8.6.2、0.20.0〜 本筋 8.7.0（オンライン協力）、0.20.1〜 本筋 8.7.1、0.21.0〜 本筋 8.8.0、0.22.0〜 本筋 8.9.0、0.22.1〜 本筋 8.9.1、0.22.2〜 本筋 8.9.2、0.23.0〜 本筋 8.10.1 を取り込み）
+const SIM_VERSION = '0.23.0';      // シミュレータ本体の版。エンジン・仕様を変えたら必ず上げる（REPLAY_GUIDE §6）
 const REPLAY_FORMAT_VERSION = 1;  // リプレイ（記録ファイル）の形式の版（練習 rd-replay）
 const BATTLE_REPLAY_FORMAT_VERSION = 1; // 対戦リプレイ（rd-replay-battle）の形式の版
 const COOP_REPLAY_FORMAT_VERSION = 1;   // 協力リプレイ（rd-replay-coop）の形式の版（8.0.0〜）
@@ -14296,9 +14296,9 @@ for (const id of Object.keys(DECKS)) {
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.19.14';
+RD.RELEASE_VERSION = '0.20.0';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
-RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '0.22.2', fp: '20e26a7d4b27a5bb', hash: '5da5ade955b512eb' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
+RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '0.23.0', fp: '20e26a7d4b27a5bb', hash: '4701f470a9808f3d' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
 </script>
 <script>
 var RDR_DATA = (typeof RDR_DATA !== 'undefined' && RDR_DATA) || {};
@@ -15314,8 +15314,20 @@ RDR_DATA_FILE('bgm', { version: '1.2.0', date: '2026-12-12' }, {
 // 版 1.6.0・2026-12-11。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // versions：新しい版から順に。items は友人に見せる短い文（作業の細かい話は CHANGES_Release に書く）
-RDR_DATA_FILE('changes', { version: '1.26.0', date: '2026-12-13' }, {
+RDR_DATA_FILE('changes', { version: '1.28.0', date: '2026-12-13' }, {
   versions: [
+    { version: '0.20.0', date: '2026-12-13', items: [
+      '🤝 オンライン協力：ゲストの画面のもたつきと、召喚・合成・成長のあとに違うダイスが一瞬見えるちらつきを直しました',
+      '🤝 オンライン協力：ゲストの画面で、敵がなめらかに動くようになりました',
+      '📶 オンライン協力の通信量が減りました',
+      '⚠ オンラインは2人とも 0.20.0 に更新してください（前の版の人とはつながりません）',
+    ] },
+    { version: '0.19.15', date: '2026-12-13', items: [
+      '🤝 オンライン協力：再同期のあと、ゲストの操作がホストに届かないことがあったのを直しました',
+      '🤝 オンライン協力：アプリを閉じて「協力の続きに戻る」を押すと「満員」になることがあったのを直しました',
+      '📶 部屋を出たあとも「相手とのつながりが切れています」が試合の上に出たままになるのを直しました',
+      '⚠ この直しは、2人とも更新すると効きます',
+    ] },
     { version: '0.19.14', date: '2026-12-13', items: [
       '中の作りを直しました（音は同じです）',
     ] },
@@ -21433,7 +21445,7 @@ V('dice', 'ax_aya_x_joker', Object.assign({}, RD.DICE.ax_aya_x_joker.view, {
 //       相手が止まっていた（アプリを離れていた）なら、戻ったときに代行した盤面を渡す。相手も動いていた（通信だけ切れた）なら、相手の盤面を優先する。
 const NET = (function () {
 'use strict';
-const PROTO = 5;          // 通信の形の版（両者で同じでなければつながない。3：本体 6.0.0β〜、4：6.0.0ε〜〔時間合わせ〕、5：8.7.0〜〔オンライン協力〕）
+const PROTO = 6;          // 通信の形の版（両者で同じでなければつながない。3：本体 6.0.0β〜、4：6.0.0ε〜〔時間合わせ〕、5：8.7.0〜〔オンライン協力〕、6：8.10.0〜〔協力の同期を作り直し〕）
 const H = 1 / 60;         // 1ステップの秒
 const SNAP_EVERY = 0.25;  // 自分の盤面データを送る間隔（秒）
 const TAKEOVER = 3.0;     // 相手から何秒届かなければ代行するか
@@ -21835,12 +21847,9 @@ class Session {
   }
 }
 
-// ---------- 協力（オンライン。8.7.0〜）：ホストが試合を決める ----------
-// ホスト（mySide 0）が CoopMatch 全体（2人の盤面・共有の通路）を進めて決める。ゲストの操作は 'ci' でホストへ送り、ホストが相方の盤面に入れる。
-// ホストは試合の状態（cs）を COOP_SNAP 秒ごとと、ゲストの操作を入れた直後に送る。ゲストは届いた状態に置き換え、次が届くまで手元で先に進める（見た目のため。決着はしない）。
-const COOP_SNAP = 0.2;    // ホストが試合の状態を送る間隔（秒）
+// ---------- 協力（オンライン）：試合全体の書き出し・読み込み（8.7.0〜。8.10.0〜はつなぎ直しのときだけ使う） ----------
 const COOP_STALL = 1.5;   // ゲスト：ホストからこれ以上届かなければ、手元で先に進めるのをやめて待つ（秒）
-const M_SKIP = new Set(['cfg', 'cp', 'sideCfg', 'games', 'rng', 'auth', 'onOver']);
+const M_SKIP = new Set(['cfg', 'cp', 'sideCfg', 'games', 'rng', 'auth', 'onOver', 'role', 'pk', 'pDepth', 'patch', 'guardK']);
 // 試合（CoopMatch）全体を、2人の盤面と共有の敵の関係を保ったまま書き出す
 function snapM(m, full) {
   const nodes = [], idx = new Map(), G = m.games;
@@ -21904,46 +21913,373 @@ function loadM(m, s) {
   });
   if (s.r) { G[0].rng.set(s.r[0]); G[1].rng.set(s.r[1]); m.rng.set(s.r[2]); }
 }
+// ---------- 協力（オンライン。8.10.0〜 作り直し・PROTO 6）：自分の盤面は持ち主、通路はホスト ----------
+// 対戦（Session）の「自分の盤面は自分が決める」考え方を協力にも使う。
+// ・自分の盤面（ダイス・出目・SP・強化・盤面に来た予告）は、その盤面の持ち主の端末が決める。ゲストの盤面はホストからは書き換えない。
+// ・共有の通路（湧き・移動・敵のHP・撃破・ゴール・ウェーブ・ボス）と決着はホスト。ゲストのダイスのダメージは、ホストがゲストの盤面の写しで計算する。
+// ・送るもの：ゲスト → ホスト：操作（ci。操作のあとの盤面データ付き）・自分の盤面（cb、COOP_BOARD 秒ごと）・相方の盤面への効果（ci／cb に p として）。
+//            ホスト → ゲスト：通路とホストの盤面（cw、COOP_WORLD 秒ごと。敵は前に送ってから変わった所だけ）・ゲストの盤面への効果（cx）。
+// ・2台にまたがる効果（撃破SP・ボスのスキル・プリズムの支援・暗殺の出目上げ・懸賞金など）は「パッチ」で知らせる：
+//   ある区間の前後で、相手の盤面（ホストではゲストの盤面の写し、ゲストではホストの盤面の写し）の変わった所（マス・予告・SP・砂埃）を拾って送り、
+//   受けた側が自分の盤面に入れる。逆に、相手の盤面の写しを動かしたことで自分の盤面が変わった分は、元に戻す（相手の知らせで入れるので、二重にしない）。
+const COOP_WORLD = 0.1;   // ホスト → ゲスト：通路を送る間隔（秒）
+const COOP_BOARD = 0.25;  // ゲスト → ホスト：自分の盤面データを送る間隔（秒。対戦の SNAP_EVERY と同じ）
+const COOP_FULLE = 2.0;   // ホスト：敵を変わった所だけでなく全部送る間隔（秒）
+const COOP_SMOOTH = 100;  // ゲストの画面：届いた敵の位置へ寄せる時間（ミリ秒。表示だけ）
+const FWD_PHASES = new Set(['seals', 'pending', 'field', 'deck', 'shields', 'dice']); // ホスト：届いたゲストの盤面を今の時刻まで進めるときの段階（敵に当てる段階は除く）
+// 盤面のうち、試合（通路）のほうで決まるもの：盤面データでは送らない・書き換えない
+const MATCH_G = new Set(['t', 'life', 'enemies', 'over', 'wave', 'phase', 'waveStart', 'bossAt', 'T', 'lastK', 'bossType', 'boss', 'ws',
+  'stepCount', 'coopLane', 'dw', 'partner', 'inStep', 'nextBossType', 'rollEnd', 'rolling']);
+const MATCH_NO = new Set(['t', 'enemies', 'partner', 'inStep', 'stepCount']); // 試合で決まるもののうち、ゲストの盤面へは送らないもの（時計はゲストの手元のまま）
+const isEnemy = v => v && typeof v === 'object' && typeof v.id === 'number' && 'hp' in v && 'kind' in v && 'pos' in v && 'lane' in v;
+// 比べ用の文字列（敵・ダイス・盤面・試合は名前だけ）
+const isDie = v => v && typeof v === 'object' && typeof v.id === 'number' && 'pips' in v && 'type' in v;
+function eStr(v, m) {
+  if (v === null || typeof v !== 'object') return typeof v === 'number' && !Number.isFinite(v) ? '"' + v + '"' : JSON.stringify(v === undefined ? null : v);
+  try { return JSON.stringify(v, (k, x) => typeof x === 'function' ? undefined : x === m ? '#M' : x === m.games[0] ? '#G0' : x === m.games[1] ? '#G1' : (k !== '' && isEnemy(x)) ? '#E' + x.id : (k !== '' && isDie(x)) ? '#D' + x.id : x); } catch (e) { return '?' + Math.random(); }
+}
+const E_ALWAYS = new Set(['pos', 'hp', 'alive']); // 敵：いつも送る
+// 1つのオブジェクト（敵・ダイス）の、前回から変わった所。p：前回の文字列、always：いつも送る項目
+function objDelta(v, p, full, enc, m, always) {
+  const now = {}, o = {}, x = [];
+  for (const k of Object.keys(v)) {
+    if (typeof v[k] === 'function' || k === '__sm') continue;
+    const s = always && always.has(k) ? null : eStr(v[k], m); now[k] = s;
+    if (full || !p || s === null || p[k] !== s) o[k] = enc(v[k]);
+  }
+  if (p && !full) for (const k of Object.keys(p)) if (!(k in now)) x.push(k);
+  return { now, c: (full || !p) ? { a: 1, o } : x.length ? { o, x } : { o } };
+}
+// 書き出し：parts＝{ match：試合も入れるか, games：[[k, 'all'｜'board'｜'match']] }。enemyRef：敵は ID だけ。
+// prev：前回の中身（{ E：敵, D：ホストの盤面のダイス, K：上の項目 }。あれば変わった所だけ送る。結果の next に今回の分）
+function snapX(m, parts, full, enemyRef, prev) {
+  const nodes = [], idx = new Map(), G = m.games, dk = prev ? 0 : -1, next = prev ? { E: new Map(), D: new Map(), K: new Map() } : null;
+  const enc = v => {
+    if (v === null) return null;
+    const t = typeof v;
+    if (t === 'number') return Number.isFinite(v) ? v : { $: String(v) };
+    if (t === 'string' || t === 'boolean') return v;
+    if (t !== 'object') return { $: 'u' };
+    if (v === m) return { $: 'M' };
+    if (v === G[0]) return { $: 'G0' };
+    if (v === G[1]) return { $: 'G1' };
+    if ((enemyRef || prev) && isEnemy(v)) return { $: 'E', i: v.id };
+    if (dk >= 0 && isDie(v) && G[dk].board.includes(v)) return { $: 'D', i: v.id };
+    let i = idx.get(v);
+    if (i === undefined) {
+      i = nodes.length; idx.set(v, i); nodes.push(null);
+      if (Array.isArray(v)) nodes[i] = v.map(enc);
+      else { const o = {}; for (const k of Object.keys(v)) if (typeof v[k] !== 'function' && k !== '__sm') o[k] = enc(v[k]); nodes[i] = { o }; }
+    }
+    return [i];
+  };
+  // 上の項目：前回と同じ文字列なら送らない（d：送らなかった項目は消さない。x：消えた項目）
+  const top = (tag, obj, keys) => {
+    const o = {}, pk = prev && prev.K.get(tag), nk = {}, x = [];
+    for (const key of keys) {
+      if (!prev) { o[key] = enc(obj[key]); continue; }
+      const s = eStr(obj[key], m); nk[key] = s;
+      if (full || !pk || pk[key] !== s) o[key] = enc(obj[key]);
+    }
+    if (!prev) return { o };
+    next.K.set(tag, nk);
+    if (pk && !full) for (const key of Object.keys(pk)) if (!(key in nk)) x.push(key);
+    return full || !pk ? { o } : { o, d: 1, x };
+  };
+  const out = { g: {}, r: {} };
+  if (parts.match) {
+    const T = top('m', m, Object.keys(m).filter(key => !M_SKIP.has(key) && !(prev && key === 'enemies') && typeof m[key] !== 'function'));
+    out.m = T.o; if (T.d) { out.md = 1; out.mx = T.x; }
+    out.r.m = m.rng.get();
+    if (prev) { // 敵：ID の並びと、敵ごとに前回から変わった所だけ（新しい敵・全部送るときは全部）
+      const ids = [], ch = {};
+      for (const e of m.enemies) { ids.push(e.id); const r = objDelta(e, prev.E.get(e.id), full, enc, m, E_ALWAYS); next.E.set(e.id, r.now); ch[e.id] = r.c; }
+      out.E = { ids, ch };
+    }
+  }
+  for (const [k, mode] of parts.games) {
+    const g = G[k];
+    const keys = Object.keys(g).filter(key => {
+      if (SKIP.has(key) || (!full && LIGHT.has(key)) || typeof g[key] === 'function') return false;
+      if (mode === 'board' && (MATCH_G.has(key) || LIGHT.has(key))) return false;
+      if (mode === 'match' && (!MATCH_G.has(key) || MATCH_NO.has(key))) return false;
+      if (mode === 'all' && key === 'enemies') return false;
+      return true;
+    });
+    const T = top('g' + k, g, keys);
+    out.g[k] = { mode, o: T.o }; if (T.d) { out.g[k].d = 1; out.g[k].x = T.x; }
+    if (mode !== 'match') out.r[k] = g.rng.get();
+    if (dk === k) { // ホストの盤面のダイス：ダイスごとに前回から変わった所だけ
+      const ch = {};
+      for (const d of g.board) if (d) { const r = objDelta(d, prev.D.get(d.id), full, enc, m, null); next.D.set(d.id, r.now); ch[d.id] = r.c; }
+      out.D = { k, ids: g.board.map(d => d ? d.id : null), ch };
+    }
+  }
+  out.n = nodes; if (next) out.next = next; return out;
+}
+function loadX(m, s, keepDust) {
+  const G = m.games, en = new Map(), N = s.n, out = new Array(N.length), owner = new Map();
+  if (m.eById) for (const [id, e] of m.eById) en.set(id, e); // 手元で先に消えた敵も、同じ ID ならそのオブジェクトを使う
+  for (const e of m.enemies) en.set(e.id, e);
+  const dice = G.map(g => { const M = new Map(); for (const d of g.board) if (d) M.set(d.id, d); return M; });
+  const shotType = new Map(), wasType = new Map();
+  for (const g of G) { for (const sh of g.shots || []) if (sh && sh.d) shotType.set(sh, sh.d.type); for (const d of g.board) if (d) wasType.set(d, d.type); }
+  for (const k of Object.keys(s.g)) { const b = s.g[k].o.board; if (Array.isArray(b) && Array.isArray(N[b[0]])) for (const r of N[b[0]]) if (Array.isArray(r)) owner.set(r[0], +k); }
+  for (let i = 0; i < N.length; i++) {
+    const n = N[i];
+    if (Array.isArray(n)) { out[i] = []; continue; }
+    const o = n.o; let t = null;
+    if (typeof o.id === 'number' && 'pips' in o && 'type' in o) { const k = owner.get(i); if (k != null) { t = dice[k].get(o.id); if (t) dice[k].delete(o.id); } }
+    if (t) for (const key of Object.keys(t)) delete t[key];
+    out[i] = t || {};
+  }
+  if (s.E) for (const id of Object.keys(s.E.ch)) { // 敵：あれば同じオブジェクトを使う（予告の元・弾の的などのつながりを保つ）
+    const c = s.E.ch[id]; let e = en.get(+id);
+    if (!e && !c.a) throw new Error('coop: enemy delta without base'); // 元のない差分：全体を頼む
+    if (!e) { e = {}; en.set(+id, e); }
+    else if (c.a) { for (const key of Object.keys(e)) if (key !== '__sm') delete e[key]; }
+  }
+  const DM = s.D ? dice[s.D.k] : null; // ホストの盤面のダイス（ID → オブジェクト。変わった所だけ届く）
+  if (s.D) {
+    const g = G[s.D.k]; if (g.dById) for (const [id, d] of g.dById) if (!DM.has(id)) DM.set(id, d); // 手元で先に変わったダイスも、同じ ID ならそのオブジェクトを使う
+    for (const id of Object.keys(s.D.ch)) { const c = s.D.ch[id]; let d = DM.get(+id);
+      if (!d && !c.a) throw new Error('coop: die delta without base');
+      if (!d) { d = {}; DM.set(+id, d); } else if (c.a) for (const key of Object.keys(d)) delete d[key]; }
+  }
+  const eRef = id => { const e = en.get(id); if (e) return e; const x = { id, alive: false, hp: 0, maxHp: 1, pos: 0, kind: 'normal', lane: 0, d: 0.75, speed: 0 }; en.set(id, x); return x; };
+  const dRef = id => DM && DM.get(id) || null;
+  const dec = v => { if (v === null || typeof v !== 'object') return v; if (Array.isArray(v)) return out[v[0]];
+    const c = v.$; return c === 'u' ? undefined : c === 'M' ? m : c === 'G0' ? G[0] : c === 'G1' ? G[1] : c === 'E' ? eRef(v.i) : c === 'D' ? dRef(v.i) : Number(c); };
+  for (let i = 0; i < N.length; i++) { const n = N[i], t = out[i]; if (Array.isArray(n)) for (let j = 0; j < n.length; j++) t.push(dec(n[j])); else for (const key of Object.keys(n.o)) t[key] = dec(n.o[key]); }
+  const put = (t, c) => { for (const key of Object.keys(c.o)) t[key] = dec(c.o[key]); if (c.x) for (const key of c.x) delete t[key]; };
+  if (s.E) for (const id of Object.keys(s.E.ch)) put(en.get(+id), s.E.ch[id]);
+  if (s.D) { for (const id of Object.keys(s.D.ch)) put(DM.get(+id), s.D.ch[id]); const g = G[s.D.k]; g.board = s.D.ids.map(id => id == null ? null : DM.get(id) || null);
+    const byId = new Map(); for (const d of g.board) if (d) byId.set(d.id, d); hide(g, 'dById', byId); }
+  if (s.m) {
+    if (!s.md) { for (const key of Object.keys(m)) if (!M_SKIP.has(key) && !(s.E && key === 'enemies') && typeof m[key] !== 'function' && !(key in s.m)) delete m[key]; }
+    else for (const key of s.mx || []) delete m[key];
+    const old = m.enemies;
+    for (const key of Object.keys(s.m)) m[key] = dec(s.m[key]);
+    if (s.E) {
+      const list = []; for (const id of s.E.ids) { const e = en.get(id); if (e) list.push(e); }
+      const keep = new Set(list); for (const e of old) if (!keep.has(e)) e.alive = false; // ホストでいなくなった敵
+      m.enemies = list;
+      const byId = new Map(); for (const e of list) byId.set(e.id, e); hide(m, 'eById', byId);
+    }
+    if (s.r.m != null) m.rng.set(s.r.m);
+  }
+  for (const k of Object.keys(s.g)) {
+    const g = G[k], { mode, o, d: delta, x } = s.g[k], dust = keepDust && g.vars ? g.vars.dust : undefined;
+    const mine = key => !SKIP.has(key) && !LIGHT.has(key) && typeof g[key] !== 'function' &&
+      (mode === 'all' ? key !== 'enemies' : mode === 'board' ? !MATCH_G.has(key) : MATCH_G.has(key) && !MATCH_NO.has(key));
+    if (!delta) { for (const key of Object.keys(g)) if (mine(key) && !(key in o) && !(s.D && s.D.k === +k && key === 'board')) delete g[key]; }
+    else for (const key of x || []) if (mine(key)) delete g[key];
+    for (const key of Object.keys(o)) g[key] = dec(o[key]);
+    if (keepDust && g.vars) { if (dust) g.vars.dust = dust; else delete g.vars.dust; } // 砂埃（敵のこと）はホストのまま
+    if (s.r[k] != null) g.rng.set(s.r[k]);
+    if (!('shots' in o)) { const alive = new Set(m.enemies), on = new Set(g.board); g.shots = (g.shots || []).filter(sh => sh && alive.has(sh.tgt) && sh.d && on.has(sh.d) && sh.d.type === shotType.get(sh) && (!wasType.has(sh.d) || wasType.get(sh.d) === sh.d.type)); }
+    if (!g.fx) g.fx = [];
+  }
+  m.refreshViews();
+}
+// ----- パッチ（相手の盤面への効果） -----
+const SIG_KEYS = ['type', 'pips', 'sealBoss', 'sealSrc', 'hacked', 'hackPerm', 'hackSrc', 'bubble', 'bounty', 'ixBoost', 'gdSt', 'lv', 'stack'];
+const dieSig = d => d ? d.id + ':' + SIG_KEYS.map(k => d[k] == null ? '' : String(d[k])).join('|') : '-';
+const boardSig = g => g.board.map(dieSig).join('/') + '#' + Math.round(g.sp * 1000);
+const pendKey = p => p.kind + ':' + p.cells.join(',') + ':' + (p.ids || []).join(',') + ':' + (p.src && typeof p.src === 'object' ? p.src.id : p.src);
+function encDie(d) { const o = {}; for (const k of Object.keys(d)) { const v = d[k]; if (v == null || typeof v !== 'object') { if (typeof v !== 'function') o[k] = v; } else if (Array.isArray(v) && v.every(x => x == null || typeof x !== 'object')) o[k] = v.slice(); else if (Object.getPrototypeOf(v) === Object.prototype && Object.values(v).every(x => x == null || typeof x !== 'object')) o[k] = Object.assign({}, v); } return o; }
+function encPend(g, p) { const o = {}; for (const k of Object.keys(p)) { const v = p[k]; if (k === 'src') o.src = v ? v.id : null; else if (k === 'at') o.rel = v - g.t; else if (typeof v !== 'function') o[k] = Array.isArray(v) ? v.slice() : v; } return o; }
+const dustOf = g => (g.vars && g.vars.dust) || null;
+// 盤面 g の今の様子（パッチを作る・元に戻すための控え）
+function keepOf(g) {
+  const d = dustOf(g);
+  return { b: g.board.slice(), f: g.board.map(x => x ? SIG_KEYS.map(k => x[k]) : null), sp: g.sp, pend: g.pending.slice(), dust: d ? d.slice() : null };
+}
+// 控えのとおりに戻す（相手の盤面の写しを動かして変わった分を捨てる）
+function restoreTo(g, K) {
+  for (let i = 0; i < K.b.length; i++) { const d = K.b[i]; g.board[i] = d; if (d) SIG_KEYS.forEach((k, j) => { if (K.f[i][j] === undefined) delete d[k]; else d[k] = K.f[i][j]; }); }
+  g.sp = K.sp; g.pending = K.pend;
+  if (g.vars) { if (K.dust) g.vars.dust = K.dust; else delete g.vars.dust; }
+}
+// 控えと今を比べて、変わった所（パッチ）を作る
+function diffOf(g, K) {
+  const cells = {}; let any = false;
+  for (let i = 0; i < g.board.length; i++) {
+    const d = g.board[i], d0 = K.b[i];
+    const same = d === d0 && (!d || SIG_KEYS.every((k, j) => d[k] === K.f[i][j]));
+    if (!same) { cells[i] = { from: d0 ? d0.id : null, ft: d0 ? d0.type : null, d: d ? encDie(d) : null }; any = true; }
+  }
+  const p0 = new Set(K.pend), p1 = new Set(g.pending);
+  const padd = g.pending.filter(p => !p0.has(p)).map(p => encPend(g, p));
+  const prem = K.pend.filter(p => !p1.has(p)).map(pendKey);
+  const sp = g.sp - K.sp;
+  const d0 = new Set(K.dust || []), dust = (dustOf(g) || []).filter(x => !d0.has(x)).map(x => Object.assign({}, x, { rel: x.until - g.t }));
+  if (!any && !padd.length && !prem.length && !sp && !dust.length) return null;
+  return { cells: any ? cells : null, padd, prem, sp, dust };
+}
+function mergePatch(A, B) {
+  if (!A) return B; if (!B) return A;
+  if (B.cells) { A.cells = A.cells || {}; for (const i of Object.keys(B.cells)) { const a = A.cells[i], b = B.cells[i]; A.cells[i] = a ? { from: a.from, ft: a.ft, d: b.d } : b; } }
+  A.padd = A.padd.concat(B.padd); A.prem = A.prem.concat(B.prem); A.sp += B.sp; A.dust = A.dust.concat(B.dust);
+  return A;
+}
+// 届いたパッチを、自分の盤面 g に入れる
+function applyPatch(g, P) {
+  if (!P) return;
+  if (P.sp) g.sp += P.sp;
+  if (P.cells) for (const k of Object.keys(P.cells)) {
+    const i = +k, { from, ft, d: src } = P.cells[k], cur = g.board[i];
+    if (i < 0 || i >= g.board.length) continue;
+    const fields = () => { for (const f of SIG_KEYS) { if (f in src) cur[f] = src[f]; else delete cur[f]; } };
+    if (cur && from != null && (cur.id === from || cur.type === ft)) { // 相手が見ていたダイスのまま
+      if (!src) g.board[i] = null;
+      else if (src.id === from && src.type === cur.type) { const t = cur.type; fields(); cur.type = t; if (src.pips != null) cur.pips = src.pips; }
+      else { const d = Object.assign({}, src); d.id = g.nextId++; g.board[i] = d; }
+    } else if (!cur && from == null) { if (src) { const d = Object.assign({}, src); d.id = g.nextId++; g.board[i] = d; } }
+    else if (cur && src && cur.type === src.type) { const p = cur.pips; fields(); if (src.pips == null) cur.pips = p; } // ずれているが同じ種類：効果だけ
+    // それ以外（相手が見ていたあとで、自分の操作で変わったマス）は入れない
+    if (g.board[i] && g.sealUpdate) { try { g.sealUpdate(g.board[i]); } catch (e) {} }
+  }
+  if (P.prem && P.prem.length) { const R = new Set(P.prem); g.pending = g.pending.filter(p => !R.has(pendKey(p))); }
+  if (P.padd) for (const p of P.padd) {
+    const key = pendKey(p); if (g.pending.some(q => pendKey(q) === key)) continue;
+    const q = Object.assign({}, p); delete q.rel; q.at = g.t + (p.rel || 0);
+    q.src = p.src == null ? null : (g.match.enemies.find(e => e.id === p.src) || null);
+    if (p.src != null && !q.src) continue; // かけた敵がもういない
+    g.pending.push(q);
+  }
+  if (P.dust && P.dust.length) { const L = g.vars.dust || (g.vars.dust = []); for (const x of P.dust) { const y = Object.assign({}, x); delete y.rel; y.until = g.t + x.rel; L.push(y); } L.sort((a, b) => a.until - b.until); }
+}
+
 class OCoop extends RD.CoopMatch {
-  constructor(start, auth) {
+  // role：'host'｜'guest'。自分の盤面＝own（ホスト 0・ゲスト 1）、相手の盤面の写し＝oth
+  constructor(start, role) {
     super({ cfg: start.cfg, sides: start.sides, seed: start.seed, host: 0 });
-    hide(this, 'auth', !!auth); hide(this, 'onOver', null);
+    hide(this, 'role', role); hide(this, 'auth', role === 'host'); hide(this, 'onOver', null);
+    hide(this, 'pk', null); hide(this, 'pDepth', 0); hide(this, 'patch', null); hide(this, 'guardK', null);
     this.games.forEach((g, k) => { g.rng = netRng(mix(start.seed, 2000 + k, 5)); });
     this.rng = netRng(mix(start.seed, 2100, 5));
   }
-  // ゲストは手元の予測でゴールしても決着にしない（敵を消すだけ。ホストの状態で直る）
-  coopLeak(G, e) { if (!this.auth) { e.alive = false; return; } return super.coopLeak(G, e); }
+  get own() { return this.games[this.role === 'host' ? 0 : 1]; }
+  get oth() { return this.games[this.role === 'host' ? 1 : 0]; }
+  // 自分の決めたこと（fn）で、相手の盤面の写しが変わった分をパッチにためる（入れ子は外側でまとめて）
+  mine(fn) {
+    if (this.pDepth) { this.pDepth++; try { return fn(); } finally { this.pDepth--; } }
+    if (this.guardK) restoreTo(this.own, this.guardK); // 守っている途中：ここまでに写しから入った分は捨ててから
+    const K = keepOf(this.oth); this.pDepth = 1;
+    try { return fn(); }
+    finally {
+      this.pDepth = 0;
+      this.patch = mergePatch(this.patch, diffOf(this.oth, K));
+      if (this.guardK) this.guardK = keepOf(this.own);
+    }
+  }
+  // 相手の盤面の写しを動かす（fn）あいだ、自分の盤面が変わった分は元に戻す（相手の知らせで入れる）
+  theirs(fn) {
+    if (this.guardK || this.pDepth) return fn();
+    this.guardK = keepOf(this.own);
+    try { return fn(); } finally { const K = this.guardK; this.guardK = null; restoreTo(this.own, K); }
+  }
+  takePatch() { const P = this.patch; this.patch = null; return P; }
+  // ----- 通路のことは、ホストだけが決める -----
+  stepSpawns() { if (this.role === 'guest') return; return super.stepSpawns(); }
+  stepWaveClock() { if (this.role === 'guest') return; return super.stepWaveClock(); }
+  stepBossSkills() { if (this.role === 'guest') return; return super.stepBossSkills(); }
+  coopKill(g, e, spMul) { if (this.role === 'guest') return; return this.mine(() => super.coopKill(g, e, spMul)); }
+  coopLeak(G, e) { if (this.role === 'guest') { e.alive = false; return; } return this.mine(() => super.coopLeak(G, e)); }
+  afterBossGone(e) { if (this.role === 'guest') return; return this.mine(() => super.afterBossGone(e)); }
   onGameOver(loser) {
-    if (!this.auth) { for (const g of this.games) g.over = false; return; }
+    if (this.role === 'guest') { for (const g of this.games) g.over = this.over; return; }
     const was = this.over; super.onGameOver(loser); if (!was && this.over && this.onOver) this.onOver();
   }
+  finish(capped) {
+    if (this.role === 'guest') return;
+    const was = this.over; super.finish(capped); if (!was && this.over && this.onOver) this.onOver();
+  }
+  // 1ステップ（CoopMatch.step と同じ順。区間ごとに、誰が決めたことかで mine／theirs に分ける）
+  step(dt) {
+    if (this.over) return;
+    const host = this.role === 'host', own = this.own;
+    const run = (g, fn) => g === own ? (host ? this.mine(fn) : this.mine(fn)) : this.theirs(fn); // 自分の盤面の動き：相手への効果を拾う／相手の写しの動き：自分への効果を捨てる
+    const track = fn => host ? this.mine(fn) : this.theirs(fn); // 通路：ホストが決める（ゲストは手元で動かすだけ）
+    this.t += dt;
+    const gs = this.games;
+    for (const g of gs) g.inStep = true;
+    try {
+      for (const g of gs) if (!g.over) { g.t += dt; if (g.has('preStep')) run(g, () => g.emit('preStep', { dt })); }
+      for (let k = 0; k < STEP_PHASES_OF().length; k++) {
+        const P = STEP_PHASES_OF()[k], tr = COOP_TRACK_OF()[P.id];
+        if (tr === null) continue;
+        if (tr) { track(() => this[tr](dt)); this.refreshViews(); }
+        else for (const g of gs) { if (g.over) continue; run(g, () => P.run(g, dt)); if (this.over) break; }
+        if (this.over) break;
+      }
+      for (const g of gs) if (g.has('postStep')) run(g, () => g.emit('postStep', { dt }));
+    } finally { for (const g of gs) g.inStep = false; }
+    for (const g of gs) g.stepCount++;
+    this.stepCount++;
+  }
 }
+const STEP_PHASES_OF = () => RD.STEP_PHASES;
+// エンジンの COOP_TRACK_PHASES と同じ（通路の段階 → CoopMatch のメソッド。null：協力では使わない）
+const COOP_TRACK = { spawns: 'stepSpawns', oppModel: null, sends: null, ghosts: null, waveClock: 'stepWaveClock', bossSkills: 'stepBossSkills', move: 'stepMove' };
+const COOP_TRACK_OF = () => COOP_TRACK;
+
 class CoopSession {
   // start：{ mode:'coop', cfg, sides:[ホスト側, ゲスト側], seed, id, names }　mySide：0（ホスト）／1（ゲスト）
   constructor(start, mySide, hooks) {
     this.start = cleanStart(start); this.id = this.start.id; this.coop = true;
     this.mySide = mySide; this.hooks = hooks || {}; this.host = mySide === 0;
-    this.match = new OCoop(this.start, this.host);
+    this.match = new OCoop(this.start, this.host ? 'host' : 'guest');
     this.me = this.match.games[mySide]; this.mir = this.match.games[1 - mySide];
-    this.match.onOver = () => { this.sendState(true); this.event('over', {}); };
-    this.acc = 0; this.snapAcc = 0; this.silent = 0; this.sincePing = 0; this.rtt = null; this.gap = 0;
-    this.standin = false; this.hold = 0; this.opSeq = 0; this.peerOp = 0; this.gotFirst = this.host;
+    this.match.onOver = () => { this.sendWorld(true); this.event('over', {}); };
+    this.acc = 0; this.worldAcc = 0; this.boardAcc = 0; this.fullAcc = 0; this.silent = 0; this.sincePing = 0; this.rtt = null; this.gap = 0;
+    this.standin = false; this.hold = 0; this.opSeq = 0; this.peerOp = 0; this.gotFirst = this.host; this.needFull = false;
+    this.prev = { E: new Map(), D: new Map(), K: new Map() }; this.wseq = 0; this.lastW = 0;
+    this.stats = { overwrites: 0, worlds: 0, patches: 0 };
+    this.ep = Math.random().toString(36).slice(2, 10); this.peerEp = null; // この試合の画面ごとの印（8.10.1〜）：ゲストが開き直すと変わり、操作の番号は1から数え直す
     if (this.hooks.onMatch) this.hooks.onMatch(this.match);
   }
-  get lat() { return this.rtt == null ? 0.03 : Math.min(0.25, this.rtt / 2000); }
   send(o) { if (this.hooks.send) this.hooks.send(o); }
   event(kind, info) { if (this.hooks.onEvent) this.hooks.onEvent(kind, info || {}); }
-  sendState(full) { if (!this.host) return; this.send({ t: 'cs', s: snapM(this.match, !!full), f: full ? 1 : 0, a: this.peerOp, over: this.match.over }); this.snapAcc = 0; }
-  // 自分の操作。ホスト：その場で入れる。ゲスト：手元にも先に入れて（すぐ動いて見えるように）、ホストへ送る
+  // ホスト → ゲスト：通路（試合・敵）・ゲストの盤面のうち試合で決まるもの・ホストの盤面・ゲストの通路の砂埃
+  sendWorld(full) {
+    if (!this.host) return;
+    const parts = { match: true, games: [[1, 'match'], [0, 'all']] };
+    const s = snapX(this.match, parts, !!full, false, this.prev);
+    this.prev = s.next; delete s.next;
+    const dust = dustOf(this.mir);
+    this.send({ t: 'cw', s, q: ++this.wseq, f: full ? 1 : 0, over: this.match.over, a: this.peerOp, dust: dust ? dust.map(x => Object.assign({}, x, { rel: x.until - this.mir.t })) : null });
+    this.worldAcc = 0; if (full) this.fullAcc = 0;
+  }
+  // ホスト：届いたゲストの盤面は、送られた時刻（gt）のもの。今の時刻まで、ゲストの盤面の写しの時計だけ進める（ダイスの間隔など）。
+  //   この間の攻撃は、置き換える前の写しですでに敵に当てているので、ダメージ・撃破・新しい弾は捨てる（二重にしない）
+  forwardMir(gt) {
+    const g = this.mir, M = this.match;
+    if (typeof gt !== 'number' || !Number.isFinite(gt) || g.over || M.over) return;
+    const n = Math.min(15, Math.round((g.t - gt) / H)); if (n <= 0) return;
+    const tNow = g.t, shots = (g.shots || []).slice(), fx = (g.fx || []).slice();
+    hide(g, 'damage', function () { return 0; }); hide(g, 'kill', function () {});
+    g.t = tNow - n * H; g.inStep = true;
+    try { M.theirs(() => { for (let i = 0; i < n; i++) { g.t += H; for (const P of RD.STEP_PHASES) if (FWD_PHASES.has(P.id)) P.run(g, H); } }); }
+    catch (e) { }
+    finally { delete g.damage; delete g.kill; g.shots = shots; g.fx = fx; g.t = tNow; g.inStep = false; }
+  }
+  sendBoard() { if (this.host) return; this.send({ t: 'cb', s: snapX(this.match, { games: [[1, 'board']] }, false, true), gt: this.me.t, p: this.match.takePatch() }); this.boardAcc = 0; }
+  flush() { // ためたパッチを送る（ホスト：cx。ゲスト：次の ci／cb に付ける。急ぐ分だけすぐ cb）
+    const P = this.match.patch; if (!P) return;
+    if (this.host) { this.match.patch = null; this.stats.patches++; this.send({ t: 'cx', p: P }); }
+  }
+  // 自分の操作は自分の盤面にすぐ入れる。相手の盤面への効果はパッチで送る
   input(op, a, b) {
     const c = OPS.indexOf(op), g = this.me;
     if (c < 0 || this.match.over || !canOp(g, c, a, b)) return false;
-    if (this.host) { const r = applyOp(g, c, a, b); if (r) this.sendState(); return !!r; }
-    this.opSeq++; this.send({ t: 'ci', q: this.opSeq, c, x: a, y: b });
-    applyOp(g, c, a, b);
-    return true;
+    const r = this.match.mine(() => applyOp(g, c, a, b));
+    if (this.host) this.flush();
+    else { this.opSeq++; this.send({ t: 'ci', q: this.opSeq, ep: this.ep, c, x: a, y: b, s: snapX(this.match, { games: [[1, 'board']] }, false, true), gt: this.me.t, p: this.match.takePatch() }); this.boardAcc = 0; }
+    return !!r;
   }
-  surrender() { if (this.match.over) return; if (this.host) { const g = this.me; g.life = 0; g.gameOver(); } else this.send({ t: 'csur' }); }
+  surrender() { if (this.match.over) return; if (this.host) { const g = this.me; g.life = 0; this.match.mine(() => g.gameOver()); } else this.send({ t: 'csur' }); }
   tick(raw) {
     const real = Math.min(0.1, Math.max(0, raw));
     this.sincePing += real;
@@ -21951,44 +22287,82 @@ class CoopSession {
     if (this.match.over) return;
     this.silent += real;
     if (!this.host && this.needFull) { this.needAcc = (this.needAcc || 0) + real; if (this.needAcc >= 1) { this.needAcc = 0; this.send({ t: 'cneed' }); } }
-    if (!this.host && (!this.gotFirst || this.needFull || this.silent > COOP_STALL)) { this.hold = 1; return; } // ゲスト：ホストからの状態を待つ
+    if (!this.host && (!this.gotFirst || this.needFull || this.silent > COOP_STALL)) { this.hold = 1; return; } // ゲスト：ホストからの通路を待つ
     this.hold = 0;
-    this.acc += real; let n = 0;
-    while (this.acc >= H && n < 16 && !this.match.over) { this.match.step(H); this.acc -= H; n++; }
-    if (n >= 16) this.acc = 0;
-    if (this.host) { this.snapAcc += real; if (this.snapAcc >= COOP_SNAP && !this.match.over) this.sendState(); }
+    // ゲスト：自分の盤面の時計を、ホストの時計（届いた時刻＋片道の時間）にそろえる（対戦の時間合わせと同じ考え方）
+    let rate = 1;
+    if (!this.host && this.hostAt != null) {
+      const lat = this.rtt == null ? 0.05 : Math.min(0.25, this.rtt / 2000);
+      const err = this.hostT + lat + (nowMs() - this.hostAt) / 1000 - this.me.t; this.gap = err;
+      if (Math.abs(err) > SYNC_DEAD) rate = Math.max(0.25, Math.min(SYNC_MAXUP, 1 + err * SYNC_GAIN));
+    }
+    this.acc += real * rate; let n = 0;
+    while (this.acc >= H && n < 30 && !this.match.over) { this.match.step(H); this.acc -= H; n++; }
+    if (n >= 30) this.acc = 0;
+    this.boardAcc += real;
+    if (this.host) {
+      this.flush();
+      this.worldAcc += real; this.fullAcc += real;
+      if (this.worldAcc >= COOP_WORLD && !this.match.over) this.sendWorld(this.fullAcc >= COOP_FULLE);
+    } else if (this.boardAcc >= COOP_BOARD || (this.match.patch && this.boardAcc >= 0.05)) this.sendBoard();
   }
   onMessage(msg) {
     this.silent = 0;
     switch (msg.t) {
       case 'p': this.send({ t: 'q', ts: msg.ts }); return;
       case 'q': { const r = nowMs() - msg.ts; this.rtt = this.rtt == null ? r : this.rtt * 0.7 + r * 0.3; return; }
-      case 'ci': { // ゲストの操作（ホストで相方の盤面に入れる）
+      case 'ci': { // ゲストの操作：ホストの写しに入れて、届いた盤面データで置き換える。写しを動かしてホストの盤面が変わった分は戻し、ゲストからのパッチで入れる
         if (!this.host || this.match.over) return;
+        if (msg.ep && msg.ep !== this.peerEp) { this.peerEp = msg.ep; this.peerOp = 0; } // ゲストが開き直した・再同期した（8.10.1〜）：番号の数え直しを受け入れる
         if (typeof msg.q === 'number' && msg.q <= this.peerOp) return; this.peerOp = msg.q | 0;
-        const g = this.mir; if (canOp(g, msg.c, msg.x, msg.y)) applyOp(g, msg.c, msg.x, msg.y);
-        this.sendState(); return;
+        const M = this.match, g = this.mir;
+        M.theirs(() => { if (canOp(g, msg.c, msg.x, msg.y)) applyOp(g, msg.c, msg.x, msg.y); });
+        if (msg.s) { try { loadX(M, msg.s, true); this.forwardMir(msg.gt); } catch (e) {} }
+        if (msg.p) applyPatch(this.me, msg.p);
+        return;
       }
-      case 'csur': if (this.host && !this.match.over) { const g = this.mir; g.life = 0; g.gameOver(); } return;
-      case 'cneed': if (this.host) this.sendState(true); return; // ゲストが全体の状態を頼んだ（8.9.0〜）
-      case 'cs': { // ホストからの試合の状態（ゲスト）
+      case 'cb': // ゲストの盤面：写しを置き換える。ゲストからのパッチ（ホストの盤面への効果）を入れる
+        if (!this.host || this.match.over) return;
+        if (msg.s) { try { loadX(this.match, msg.s, true); this.forwardMir(msg.gt); } catch (e) {} }
+        if (msg.p) applyPatch(this.me, msg.p);
+        return;
+      case 'csur': if (this.host && !this.match.over) { const g = this.mir; g.life = 0; this.match.mine(() => g.gameOver()); } return;
+      case 'cneed': if (this.host) this.sendWorld(true); return; // ゲストが全体の状態を頼んだ（8.9.0〜）
+      case 'cx': if (!this.host && msg.p && !this.match.over) { applyPatch(this.me, msg.p); this.stats.patches++; } return; // ホストが決めた、自分の盤面への効果
+      case 'cw': { // ホストからの通路とホストの盤面（ゲスト）。自分の盤面は書き換えない
         if (this.host || !msg.s) return;
-        if (this.needFull && !msg.f) return; // 読み込みに失敗したあとは、全体の状態が届くまで待つ
-        // 読み込みが途中で失敗したら手元で進めず、ホストに全体の状態を頼む（8.9.0〜。新しい合図 cneed）
-        try { loadM(this.match, msg.s); } catch (e) { this.needFull = true; this.needAcc = 0; this.send({ t: 'cneed' }); return; }
-        this.needFull = false; this.gotFirst = true;
-        if (msg.over || this.match.over) { this.match.over = true; for (const g of this.match.games) g.over = true; this.event('over', {}); return; }
-        // 届くまでにかかった分だけ先に進める（最大0.25秒）
-        const k = Math.min(15, Math.round(this.lat / H)); for (let i = 0; i < k && !this.match.over; i++) this.match.step(H);
+        if (this.needFull && !msg.f) return;
+        if (typeof msg.q === 'number') { if (msg.q <= this.lastW) return; if (!msg.f && msg.q !== this.lastW + 1) { this.lastW = msg.q; this.needFull = true; this.needAcc = 0; this.send({ t: 'cneed' }); return; } this.lastW = msg.q; } // 抜けがあれば全体を頼む（敵は変わった所だけ送るので）
+        const M = this.match, me = this.me, old = new Map(); for (const e of M.enemies) old.set(e.id, e.pos);
+        const sig = boardSig(me);
+        try { loadX(M, msg.s, false); } catch (e) { this.needFull = true; this.needAcc = 0; this.send({ t: 'cneed' }); return; }
+        if (sig !== boardSig(me)) this.stats.overwrites++; // 確かめ用：自分の盤面が書き換えられた回数（0のはず）
+        if (msg.dust) me.vars.dust = msg.dust.map(x => { const y = Object.assign({}, x); delete y.rel; y.until = me.t + x.rel; return y; }); else delete me.vars.dust;
+        this.needFull = false; this.gotFirst = true; this.stats.worlds++; this.hostT = M.t; this.hostAt = nowMs();
+        const now = nowMs(); // 届いた敵の位置へは、COOP_SMOOTH ミリ秒かけて寄せる（表示だけ。試合には効かない）
+        for (const e of M.enemies) { const p0 = old.get(e.id); if (p0 != null && p0 !== e.pos && Math.abs(p0 - e.pos) < 1.5) hide(e, '__sm', { off: p0 - e.pos, t0: now, ms: COOP_SMOOTH }); }
+        if (msg.over || M.over) { M.over = true; for (const g of M.games) g.over = true; this.event('over', {}); }
         return;
       }
       case 'back': case 'keep': case 'si': case 'sa': return;
     }
   }
-  reconnected() { this.silent = 0; if (this.host) this.sendState(true); }
+  reconnected() { this.silent = 0; if (this.host) this.sendWorld(true); else this.sendBoard(); }
+  // つなぎ直し：ホストは試合全体（ゲストの盤面の写しも）を渡す。ゲストは、自分の盤面を残して通路とホストの盤面だけ入れる
   syncState() { return { start: this.start, coop: snapM(this.match, true), over: this.match.over }; }
-  adoptSync(st) { try { if (st.coop) loadM(this.match, st.coop); } catch (e) { this.needFull = true; this.send({ t: 'cneed' }); return false; } this.needFull = false; this.gotFirst = true; if (st.over) { this.match.over = true; for (const g of this.match.games) g.over = true; } return true; }
+  adoptSync(st) {
+    try {
+      if (st.coop) {
+        if (this.host || !this.gotFirst) loadM(this.match, st.coop); // ゲストが開き直したとき（まだ自分の盤面がない）：写しから作る
+        else { const keep = snapX(this.match, { games: [[1, 'board']] }, true, true); loadM(this.match, st.coop); loadX(this.match, keep, false); }
+      }
+    } catch (e) { this.needFull = true; this.send({ t: 'cneed' }); return false; }
+    this.needFull = false; this.gotFirst = true;
+    if (st.over) { this.match.over = true; for (const g of this.match.games) g.over = true; }
+    return true;
+  }
 }
+
 // つなぎ直したとき、どちらの試合を残すか（mine・theirs：{ id } または null）。true ならこちらの状態を相手に渡す
 function leaderIsMe(mySide, mine, theirs) {
   if (!mine) return false;
@@ -22663,6 +23037,8 @@ function shieldStripes(w,h,k,ang){ // 原点中心の幅 w・高さ h の範囲�
   for(let x=-R;x<R;x+=2*k) ctx.fillRect(x,-R,k,2*R); ctx.restore();
 }
 function shieldRect(x,y,w,h,r){ ctx.beginPath(); if(ctx.roundRect) ctx.roundRect(x,y,w,h,r); else ctx.rect(x,y,w,h); }
+// 敵を描く位置：オンライン協力のゲストで、ホストから届いた位置へ少しずつ寄せている途中なら、その分ずらす（表示だけ。8.10.0〜）
+function vPos(e){ const m=e.__sm; if(!m) return e.pos; const k=1-(performance.now()-m.t0)/m.ms; return k>0 ? e.pos+m.off*k : e.pos; }
 function drawShieldBar(g,s){
   const age=s.born!=null ? g.t-s.born : 99; if(age<SHIELD_FLY) return; // まだ飛んでいる
   const a=age-SHIELD_FLY, left=s.until-g.t;
@@ -22801,7 +23177,7 @@ function drawBoard(g, main, agent){
   const labeled=[];
   const ens=OVERLAY ? [] : (g.coop ? g.match.enemies : g.enemies).filter(e=>e.alive).sort((a,b)=>a.pos-b.pos); // 協力の相方の重ね描きでは敵を描かない（自分の側で、通路の敵すべてを描いた）
   for(const e of ens){
-    const [x,y]=g.posXY(e.pos, e); const r=e.d/2*S*ENEMY_VIS, EV=ENEMY[e.kind].view||{}; // 見た目の大きさ（面積3/5。当たり判定は同じ）（3.10.3〜）
+    const [x,y]=g.posXY(vPos(e), e); const r=e.d/2*S*ENEMY_VIS, EV=ENEMY[e.kind].view||{}; // 見た目の大きさ（面積3/5。当たり判定は同じ）（3.10.3〜）
     const BV=e.bossType&&BOSSES[e.bossType]&&BOSSES[e.bossType].view;
     if(BV&&BV.draw){ // ボス・小ボス・分裂体・転移ボス：ボスの姿（3.4.0〜）。状態は外側の輪で示す
       const sr=r*(e.kind==='boss'?1.08:0.95);
@@ -22836,7 +23212,7 @@ function drawBoard(g, main, agent){
   for(const e of ens.slice().reverse()){
     const lk = g.coop ? (e.pos>=(RD.COOP_MERGE||4.3) ? 'm' : 'l'+e.lane) : ''; // 協力：入口ごと（合流後は共通）に、近い敵の数字を間引く
     if(e.kind!=='boss' && labeled.some(p=>p.k===lk && Math.abs(p.p-e.pos)<0.55)) continue;
-    labeled.push({p:e.pos,k:lk}); const [x,y]=g.posXY(e.pos, e), EV=ENEMY[e.kind].view||{};
+    labeled.push({p:e.pos,k:lk}); const [x,y]=g.posXY(vPos(e), e), EV=ENEMY[e.kind].view||{};
     const BV=e.bossType&&BOSSES[e.bossType]&&BOSSES[e.bossType].view;
     if(BV&&BV.draw){ // ボスの姿：本体は名前を書かない（上のHPバーに出る）。小ボス・分裂体・転移ボスは姿の下にHP（縁取りつき）（3.4.0〜）
       if(e.kind==='boss'){ // ボス本体：HPを姿の上に重ねて出す（ほかのモンスターと同じ。金色）（3.12.3〜）
@@ -23357,7 +23733,7 @@ function drawPops(g, pops, drop){
     const age=now-p.t; if(age>DMG_MS){pops.delete(e);continue;}
     if(!g.enemies.includes(e) && p.x==null) continue; // この盤面の敵だけ
     if(p.g && p.g!==g) continue;                      // 自分と相手の表示を混ぜない（3.10.1〜）
-    if(e.alive && g.enemies.includes(e)){ const [x,y]=g.posXY(e.pos, e); p.x=X(x); p.y=Y(y)-e.d/2*S*ENEMY_VIS+drop*S*DMG_FS; p.g=g; } // 生きている間は敵について動く
+    if(e.alive && g.enemies.includes(e)){ const [x,y]=g.posXY(vPos(e), e); p.x=X(x); p.y=Y(y)-e.d/2*S*ENEMY_VIS+drop*S*DMG_FS; p.g=g; } // 生きている間は敵について動く
     if(p.x==null) continue;
     const a=age/DMG_MS;
     const pop=a<0.12?1.6-0.6*(a/0.12):1;              // 出た瞬間に大きく → すぐ元の大きさ
@@ -24698,7 +25074,8 @@ const ONL_FP = RD.engineFingerprint().hash;
 const ONL_STORE = 'rdr_onl'; // アナザーは本筋と別の保存場所（rdr_。リリース版）
 const onl = { mode: 'vs', role: null, mySide: 0, room: null, link: null, sess: null, code: null, token: null, peer: { name: '', side: null, why: [], dev: null },
   gen: 0, lobby: null, status: '', statusErr: false, leaving: false, retrying: false, full: false, manual: null, idle: null, notice: '', noticeT: 0, joining: false };
-onl.dev = (() => { try { let d = sessionStorage.getItem('rdr_onl_dev'); if (!d) { d = NETLINK.rand(12); sessionStorage.setItem('rdr_onl_dev', d); } return d; } catch (e) { return NETLINK.rand(12); } })();
+// 端末の印（リリース版は rdr_onl_dev。8.10.1〜：アプリを終了しても消えない localStorage に置く。戻ったときにホストが同じ人だと分かり、「満員」にならない）
+onl.dev = (() => { try { let d = localStorage.getItem('rdr_onl_dev') || sessionStorage.getItem('rdr_onl_dev'); if (!d) d = NETLINK.rand(12); localStorage.setItem('rdr_onl_dev', d); return d; } catch (e) { try { let d = sessionStorage.getItem('rdr_onl_dev'); if (!d) { d = NETLINK.rand(12); sessionStorage.setItem('rdr_onl_dev', d); } return d; } catch (e2) { return NETLINK.rand(12); } } })();
 const onlSleep = ms => new Promise(r => setTimeout(r, ms));
 function onlName() { return String((NS && NS.name) || '').trim().slice(0, 16) || (onl.role === 'guest' ? 'ゲスト' : 'ホスト'); }
 onl.oppName = () => (onl.sess && onl.sess.start.names && onl.sess.start.names[1 - onl.mySide]) || onl.peer.name || (onl.mySide === 0 ? 'ゲスト' : 'ホスト');
@@ -24706,7 +25083,7 @@ function onlSay(msg) { onl.notice = msg; onl.noticeT = performance.now(); onlRen
 function onlStatus(msg, err) { onl.status = msg; onl.statusErr = !!err; onlRender(); }
 function onlSave() { if (!(onl.role && onl.code)) return; const v = JSON.stringify({ role: onl.role, code: onl.code, token: onl.token, mode: onl.mode, coop: !!(onl.sess ? onl.sess.coop : onl.mode === 'coop'), t: Date.now() });
   try { sessionStorage.setItem(ONL_STORE, v); } catch (e) {} try { localStorage.setItem(ONL_STORE, v); } catch (e) {} } // localStorage：リリース版 0.19.4〜（ホーム画面のアプリを終了すると sessionStorage は消える）
-function onlForget() { try { sessionStorage.removeItem(ONL_STORE); } catch (e) {} try { localStorage.removeItem(ONL_STORE); } catch (e) {} if (window.rdrResumeHide) rdrResumeHide(); } // localStorage：リリース版 0.19.4〜
+function onlForget() { try { sessionStorage.removeItem(ONL_STORE); } catch (e) {} if (!onl.rdrKeep) try { localStorage.removeItem(ONL_STORE); } catch (e) {} if (window.rdrResumeHide) rdrResumeHide(); } // localStorage：リリース版 0.19.4〜（0.19.15〜 rdrKeep のときは消さない：満員で出たとき）
 const ONL_ERR = {
   'peer-unavailable': 'その番号の部屋が見つかりません。番号を確かめてください（ホストが部屋の窓を開いている間だけ有効です）',
   'server-error': '仲介サーバーにつながりません。少し待つか、下の「手動コードで接続」を使ってください',
@@ -24758,16 +25135,16 @@ function onlAttach(L) {
   else if (L.open) { L.send({ t: 'hi', proto: NET.PROTO, fp: ONL_FP, side: 0, name: onlName(), dev: onl.dev, match: onl.sess ? { id: onl.sess.id } : null }); }
 }
 function onlMsg(L, m) {
-  if (m.t === 'hi') return onlOnHello(L, m);
+  if (m.t === 'hi') { onlOnHello(L, m); rdrRxMark(L); return; } // rdrRxMark：リリース版 0.19.15〜
   if (L !== onl.link) return; // 受け入れていない相手から
+  rdrRxMark(L);
   switch (m.t) {
     case 'lobby': return onlOnLobby(m);
     case 'side': return onlOnSide(m);
     case 'start': if (onl.role === 'guest' && m.start) { onlBegin(m.start); onlSay('ホストが対戦を始めました'); } return;
     case 'cneed': if (m.rdr && onl.role === 'host' && onl.sess && onl.sess.coop) { onlSend({ t: 'sync', st: onl.sess.syncState() }); return; } if (onl.sess) onl.sess.onMessage(m); return; // リリース版 0.19.4〜（0.19.13〜 rdr の印つきだけ）：再同期
-    case 'sync': if (m.st && m.st.start && onl.rdrResyncAt) { onl.rdrResyncAt = 0; onlBegin(m.st.start, m.st); onlSay('再同期しました（ホストの試合の状態から作り直しました）'); return; } // リリース版 0.19.4〜
-      if (m.st && m.st.start) { onlBegin(m.st.start, m.st); onlSay('相手が持っている試合の状態を受け取って、続きから再開します'); } return;
-    case 'full': onl.full = true; onlStatus('この部屋は満員です（ほかの人が入っています）', true); onlLeave(true); return;
+    case 'sync': if (m.st && m.st.start) { const rdrRe = !!onl.rdrResyncAt; onl.rdrResyncAt = 0; onlBegin(m.st.start, m.st); onlSay(rdrRe ? '再同期しました（ホストの試合の状態から作り直しました）' : '相手が持っている試合の状態を受け取って、続きから再開します'); } return; // リリース版 0.19.4〜（再同期・開き直し）
+    case 'full': onl.full = true; onlStatus('この部屋は満員です（ほかの人が入っています）', true); rdrFull(); return; // rdrFull：リリース版 0.19.15〜
     case 'bye': if (m.r === 'leave') { onl.peerGone = true; onlStatus(onl.role === 'host' ? '相手が部屋を出ました。番号を伝えれば、別の人も入れます' : 'ホストが部屋を出ました', onl.role !== 'host'); } onl.peer.side = null; onlRender(); return;
     default: if (onl.sess) onl.sess.onMessage(m);
   }
@@ -24780,7 +25157,7 @@ function onlOnHello(L, m) {
   if (m.side === onl.mySide) { onlStatus('相手も同じ役割（ホスト／ゲスト）です', true); L.close(); return; }
   if (onl.role === 'host') {
     const cur = onl.link;
-    if (cur && cur !== L && cur.open && m.dev !== onl.peer.dev) { L.send({ t: 'full' }); setTimeout(() => L.close(), 300); return; } // 満員
+    if (cur && cur !== L && cur.open && m.dev !== onl.peer.dev && !rdrPeerQuiet()) { L.send({ t: 'full' }); /* rdrPeerQuiet：リリース版 0.19.15〜 */ setTimeout(() => L.close(), 300); return; } // 満員
     if (cur && cur !== L) { cur.onclose = null; cur.close(); }
     onl.link = L; clearTimeout(onl.idle); onl.peerGone = false;
     if (onl.peer.dev && m.dev !== onl.peer.dev && !onl.sess) onl.peer.side = null; // 別の人が入った
@@ -24900,7 +25277,7 @@ function onlLeave(quiet) {
   onl.leaving = false; onl.peerGone = false; onlForget();
   onlRuleHome();
   if (!quiet) { nClose(); nShow('home'); }
-  onlRender();
+  onlRender(); onlBar(); // 上の表示（往復・つながりが切れています など）を消す（8.10.1〜）
 }
 
 // ---- 部屋を作る（ホスト）・入る（ゲスト）----
@@ -25161,11 +25538,19 @@ function rdrResumeOffer() {
   b.style.cssText = 'display:block;margin:8px auto 0;padding:10px 18px;border-radius:14px;border:2px solid #5fd3ff;background:linear-gradient(90deg,#123a7e,#1f2a7e);color:#fff;font-weight:900;font-size:15px';
   b.innerHTML = `🤝 協力の続きに戻る<br><small style="font-weight:700;color:#bfe9ff">部屋 ${esc(ls.code)}・${ls.role === 'host' ? 'ホスト' : 'ゲスト'}（${Math.max(1, Math.round((Date.now() - ls.t) / 60000))}分前）</small>`;
   b.onclick = () => { rdrResumeHide(); if (Date.now() - ls.t >= 30 * 60 * 1000) { nToast('30分を過ぎたので戻れません'); try { localStorage.removeItem(ONL_STORE); } catch (e) {} return; }
-    if (ls.role === 'host') { onl.mode = 'coop'; onlHostOpen({ code: ls.code, token: ls.token }); } else onlJoinOpen(ls.code); };
+    onl.rdrResumeCode = ls.code; onl.mode = 'coop'; /* 0.19.15〜 ゲストも：覚え直す部屋に「協力」を付ける */ if (ls.role === 'host') onlHostOpen({ code: ls.code, token: ls.token }); else onlJoinOpen(ls.code); };
   const m = $('nTcls') || H.querySelector('.n-modes'); (m ? m.parentNode : H).insertBefore(b, m || H.firstChild);   // カバンのすぐ下（iPhone で最初の画面に見える）
   const tm = setInterval(() => { if (!$('rdrCoResume')) { clearInterval(tm); return; } if (onl.role || Date.now() - ls.t >= 30 * 60 * 1000) { rdrResumeHide(); clearInterval(tm); } }, 5000);
 }
 window.rdrResumeHide = rdrResumeHide;
+// ---- 0.19.15〜：戻ると「満員」（「オンライン協力_再同期と戻るの不具合」）。番号を続ける rdrSyncOp は 0.20.0 で外した（エンジンの ep） ----
+// 今の相手から最後に届いた時刻（ホストの「満員」の判定の保険）
+function rdrRxMark(L) { if (L && L === onl.link) onl.rdrRx = Date.now(); }
+// ホスト：試合中に、今の相手から5秒以上何も届いていない（sess.silent と最後に届いた時刻の両方）なら、端末の印が違っても受け入れる（前の相手はもういない）
+//   試合の外（ロビー）は合図のやり取りがなく、待っている相手も黙っているので、今までどおり「満員」（端末の印は localStorage で同じになる）
+function rdrPeerQuiet() { const s = onl.sess; return !!(s && !s.match.over && s.silent >= 5 && Date.now() - (onl.rdrRx || 0) >= 5000); }
+// ゲスト：「満員」で部屋を出る。「協力の続きに戻る」で入ろうとした部屋なら、覚えた部屋（localStorage）を消さず、ボタンをもう一度出す
+function rdrFull() { onl.rdrKeep = !!(onl.code && onl.rdrResumeCode === onl.code); onlLeave(true); onl.rdrKeep = false; onl.rdrResumeCode = null; rdrResumeOffer(); }
 setInterval(() => { if (onl.role && onl.code && onl.sess) onlSave(); }, 60000); // 試合中は時刻を書き直す（30分は最後に書いたときから）
 window.RDR_ONL = { resync: rdrResync, resumeOffer: rdrResumeOffer, errShow: rdrErrShow, msg: m => onlMsg(onl.link, m), setLink: L => { onl.link = L; } };   // テスト用（tools/r0194.js）
 // ---------- ループ ----------
