@@ -14296,7 +14296,7 @@ for (const id of Object.keys(DECKS)) {
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.20.0';
+RD.RELEASE_VERSION = '0.20.1';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
 RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '0.23.0', fp: '20e26a7d4b27a5bb', hash: '4701f470a9808f3d' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
 </script>
@@ -15314,8 +15314,12 @@ RDR_DATA_FILE('bgm', { version: '1.2.0', date: '2026-12-12' }, {
 // 版 1.6.0・2026-12-11。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // versions：新しい版から順に。items は友人に見せる短い文（作業の細かい話は CHANGES_Release に書く）
-RDR_DATA_FILE('changes', { version: '1.28.0', date: '2026-12-13' }, {
+RDR_DATA_FILE('changes', { version: '1.29.0', date: '2026-12-14' }, {
   versions: [
+    { version: '0.20.1', date: '2026-12-14', items: [
+      '🤝 オンライン協力：ゲストに、越えたウェーブの石が入らなかったのを直しました（これまでの分はもどりません）',
+      '🎵 オンライン協力：ゲストの音楽が、ボスに合わせて変わるようになりました',
+    ] },
     { version: '0.20.0', date: '2026-12-13', items: [
       '🤝 オンライン協力：ゲストの画面のもたつきと、召喚・合成・成長のあとに違うダイスが一瞬見えるちらつきを直しました',
       '🤝 オンライン協力：ゲストの画面で、敵がなめらかに動くようになりました',
@@ -16400,15 +16404,25 @@ function bagList(sortK) {
 
 // ######################## ガチャ石の報酬（0.5.0〜） ########################
 // 協力：越えたウェーブ（クリアしたウェーブ）を種類ごとに数えて石にする。負けたウェーブは数えない。上限で終わったときは最後のウェーブも数える。
-// g は自分の盤面（Game）。g.waveStats の ws.coop にウェーブの種類が入っている
+// g は自分の盤面（Game）。0.20.1〜：ウェーブの番号から数える（越えたウェーブ v＝1〜到達ウェーブ−1、上限で終わったときは到達ウェーブも。種類は match.waveKind(v)）
+//   オンライン協力のゲストは beginWave が動かず g.waveStats が増えない（waveStats はホストからも来ない）ため。到達ウェーブ match.wave・ws.result（上限）はホストから届く
+//   協力の試合（waveKind）がないとき（手で作ったウェーブ表など）は、前の数え方（g.waveStats の ws.coop）
 function coopReward(g) {
-  const R = CONFIG.reward.coop, ws = (g && g.waveStats || []).filter(x => x && x.coop), cnt = {};
+  const R = CONFIG.reward.coop, cnt = {}, M = g && g.match;
+  let gems = 0, waves = 0;
+  const add = k => { gems += +R[k] || 0; cnt[k] = (cnt[k] || 0) + 1; waves++; };
+  if (M && typeof M.waveKind === 'function') {
+    const wave = (M.wave | 0) || (g.wave | 0), capped = !!(g.ws && /上限/.test(g.ws.result || ''));
+    for (let v = 1, n = capped ? wave : wave - 1; v <= n; v++) add(M.waveKind(v));
+    return { gems, cnt, waves };
+  }
+  const ws = (g && g.waveStats || []).filter(x => x && x.coop);
   const last = ws[ws.length - 1], capped = !!(last && /上限/.test(last.result || ''));
-  const done = capped ? ws : ws.slice(0, -1);
-  let gems = 0;
-  for (const x of done) { const v = +R[x.coop] || 0; gems += v; cnt[x.coop] = (cnt[x.coop] || 0) + 1; }
-  return { gems, cnt, waves: done.length };
+  for (const x of capped ? ws : ws.slice(0, -1)) add(x.coop);
+  return { gems, cnt, waves };
 }
+// 0.20.0 までの数え方（g.waveStats）。確かめるためだけに残す（0.20.1〜）
+function coopRewardByStats(g) { return coopReward({ waveStats: g && g.waveStats || [] }); }
 // 協力の結果で1回だけ払う（同じ試合では2回払わない）。セーブ：石・遊んだ回数・最高ウェーブ
 //   opt（0.17.0〜。オンライン協力）：{ noReward: true, why }＝この人だけ報酬なし（期限付きダイス・EX を使った・降参した）。2人それぞれの端末で、自分のセーブに払う
 //   返す：{ gems, cnt, waves, first, prevBest（前の最高ウェーブ）, newBest（最高を更新したか）, wave }
@@ -17042,7 +17056,7 @@ if (typeof SAVE !== 'undefined' && SAVE.setStarter) SAVE.setStarter(starterDice)
 const CHECK = validateData();
 return { b4Name, roadSteps, rewardState, pendingRewards, syncReady, ensureReady, claimReward, claimAll, markRoadSeen, rankNameOf, stepReached, stepOpen,
   CONFIG, DATA, TUNE, CHECK, BANDS, bandFor, poolList, pickEntry, sourceFor, pickForced, settleLevels, deathWaveFor, validateData, setClock, now, rawNow, pickupNow, pickupWeek, pickupOn, catchOf, drawPickupBonus, traitList, traitUnlocked, traitReady, canUnlockTrait, unlockTrait, traitFor, grantTrophyItems, ensureTrophyItems, itemCapClass, applyDiceOverrides, tempOf, activeTemps, upOf, canUse, usingTemp, playCls, deckUsesTemp, noReward, pickW, RARS, RAR_NAME, pools, rarityOf, obtainable, allIds, owned, cls, unlockCls, needFor, progress, isMax, give, crit, critOf,
-  starterIds, starterDice, ensureStarter, legendPool, legendTarget, trophyClassOf, grantTrophyRewards, effRates, canPull, pull, summarize, drawLegends, simulate, drawsFor, fixDeck, deckOk, bagList, coopReward, payCoop,
+  starterIds, starterDice, ensureStarter, legendPool, legendTarget, trophyClassOf, grantTrophyRewards, effRates, canPull, pull, summarize, drawLegends, simulate, drawsFor, fixDeck, deckOk, bagList, coopReward, coopRewardByStats, payCoop,
   streakBonus, applyBattle, payBattle, curTc, hpScaleFor, bandOf, randomDeck, makeOpponent, oppParts, compose, pickFor, deckLists, KIND_LABEL,
   rankOf, tcInfo, firstTable, payFirst, coopFirstInfo, deckNoReward, trophyCap, capNextClass, dicePoint, deckPoint, myDeckPoint, spreadCls, spreadCrit, distWeight, pickByDistance, coopBand, coopRandomDeck, makeCoopMate, COOP_LABEL, skinList, skinCap, skinOwned, skinLevel, skinPlayLevel, canBuySkin, buySkin, canLevelUpSkin, levelUpSkin, skinSel, setSkinSel, setBlessLv, grantSkinRewards, ensureSkinRewards, bossListFor };
 })();
@@ -18710,7 +18724,7 @@ init();
 })();
 </script>
 <script>
-// ===== rdx_audio 1.0.0：ランダムダイスの効果音と BGM の部品（2026-12-13。リリース版 0.19.14 で release_se.js・release_bgm.js の芯を切り出した） =====
+// ===== rdx_audio 1.0.1：ランダムダイスの効果音と BGM の部品（2026-12-13。リリース版 0.19.14 で release_se.js・release_bgm.js の芯を切り出した。1.0.1 は 2026-12-14） =====
 // 本筋・アナザー・リリース版で同じものを使うための部品。エンジン（RD）の盤面の合図を g.on(合図) で聞いて鳴らすだけ（エンジンの状態は読むだけで、書き換えない）。
 //   この部品は、リリース版のもの（RDR・SAVE・release_*）を一切使わない。外に出すのは window.RDX_AUDIO の1つだけ。
 //   データ（どの場面でどの音・どのボスでどの曲）と、設定の置き場所・音源の置き場所・自分の盤面は、使う側が attach で渡す。
@@ -18745,9 +18759,11 @@ init();
 //   - 前半（芯）は DOM に頼らない（Node のテストでも動く：音を出すかわりに数を数える・曲の切り替えを記録する）。後半は画面。
 // 版：1.0.0（2026-12-13）リリース版 0.19.13 の release_se.js（data/se.js 1.9.0 の項目：skill・boss・src・enemy・fx・note・both・noCap・delay・first・die・also）と
 //     release_bgm.js（data/bgm.js 1.2.0：ホームの曲・デスウェーブの速さ）の芯をそのまま移した。聞こえる音は 0.19.13 と同じ。
+// 版：1.0.1（2026-12-14。リリース版 0.20.1）BGM：waveStart が出ない盤面（オンライン協力のゲスト）でも、ウェーブ・ボスが変わったら曲を合わせる（postStep で 0.25 秒おき。why 'poll'）。
+//     waveStart が出る盤面（ホスト・対戦・練習）は今までと同じ切り替え（二重にしない）。試合が終わった盤面で鳴っていたら止める（overCheck。matchEnd が出ない盤面のため）。
 var RDX_AUDIO = (typeof window !== 'undefined' && window.RDX_AUDIO) || (function () {
 'use strict';
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const HAS_DOM = typeof document !== 'undefined';
 let O = null;                       // attach の opt（付いていなければ null）
 let D = {}, SC = {}, SO = {};       // 効果音のデータ（data/se.js）・場面・音
@@ -19012,7 +19028,14 @@ function bListen(game) {
   if (!game || typeof game.on !== 'function') return () => {};
   const offs = [];
   const syncRate = () => { const I = dwInfo(game); setRate(I.rate, { wave: game.wave, level: I.level, en: I.en, death: I.on }); };
-  offs.push(game.on('waveStart', p => { syncRate(); want(trackOf(p && p.bossType), { wave: p ? p.wave : game.wave, boss: p ? p.bossType : null, coop: p && p.coop || null, why: 'waveStart' }); }));
+  // 1.0.1〜：waveStart で合わせたウェーブ・ボス（seen）。waveStart が出ない盤面（オンライン協力のゲスト：ウェーブはホストから届くだけ）でも、
+  //   postStep で 0.25 秒おきに見て、変わっていたら合わせる（why 'poll'）。waveStart が出たら seen をそのときの盤面の値にするので、二重に切り替えない。速さ（デスウェーブ）はそのまま
+  let seen = { w: game.wave, b: game.bossType }, pollAt = -Infinity;
+  offs.push(game.on('waveStart', p => { seen = { w: game.wave, b: game.bossType }; syncRate(); want(trackOf(p && p.bossType), { wave: p ? p.wave : game.wave, boss: p ? p.bossType : null, coop: p && p.coop || null, why: 'waveStart' }); }));
+  offs.push(game.on('postStep', () => {
+    if (game.over || !(game.t - pollAt >= 0.25 || game.t < pollAt)) return; pollAt = game.t;
+    const w = game.wave, b = game.bossType; if (w === seen.w && b === seen.b) return;
+    seen = { w, b }; if (w >= 1 && b) want(trackOf(b), { wave: w, boss: b, why: 'poll' }); }));
   for (const ev of ['matchEnd', 'gameOver']) offs.push(game.on(ev, p => { want(null, { wave: game.wave, boss: null, why: ev }); setRate(1, null); }));
   // 付けた時点で試合が進んでいれば、今の次のボスに合わせる（最初の waveStart を聞きのがしても鳴る）
   syncRate();
@@ -19020,9 +19043,11 @@ function bListen(game) {
   return () => { for (const f of offs) try { f(); } catch (e) {} setRate(1, null); };
 }
 function stop(why) { want(null, { wave: null, boss: null, why: why || 'leave' }); }
+// 1.0.1〜：試合が終わった盤面なのに曲が鳴っていたら止める（matchEnd・gameOver が出ない盤面：オンライン協力のゲスト。why 'over'）。出る盤面ではもう止まっているので何もしない
+function overCheck(game) { if (game && game.over && cur) want(null, { wave: game.wave, boss: null, why: 'over' }); }
 
 const BGM = { check: bgmCheck, CHK: { err: [], warn: [] }, settings: bgmSettings, enabled: bgmEnabled, trackOf, homeTrack, get HOME() { return HOME; }, dwInfo, rateLog, rate: () => rate, setRateSink(f) { rateSink = f; },
-  attach: bListen, listen: bListen, stop, want, log, current: () => cur,
+  attach: bListen, listen: bListen, stop, overCheck, want, log, current: () => cur,
   setSink(f) { bSink = f; }, setClock(f) { bClock = f || (() => performance.now()); }, reset() { cur = null; log.length = 0; rateLog.length = 0; rate = 1; } };
 
 // ######################## 付ける・外す ########################
@@ -19241,7 +19266,7 @@ function bgmFollow() {
   const G = getGame(), g = G.game, inBattle = !!G.inBattle, mute = muted();
   const key = bgmEnabled() && !mute && inBattle && g ? g : null;
   if (key !== watchG) { if (bOff) { bOff(); bOff = null; } watchG = key; if (key) bOff = bListen(key); }
-  if (key) return;
+  if (key) { overCheck(key); return; }
   const t = bgmEnabled() && !mute && !inBattle ? homeTrack() : null;
   if (t !== cur) want(t, { wave: null, boss: null, why: t ? 'home' : mute ? 'mute' : !bgmEnabled() ? 'off' : 'leave' });
 }
