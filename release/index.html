@@ -90,6 +90,7 @@ button.on{background:#2d6b45;border-color:#3c8a5a}
 .pu button{padding:5px 2px;font-size:11px;line-height:1.3;border-top:3px solid var(--dc,var(--line))}
 .info{background:var(--panel);border-radius:8px;padding:6px 8px;font-size:12px;color:var(--sub);min-height:2.6em}
 /* ---- 3.10.0：対戦の画面（本家の配置を参考） ---- */
+.pu button.pu-lock{opacity:.38;filter:grayscale(1)} /* PU は最初の召喚のあとから（8.11.0〜） */
 .pu button{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 2px 5px;border-top-width:3px}
 .pu canvas.pi{width:70%;max-width:52px;aspect-ratio:1;background:none;border-radius:0;pointer-events:none}
 .pu .pcls{position:absolute;top:2px;right:3px;min-width:18px;padding:0 4px;border-radius:9px;background:#f2c94c;color:#2b2210;font-size:11px;font-weight:900;line-height:16px}
@@ -470,9 +471,7 @@ body.rdr-compact .pu canvas.pi{width:52%;max-width:34px}
 body.rdr-compact .pu .plv{font-size:11px;line-height:1.15}
 body.rdr-compact .pu .pcost{font-size:10px;line-height:1.3}
 body.rdr-compact .pu .pcls{font-size:10px;line-height:14px;min-width:15px;padding:0 3px}
-/* リリース版 0.15.1：最初の召喚まで PU ボタンを薄くする（押すと案内が出る） */
-.pu button.rdr-lock{opacity:.38;filter:grayscale(.6)}
-#rdrPuHint{pointer-events:none;z-index:85}
+#nToast,.n-toast{pointer-events:none} /* リリース版 0.21.0〜：案内のタップを下（召喚ボタン）へ通す */
 /* リリース版 0.17.0〜：協力ではハートを出さない */
 body.coopv .hearts{display:none!important}
 #rdrSafe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
@@ -666,6 +665,7 @@ body.coopv .hearts{display:none!important}
         <div class="n-sub">一般</div>
         <div class="n-row">相手の盤面<div class="n-chips" id="nOppBig"><button data-v="1">大きく</button><button data-v="0">小さく</button></div></div>
         <div class="n-row">再生速度の初期値<div class="n-chips" id="nSpd0"></div></div>
+        <label class="n-row">PU は最初の召喚のあとから<input type="checkbox" id="nPuLock"></label>
         <label class="n-row">名前（オンライン対戦で相手に表示）<input type="text" id="nName" maxlength="16" placeholder="プレイヤー" style="width:140px"></label>
         <div class="n-list" style="margin-top:10px">
           <button id="nSetFull">全画面</button>
@@ -1143,8 +1143,8 @@ const INIT_CLASS = { N: 1, R: 3, H: 5, L: 7, D: 15 }; // D：デーモン（ア�
 const PU_COST = [0, 100, 200, 400, 700]; // Lv1→2:100 …
 const TRACK_LEN = 12.0;
 const AI_API_VERSION = 1; // 自動操作AIの観測・操作の形式の版（互換が崩れる変更で上げる）
-const SIM_NAME = 'AnotherRD';       // アナザーランダムダイス（AIRandomDicesim 6.0.0τ から分岐。0.1.0〜 名前を分けた。0.8.2〜 本筋 7.1.7、0.13.0〜 本筋 8.1.1 を取り込み。0.14.0〜 限界突破。0.14.1〜 本筋 8.1.4 の見た目。0.15.0〜 本筋 8.2.2、0.16.0〜 本筋 8.3.1 を取り込み。0.16.1〜 全体のHPの倍率 hpScale。0.17.0〜 本筋 8.5.2 を取り込み。0.17.1〜 EXダイスの数値を性能値の表に。0.18.0〜 本筋 8.6.0、0.18.1〜 本筋 8.6.1 を取り込み。0.19.0〜 パープルクラブEX。0.19.1〜 本筋 8.6.2、0.20.0〜 本筋 8.7.0（オンライン協力）、0.20.1〜 本筋 8.7.1、0.21.0〜 本筋 8.8.0、0.22.0〜 本筋 8.9.0、0.22.1〜 本筋 8.9.1、0.22.2〜 本筋 8.9.2、0.23.0〜 本筋 8.10.1 を取り込み）
-const SIM_VERSION = '0.23.0';      // シミュレータ本体の版。エンジン・仕様を変えたら必ず上げる（REPLAY_GUIDE §6）
+const SIM_NAME = 'AnotherRD';       // アナザーランダムダイス（AIRandomDicesim 6.0.0τ から分岐。0.1.0〜 名前を分けた。0.8.2〜 本筋 7.1.7、0.13.0〜 本筋 8.1.1 を取り込み。0.14.0〜 限界突破。0.14.1〜 本筋 8.1.4 の見た目。0.15.0〜 本筋 8.2.2、0.16.0〜 本筋 8.3.1 を取り込み。0.16.1〜 全体のHPの倍率 hpScale。0.17.0〜 本筋 8.5.2 を取り込み。0.17.1〜 EXダイスの数値を性能値の表に。0.18.0〜 本筋 8.6.0、0.18.1〜 本筋 8.6.1 を取り込み。0.19.0〜 パープルクラブEX。0.19.1〜 本筋 8.6.2、0.20.0〜 本筋 8.7.0（オンライン協力）、0.20.1〜 本筋 8.7.1、0.21.0〜 本筋 8.8.0、0.22.0〜 本筋 8.9.0、0.22.1〜 本筋 8.9.1、0.22.2〜 本筋 8.9.2、0.23.0〜 本筋 8.10.1 を取り込み。1.1.0〜 本筋 8.11.0（音・PU は最初の召喚のあとから）。1.2.0〜 本筋 8.12.1、1.2.1〜 本筋 8.12.2（伝説の枠の飾り。EXにも）。1.2.2〜 ダイスの描画サイズ 0.75）
+const SIM_VERSION = '1.2.2';      // シミュレータ本体の版。エンジン・仕様を変えたら必ず上げる（REPLAY_GUIDE §6）
 const REPLAY_FORMAT_VERSION = 1;  // リプレイ（記録ファイル）の形式の版（練習 rd-replay）
 const BATTLE_REPLAY_FORMAT_VERSION = 1; // 対戦リプレイ（rd-replay-battle）の形式の版
 const COOP_REPLAY_FORMAT_VERSION = 1;   // 協力リプレイ（rd-replay-coop）の形式の版（8.0.0〜）
@@ -1701,6 +1701,9 @@ class Game {
 
   shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(this.rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   pick(a) { return a[Math.floor(this.rng() * a.length)]; }
+  // 落ちる場所（8.12.0〜。メテオ・暗殺。「さかのぼり重み」）：盤面 o の 0〜14 から1マスを均等に選び（この盤面の乱数）、空きマスなら番号の大きいほうへ
+  //   （14 の次は 0）進んで、最初に見つかったダイスのマス。ダイスごとの重み＝前のダイスまでの空きマスの数＋1。ダイスがなければ −1
+  fallCell(o) { const B = (o || this).board, n = B.length, r = Math.floor(this.rng() * n); for (let k = 0; k < n; k++) { const c = (r + k) % n; if (B[c]) return c; } return -1; }
   // 召喚・生成でデッキから1種を選ぶ（3.8.0〜）。by：乱数を使う Game（相手のロイヤルなど。省略時は自分）。
   //   deckWeights（祝福）がなければ pick と同じ（乱数1つ）。あれば重みで選ぶ（乱数1つ）
   deckPick(by) {
@@ -1932,6 +1935,7 @@ class Game {
       if (!g || this.over || !D || !D[e.f]) continue;
       if (e.block && g.oppBlocked(this, e.name)) continue;
       D[e.f](g, this, ...e.a);
+      this.emit('prism', { name: e.name }); // 受けた側にも合図（8.12.0〜。効果音）
     }
   }
   // 相手（o）のプラズマシールドがこのスキルを防いだか（判定は相手の乱数）
@@ -3496,6 +3500,7 @@ class CoopMatch {
     let n = 1;
     if (F.repeatOpp && F.repeatOpp(g)) { n = 2; g.note(`プリズム：${name}をもう1回`); }
     for (let k = 0; k < n; k++) fn(P, k);
+    if (n === 2) P.emit('prism', { name, coop: true }); // 相方の盤面にも合図（8.12.0〜。効果音）
     return n;
   }
   // 転移のSPモンスター：2つの入口に1体ずつ（mul：組み合わせの倍率、pips：合成前の出目）。ボーナスは倒したときの撃破SPで決まる
@@ -3760,9 +3765,10 @@ defineBoss('magician', { name: 'マジシャン', d: 1.12, cls: [6, 14], cd650: 
     apply(g, d, i) { g.onRemoved(d, 'info'); g.board[i] = null; } } },
   skill(g, b, nm) {
     const c = g.cfg;
-    if (b.cast % 2 === 0) { b.hp = Math.min(b.maxHp, b.hp + b.maxHp * (g.boss650 ? 0.2 : c.magicHeal)); g.note(`${nm}：再生`); return; }
+    if (b.cast % 2 === 0) { const h0 = b.hp; b.hp = Math.min(b.maxHp, b.hp + b.maxHp * (g.boss650 ? 0.2 : c.magicHeal)); g.note(`${nm}：再生`); g.emit('bossHeal', { enemy: b, amount: b.hp - h0 }); return; } // bossHeal：見た目の合図（8.12.0〜）
     // メテオ：落ちる場所を先に表示し、少し後に着弾
-    const cells = g.shuffle(g.diceCells()).slice(0, c.meteorN);
+    const cells = []; // 8.12.0〜：1個ずつ「さかのぼり重み」で選ぶ（同じマスが選ばれてもよい）。それまでは、ダイスのあるマスから均等に重複なし
+    for (let k = 0; k < c.meteorN; k++) { const i = g.fallCell(g); if (i >= 0) cells.push(i); }
     g.addPending('meteor', c.meteorDelay, cells, b, nm);
   } });
 defineBoss('leon', { name: 'レオン', d: 1.27, cls: [8, 99], cd650: 5,
@@ -4271,23 +4277,27 @@ defineDice('summon', { name: '召喚', rar: 'L', color: '#35a866', atk: [10, 10,
   } });
 
 // ---------- 相手に効くダイス（対戦で効果。練習では攻撃のみ） ----------
-// 暗殺：合成すると相手のランダムなダイス1つに暗殺を飛ばす（到達時間 cfg.assassinTime、着弾で出目−1、出目1なら消える）
+// 暗殺：合成すると相手のダイス1つに暗殺を飛ばす（着弾で出目−1、出目1なら消える）
+//   8.12.0〜：対象は「さかのぼり重み」（Game.fallCell）。到達時間は撃った側のクラスで決まる（対戦 1.2＋(10−クラス)÷10 秒、協力 1.2＋クラス×0.1 秒。それまでは設定 assassinTime 1.2秒）
 // 暗殺の色は見た目だけ（8.1.2〜 赤紫。それまでは灰色 #4a4a55。color はエンジンの指紋に入らない）
 defineDice('assassin', { name: '暗殺', rar: 'L', color: '#c2398a', atk: [10, 5, 10], spd: [0.8, -0.02], opp: true,
-  desc: '前方。合成すると相手のダイス1つに暗殺（到達時間の後に出目−1。その前に対象が変われば回避）。対戦のみ。',
-  params: { assassinTime: { def: 1.2, label: '暗殺：合成から着弾まで(秒・対戦)', step: 0.1, min: 0, ai: true,
-    log: g => g.match ? ` 暗殺${g.cfg.assassinTime}s` : '' } },   // △ 対戦：暗殺の合成から着弾までの秒
+  desc: '前方。合成すると相手のダイス1つに暗殺（到達時間〔1.2＋(10−クラス)÷10 秒〕の後に出目−1。その前に対象が変われば回避）。対戦のみ。',
   // 予告：合成した瞬間に対象が決まり、到達時間の後に着弾する。着弾前に対象が変わっていれば回避
   pendings: { assassin: { label: '暗殺', done: '暗殺で出目−1', mark: '暗殺', color: '#c04bff', fill: 'rgba(192,75,255,.22)',
     apply(g, d, i) { DICE.assassin.land(g, i); } } },
   onMerge(g) { g.castOpp('暗殺', o => this.send(g, o), { die: this.id, f: 'send' }); },
-  // 対象は合成した瞬間に決まり、相手（o）の盤面に予告（到達時間の後に着弾）
+  // 合成から着弾までの秒（8.12.0〜）：撃った側（g）の type（暗殺・ix10）のクラスで決まる。coop：協力（相方の出目上げ）
+  flightTime(g, type, coop) { const c = g.cls(type || 'assassin'); return Math.max(0, coop ? 1.2 + c * 0.1 : 1.2 + (10 - c) / 10); },
+  // 飛ばした合図（8.12.0〜。効果音など。撃った盤面と受ける盤面の両方に出す）
+  fired(g, o, skill, i) { g.emit('skillFired', { skill, cell: i, to: o }); o.emit('skillFired', { skill, cell: i, from: g }); },
+  // 対象は合成した瞬間に決まり（さかのぼり重み）、相手（o）の盤面に予告（到達時間の後に着弾）
   send(g, o) {
-    const cells = o.diceCells();
-    if (!cells.length) { g.note('暗殺：相手の盤面が空'); return; }
-    const i = g.pick(cells), d = o.board[i];
+    const i = g.fallCell(o);
+    if (i < 0) { g.note('暗殺：相手の盤面が空'); return; }
+    const d = o.board[i];
     g.note(`暗殺 → 相手の${o.cellName(i)} ${o.dieStr(d)}`);
-    o.addPending('assassin', g.cfg.assassinTime, [i], null, '相手', [d.id]);
+    o.addPending('assassin', this.flightTime(g, 'assassin'), [i], null, '相手', [d.id]);
+    this.fired(g, o, '暗殺', i);
   },
   // 着弾（g の盤面のマス i）：同じ種類のまま出目−1（出目1なら消える）。新しいダイスなので封印・沈黙は解ける
   land(g, i) {
@@ -4396,15 +4406,21 @@ defineDice('ix10', { name: 'ix10', rar: 'L', color: '#c4303e', atk: [50, 10, 20]
   effects: { ixHack: {
     str: d => d.ixHack ? 'ix' : '', digest: d => d.ixHack ? 'x' + Math.round(d.ixHack * 1000) : '',
     observe(g, d, o) { if (d.ixHack) o.ixHack = d.ixHack; }, publicObserve(d, o) { if (d.ixHack) o.ixHack = d.ixHack; } } },
-  onMerge(g) { g.castOpp('ix10', o => { if (!g.oppBlocked(o, 'ix10のハッキング')) this.strike(g, o); }, { die: this.id, f: 'strike', block: true, name: 'ix10のハッキング' }); },
-  strike(g, o) {
+  // 8.12.0〜：合成すると予告が出て、暗殺と同じ到達時間（ix10 のクラス）の後に着弾。着弾前にダイスが変われば外れる。プラズマ・バブルは着弾したときに判定。
+  //   対象：相手の各ダイスの重み1。いまハッキングされているダイスだけ 1−(合成前の出目)×0.1（それまでは、ハッキングされていないダイスから均等に選び、合成した瞬間に効いた）
+  pendings: { ix10: { label: 'ハッキング', done: 'ix10でハッキング', mark: 'ix10', color: '#e8203a', fill: 'rgba(232,32,58,.22)',
+    apply(g, d, i, p) { d.ixHack = p.v; g.note(`相手のix10：${g.cellName(i)}がハッキングされた（${Math.round(d.ixHack * 100)}%）`); g.emit('ixHacked', { cell: i, die: d }); } } },
+  onMerge(g, m) { g.castOpp('ix10', o => this.send(g, o, m.pips), { die: this.id, f: 'send', a: [m.pips] }); },
+  send(g, o, pips) {
     const all = o.diceCells();
     if (!all.length) { g.note('ix10：相手の盤面が空'); return; }
-    const free = all.filter(i => !o.board[i].ixHack), i = g.pick(free.length ? free : all), d = o.board[i];
-    if (o.bubbleBlock(d, '相手のix10のハッキング')) { g.note('ix10 → 相手のバブルが防いだ'); return; }
-    d.ixHack = g.stat('ix10', 'conv');
-    g.note(`ix10 → 相手の${o.cellName(i)} ${o.dieStr(d)}をハッキング（${Math.round(d.ixHack * 100)}%）`);
-    o.note(`相手のix10：${o.cellName(i)}がハッキングされた`);
+    const w = all.map(i => o.board[i].ixHack ? Math.max(0, 1 - (pips | 0) * 0.1) : 1), tot = w.reduce((a, b) => a + b, 0);
+    let r = g.rng() * tot, k = 0; while (k < all.length - 1 && r >= w[k]) { r -= w[k]; k++; }
+    const i = all[k], d = o.board[i], v = g.stat('ix10', 'conv');
+    g.note(`ix10 → 相手の${o.cellName(i)} ${o.dieStr(d)}をねらう（${Math.round(v * 100)}%）`);
+    o.addPending('ix10', DICE.assassin.flightTime(g, 'ix10'), [i], null, '相手のix10', [d.id]);
+    o.pending[o.pending.length - 1].v = v; // ハッキングの比率（撃ったときの値）
+    DICE.assassin.fired(g, o, 'ix10', i);
   } });
 // フロー：攻撃しない。盤面のフローの出目に応じて、相手トラックの敵を加速する（上限+1000%）
 defineDice('flow',     { name: 'フロー', rar: 'L', until: '6.7.2', color: '#4fa3d9', buff: true, opp: true, fl: [0.05, 0.005, 0], flPU: 0.01,
@@ -6831,14 +6847,15 @@ DICE[axaX('nuke')].nukeTick = function (g) { return DICE.nuke.deckTick.call(this
 // =====================================================================
 defineEnemy('spmon', { name: 'SPモンスター', speed: 0.37, d: 0.75, life: 0, sp: 1, hpMul: 1, noSend: true, noGhost: true }); // 協力の転移で出る（8.0.0〜）
 
+// 協力の暗殺（相方の出目上げ）：8.12.0〜 マスで当たる（予告のあとに入れ替わったダイスにも、ほかの暗殺で上がったダイスにも当たる）。
+//   出目7は出目が上がらないが、ダイスは更新される（ほかの「ダイス情報の更新」と同じことが起きる）。着弾のときマスが空なら空振り
 definePending('assassinUp', { label: '出目上げ', done: '出目+1', mark: '暗殺+', color: '#6fd06f', fill: 'rgba(111,208,111,.22)', friendly: true,
   apply(g, d, i) {
-    if (d.pips >= 7) return;
     g.onRemoved(d, 'info');
-    const nd = g.newDie(d.type, d.pips + 1);
+    const nd = g.newDie(d.type, Math.min(7, d.pips + 1));
     for (const E of DIE_EFFECT_LIST) if (E.carry) E.carry(g, d, nd);
     g.sealUpdate(nd); g.board[i] = nd;
-    g.emit('assassinUp', { cell: i, die: nd });
+    g.emit('assassinUp', { cell: i, die: nd, up: d.pips < 7 });
   } });
 
 // ix10 の協力の強化：攻撃力 +ixBoost（加算。陰陽などの攻撃力バフと足し算）
@@ -6862,12 +6879,13 @@ for (const t of ['transfer', 'transfer_650']) if (DICE[t]) DICE[t].coopMerge = f
   for (let k = 0; k < n; k++) M.spawnMeta(g, r.mul, r.boss, m.pips);
 };
 DICE.assassin.coopMerge = function (g, m) {
-  g.match.cast(g, '暗殺', P => {
-    const cells = P.diceCells().filter(i => P.board[i].pips < 7);
-    if (!cells.length) { g.note('暗殺：相方の盤面に上げられるダイスがない'); return; }
-    const i = g.pick(cells), d = P.board[i];
+  g.match.cast(g, '暗殺', P => { // 8.12.0〜：マスを「さかのぼり重み」で選ぶ（出目7も選ぶ）。到達時間 1.2＋クラス×0.1 秒
+    const i = g.fallCell(P);
+    if (i < 0) { g.note('暗殺：相方の盤面が空'); return; }
+    const d = P.board[i];
     g.note(`暗殺 → 相方の${P.cellName(i)} ${P.dieStr(d)}の出目を上げる`);
-    P.addPending('assassinUp', g.cfg.assassinTime, [i], null, '相方の暗殺', [d.id]);
+    P.addPending('assassinUp', DICE.assassin.flightTime(g, 'assassin', true), [i], null, '相方の暗殺', null);
+    DICE.assassin.fired(g, P, '暗殺', i);
   });
 };
 // 沈黙（8.9.0〜、ユーザー指定）：相方の盤面には何もしない。自分側の通路（合流前で自分の入口から来た敵）と、合流後の中央の通路にいる敵を、
@@ -14296,9 +14314,9 @@ for (const id of Object.keys(DECKS)) {
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.20.1';
+RD.RELEASE_VERSION = '0.21.0';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
-RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '0.23.0', fp: '20e26a7d4b27a5bb', hash: '4701f470a9808f3d' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
+RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '1.2.2', fp: '7c028ae82a9ee5b1', hash: '344c0d3115766e4b' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
 </script>
 <script>
 var RDR_DATA = (typeof RDR_DATA !== 'undefined' && RDR_DATA) || {};
@@ -14843,7 +14861,7 @@ RDR_DATA_FILE('catch', { version: '1.0.0', date: '2026-12-11' }, {
 });
 // ---- data/dice_info.js ----
 // ===== リリース版のデータ：ダイスの詳しい情報（カバンでタップしたときの窓） =====
-// 版 0.3.0・2026-12-13（0.19.13：協力の懸賞金・バブル・沈黙の説明をエンジン 0.22.2＝本筋 8.9.0 に合わせた）。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
+// 版 0.4.0・2026-12-15（0.21.0：暗殺・ix10 の説明をエンジン AnotherRD 1.2.2＝本筋 8.12.0 に合わせた。0.3.0 は 0.19.13：協力の懸賞金・バブル・沈黙）。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 //
 // dice：{ ダイスのID: { desc, st, detail, merge, pu, battle, coop } }
@@ -14861,7 +14879,7 @@ RDR_DATA_FILE('catch', { version: '1.0.0', date: '2026-12-11' }, {
 //   pu：POWER UP で上がるもの。書いていなければ、st の中で PUごと の値があるものを「名前 +値」で並べる（なければ defaults.puNone）
 //   battle・coop：対戦・協力での違い。どちらも書いていなければ defaults.same
 //   特性：エンジンのダイスの traits（名前・desc）をそのまま出す（ここには書かない）
-RDR_DATA_FILE('dice_info', { version: '0.3.0', date: '2026-12-13' }, {
+RDR_DATA_FILE('dice_info', { version: '0.4.0', date: '2026-12-15' }, {
   defaults: {
     merge: '同じ種類・同じ出目のダイスどうしで合成でき、出目が1つ上のランダムなダイスになる。',
     puNone: 'POWER UPで上がる性能はない。',
@@ -15001,8 +15019,8 @@ RDR_DATA_FILE('dice_info', { version: '0.3.0', date: '2026-12-13' }, {
       st: [['atk', '基本攻撃力', 'atk', ''], ['spd', '攻撃速度', 'spd', 's'], ['tgt', '攻撃対象', '=前方'], ['pct', '割合ダメージ', 'pct', '%'], ['time', '回転の周期（出目1）', 'period', 's'], ['time', '回転の周期', '=周期÷出目'], ['tgt', '割合ダメージの範囲', '=半径1.3マス']],
       detail: ['回転ごとに、範囲の敵すべてへ 今のHP×割合ダメージ。硬いボスほど効く。', 'POWER UPで回転の周期が1秒ずつ短くなる。'] },
     assassin: { desc: '合成すると、相手のダイス1つに[暗殺]を仕掛け、少したつとそのダイスの出目を1つ下げる。',
-      st: [['atk', '基本攻撃力', 'atk', ''], ['spd', '攻撃速度', 'spd', 's'], ['tgt', '攻撃対象', '=前方'], ['time', '着弾までの時間', '=1.2s'], ['opp', '出目を下げる', '=1つ']],
-      detail: ['着弾までに相手がそのダイスを合成・移動などで変えれば、暗殺は外れる。', 'バブルのダイスには防がれる。'],
+      st: [['atk', '基本攻撃力', 'atk', ''], ['spd', '攻撃速度', 'spd', 's'], ['tgt', '攻撃対象', '=前方'], ['time', '着弾までの時間（対戦）', '=1.2＋(10−クラス)÷10 s'], ['time', '着弾までの時間（協力）', '=1.2＋クラス×0.1 s'], ['opp', '出目を下げる', '=1つ']],
+      detail: ['ねらうダイスは、前（番号の小さいほう）に空きマスが多いダイスほど選ばれやすい。', '着弾までに相手がそのダイスを合成・移動などで変えれば、暗殺は外れる。', 'バブルのダイスには防がれる。', '協力では、ねらったマスに当たる（あとから入ったダイスにも当たる）。出目7のダイスにも当たるが、出目は上がらない。'],
       merge: '合成すると、ふつうの合成に加えて暗殺を仕掛ける。',
       battle: '対戦では、相手のダイスの出目を1つ下げる。', coop: '協力では、相方のダイス1つの出目を1つ上げる（同じく少したってから）。' },
     lightsword: { desc: '攻撃するたびに確率で[光の剣]を落とし、敵の今のHPの50%を削る。15%の確率で[天上の剣]のダイスとして生まれる。',
@@ -15065,9 +15083,9 @@ RDR_DATA_FILE('dice_info', { version: '0.3.0', date: '2026-12-13' }, {
       st: [['atk', '基本攻撃力', 'atk', ''], ['spd', '攻撃速度', 'spd', 's'], ['tgt', '攻撃対象', '=前方'], ['opp', '攻撃速度の低下', 'slow', '%'], ['opp', '効く相手', '=時間より出目の低いダイス']],
       detail: ['時間のダイスが何個もあれば、その分重なる。', '封印・沈黙中の時間のダイスは効かない。'],
       battle: '対戦では、相手のダイスを遅くする。', coop: '協力では、時間の出目以下の相方のダイスの攻撃速度を上げる。' },
-    ix10: { desc: '合成すると、相手のダイス1つを[ハッキング]する。ハッキングされたダイスの攻撃は、敵のHPを回復させてしまう。',
-      st: [['atk', '基本攻撃力', 'atk', ''], ['spd', '攻撃速度', 'spd', 's'], ['tgt', '攻撃対象', '=前方'], ['opp', 'HP転換比率', 'conv', '%']],
-      detail: ['ハッキングされたダイスは、与えるはずのダメージ×HP転換比率だけ敵を回復させる。', 'そのダイスが合成などで変わるまで続く。バブルには防がれる。'],
+    ix10: { desc: '合成すると、相手のダイス1つにハッキングを飛ばし、少したつと[ハッキング]する。ハッキングされたダイスの攻撃は、敵のHPを回復させてしまう。',
+      st: [['atk', '基本攻撃力', 'atk', ''], ['spd', '攻撃速度', 'spd', 's'], ['tgt', '攻撃対象', '=前方'], ['opp', 'HP転換比率', 'conv', '%'], ['time', '着弾までの時間（対戦）', '=1.2＋(10−クラス)÷10 s']],
+      detail: ['ハッキングされたダイスは、与えるはずのダメージ×HP転換比率だけ敵を回復させる。', 'そのダイスが合成などで変わるまで続く。着弾までに相手がそのダイスを変えれば外れる。バブル・プラズマシールドは着弾のときに防ぐ。', 'もうハッキングされているダイスは、合成した ix10 の出目が大きいほど選ばれにくい。'],
       merge: '合成すると、ふつうの合成に加えてハッキングする。',
       battle: '対戦では、相手のダイスをハッキングする。', coop: '協力では、相方の攻撃するダイス1つの攻撃力を、HP転換比率だけ上げる。' },
     sand: { desc: '一定時間ごとに、通路のランダムな位置に[砂]をまく。砂の上の敵は移動速度が下がる。',
@@ -15172,7 +15190,9 @@ RDR_DATA_FILE('dice_info', { version: '0.3.0', date: '2026-12-13' }, {
 //   0.19.12〜（1.8.0）：盾の音の delay を 200 → 300（さらに0.1秒遅らせる。ユーザー指定）。
 //   0.19.13〜（1.9.0）：協力の沈黙（合図 coopSilence。エンジン 0.22.2）でも沈黙の音（自分の盤面。光のプリズムの2回目は鳴らさない first）。テレポートの格納（合図 capture・die でしぼる）は
 //     音源 teleport.mp3（ユーザーの動画から。頭の無音 0.18秒を切った）。陰陽の極の調和の音を、とあのダイス（ax_omega）でも鳴らす（also）。
-RDR_DATA_FILE('se', { version: '1.9.0', date: '2026-12-13' }, {
+//   0.21.0〜（1.10.0。本筋の見本 1.1・エンジン AnotherRD 1.2.2＝本筋 8.12.0）：暗殺・ix10 の音を、着弾ではなく飛ばした瞬間（合図 skillFired。部品 1.1.0〜）に。
+//     撃った側にも受けた側（協力の相方）にも鳴る。ix10 は着弾が遅れるようになり、着弾の skillLanded が出ないため。プラズマシールドが防いだ音を相手にも（both）。
+RDR_DATA_FILE('se', { version: '1.10.0', date: '2026-12-15' }, {
   defaults: { on: true, vol: 40 },   // 最初の設定：音あり・音量40%（控えめ）
   master: 0.7,                       // 全体の大きさ（音量100%のときの大きさ）
   maxPerSec: 24,                     // 全部の音で1秒に鳴らす上限（これを超えたら鳴らさない）
@@ -15234,12 +15254,12 @@ RDR_DATA_FILE('se', { version: '1.9.0', date: '2026-12-13' }, {
     gachaL:   { ev: 'ui:gachaL', sound: 'gachaL',  group: 'ui', prio: 4, minGap: 100, maxPerSec: 4, blocks: { gem: 800 } },
     gem:      { ev: 'ui:gem',    sound: 'gem',     group: 'ui', prio: 2, minGap: 120, maxPerSec: 4 },
     // ---- 0.19.2：ダイスごと（自分の盤面で起きたこと）。組 dice は同じ瞬間に1つだけ、skill は妨害・ボスのスキル ----
-    assassinated: { ev: 'assassinated',  sound: 'assassin', group: 'assassin', prio: 3, minGap: 80,  maxPerSec: 8, both: true, noCap: true, label: '暗殺の着弾（自分・相手）' },
+    assassinated: { ev: 'skillFired',    sound: 'assassin', group: 'assassin', prio: 3, minGap: 80,  maxPerSec: 8, skill: ['暗殺'], noCap: true, label: '暗殺を飛ばした（自分・相手・協力の相方）' },   // 1.10.0〜（本筋の見本 1.1）：着弾ではなく飛ばした瞬間
     assassinUp:   { ev: 'assassinUp',    sound: 'assistUp', group: 'skill', prio: 2, minGap: 300,  maxPerSec: 3, label: '暗殺（協力の相方の出目上げ）' },
     royal:        { ev: 'skillLanded',   sound: 'convert',  group: 'royal', prio: 6, minGap: 80,  maxPerSec: 8, skill: ['ロイヤル'], both: true, noCap: true, label: 'ロイヤルの変換（自分・相手）' },
     silenced:     { ev: 'skillLanded',   sound: 'silence',  group: 'silence', prio: 5, minGap: 80,  maxPerSec: 8, skill: ['沈黙'], both: true, noCap: true, label: '沈黙（自分・相手）' },
     coopSilence:  { ev: 'coopSilence',   sound: 'silence',  group: 'silence', prio: 5, minGap: 80,  maxPerSec: 8, first: true, noCap: true, label: '協力の沈黙（自分側と中央の敵を止めた）' },   // 0.19.13〜
-    ix10:         { ev: 'skillLanded',   sound: 'ix10',     group: 'ix10', prio: 4, minGap: 80,  maxPerSec: 8, skill: ['ix10'], both: true, noCap: true, label: 'ix10 のハッキング（自分・相手）' },
+    ix10:         { ev: 'skillFired',    sound: 'ix10',     group: 'ix10', prio: 4, minGap: 80,  maxPerSec: 8, skill: ['ix10'], noCap: true, label: 'ix10 のハッキングを飛ばした（自分・相手）' },   // 1.10.0〜（本筋の見本 1.1）：着弾ではなく飛ばした瞬間
     coldWave:     { ev: 'coldWave',      sound: 'freeze',   group: 'dice', prio: 6, minGap: 1000, maxPerSec: 1, label: '吹雪の早い寒波（凍る）' },
     snowBurst:    { ev: 'snowBurst',     sound: 'freezeOne', group: 'dice', prio: 3, minGap: 250, maxPerSec: 3, label: '雪玉の破裂（凍る）' },
     lightsword:   { ev: 'pctHit',        sound: 'shing',    group: 'dice', prio: 4, minGap: 200,  maxPerSec: 4, src: 'lightsword', label: '光の剣が刺さった' },
@@ -15252,9 +15272,9 @@ RDR_DATA_FILE('se', { version: '1.9.0', date: '2026-12-13' }, {
     teleportCapture: { ev: 'capture',    sound: 'teleport', group: 'teleport', prio: 2, minGap: 90, maxPerSec: 8, die: ['teleport'], label: 'テレポートが敵を格納した' },   // 0.19.13〜：ヒットと同じ頻度まで
     crack:        { ev: 'crack',         sound: 'crack',    group: 'crack', prio: 1, minGap: 90,  maxPerSec: 8, label: '亀裂の弾が当たった（亀裂がまだ最大でなく、倒れなかった敵）' },   // 0.19.8〜：ヒットと同じ頻度まで（minGap 90・1秒に8回）。組は自分だけ
     blizzard:     { ev: 'fx',            sound: 'frozen',   group: 'dice', prio: 4, minGap: 2500, maxPerSec: 1, fx: 'blizSnow', label: '吹雪の減速の発動（7秒ごと）' },
-    prism:        { ev: 'prism',         sound: 'prism',    group: 'skill', prio: 4, minGap: 300, maxPerSec: 2, label: '光のプリズムの複製（対戦：2回目が出たとき）' },
+    prism:        { ev: 'prism',         sound: 'prism',    group: 'skill', prio: 4, minGap: 300, maxPerSec: 2, label: '光のプリズムの複製（2回目が出たとき。撃った側・受けた側・協力の相方）' },
     prismCoop:    { ev: 'note',          sound: 'prism',    group: 'skill', prio: 4, minGap: 300, maxPerSec: 2, note: 'プリズム：', when: 'coop', label: '光のプリズムの複製（協力の支援）' },
-    plasma:       { ev: 'fx',            sound: 'plasma',   group: 'skill', prio: 7, minGap: 300, maxPerSec: 3, fx: 'plasmaBlock', label: 'プラズマシールドが防いだ' },
+    plasma:       { ev: 'fx',            sound: 'plasma',   group: 'skill', prio: 7, minGap: 300, maxPerSec: 3, fx: 'plasmaBlock', both: true, label: 'プラズマシールドが防いだ（自分・相手）' },   // 1.10.0〜（本筋の見本 1.1）：相手にも
     shield:       { ev: 'shield',        sound: 'shield',   group: 'dice', prio: 2, minGap: 400,  maxPerSec: 2, delay: 300, label: '盾を置いた' },   // 0.19.8〜：遅らせて鳴らす（0.19.8 は0.2秒、0.19.12〜 0.3秒）
     // ---- 0.19.2：ボス（自分の盤面のボス。バジリスクの小ボスも） ----
     knight:       { ev: 'bossSkill',     sound: 'convert',  group: 'skill', prio: 6, minGap: 500,  maxPerSec: 2, boss: 'knight', label: 'ナイトの変換' },
@@ -15314,8 +15334,17 @@ RDR_DATA_FILE('bgm', { version: '1.2.0', date: '2026-12-12' }, {
 // 版 1.6.0・2026-12-11。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // versions：新しい版から順に。items は友人に見せる短い文（作業の細かい話は CHANGES_Release に書く）
-RDR_DATA_FILE('changes', { version: '1.29.0', date: '2026-12-14' }, {
+RDR_DATA_FILE('changes', { version: '1.30.0', date: '2026-12-15' }, {
   versions: [
+    { version: '0.21.0', date: '2026-12-15', items: [
+      '🗡 暗殺：ねらうダイスの選び方が変わりました（前に空きマスが多いダイスほどねらわれやすい）。着弾までの時間がクラスで変わります（対戦は高いクラスほど速く、協力は低いクラスほど速い）',
+      '💻 ix10：ハッキングが、暗殺と同じように少したってから着弾するようになりました（それまでにダイスを変えれば外れます）',
+      '☄ マジシャンのメテオ：落ちる場所の選び方が変わり、演出が大きくなりました。マジシャンの再生のときに緑に光ります',
+      '🎲 盤面のダイスが少し大きくなり、伝説とEXのダイスに枠の飾りが付きました',
+      '🔊 暗殺・ハッキングの音は、飛ばした瞬間に鳴るようになりました',
+      '⚙ 設定に「PU は最初の召喚のあとから」の入り切りが付きました',
+      '⚠ オンラインは2人とも 0.21.0 に更新してください（前の版の人とはつながりません）',
+    ] },
     { version: '0.20.1', date: '2026-12-14', items: [
       '🤝 オンライン協力：ゲストに、越えたウェーブの石が入らなかったのを直しました（これまでの分はもどりません）',
       '🎵 オンライン協力：ゲストの音楽が、ボスに合わせて変わるようになりました',
@@ -18724,7 +18753,7 @@ init();
 })();
 </script>
 <script>
-// ===== rdx_audio 1.0.1：ランダムダイスの効果音と BGM の部品（2026-12-13。リリース版 0.19.14 で release_se.js・release_bgm.js の芯を切り出した。1.0.1 は 2026-12-14） =====
+// ===== rdx_audio 1.1.1：ランダムダイスの効果音と BGM の部品（2026-12-13。リリース版 0.19.14 で release_se.js・release_bgm.js の芯を切り出した。1.0.1 は 2026-12-14・1.1.1 は 2026-12-15） =====
 // 本筋・アナザー・リリース版で同じものを使うための部品。エンジン（RD）の盤面の合図を g.on(合図) で聞いて鳴らすだけ（エンジンの状態は読むだけで、書き換えない）。
 //   この部品は、リリース版のもの（RDR・SAVE・release_*）を一切使わない。外に出すのは window.RDX_AUDIO の1つだけ。
 //   データ（どの場面でどの音・どのボスでどの曲）と、設定の置き場所・音源の置き場所・自分の盤面は、使う側が attach で渡す。
@@ -18759,11 +18788,13 @@ init();
 //   - 前半（芯）は DOM に頼らない（Node のテストでも動く：音を出すかわりに数を数える・曲の切り替えを記録する）。後半は画面。
 // 版：1.0.0（2026-12-13）リリース版 0.19.13 の release_se.js（data/se.js 1.9.0 の項目：skill・boss・src・enemy・fx・note・both・noCap・delay・first・die・also）と
 //     release_bgm.js（data/bgm.js 1.2.0：ホームの曲・デスウェーブの速さ）の芯をそのまま移した。聞こえる音は 0.19.13 と同じ。
+//     1.1.0（2026-12-15・本筋 8.12.0）：聞く合図に skillFired（妨害を飛ばした瞬間。エンジンが撃った盤面と受ける盤面の両方に出す）を足し、場面の skill を skillFired でも使えるように
+//     1.1.1（2026-12-15・リリース版 0.21.0）：本筋の 1.1.0 に、リリース版の 1.0.1（下）を足した版（本筋の 1.1.0 には 1.0.1 が入っていない。本筋に返す）
 // 版：1.0.1（2026-12-14。リリース版 0.20.1）BGM：waveStart が出ない盤面（オンライン協力のゲスト）でも、ウェーブ・ボスが変わったら曲を合わせる（postStep で 0.25 秒おき。why 'poll'）。
 //     waveStart が出る盤面（ホスト・対戦・練習）は今までと同じ切り替え（二重にしない）。試合が終わった盤面で鳴っていたら止める（overCheck。matchEnd が出ない盤面のため）。
 var RDX_AUDIO = (typeof window !== 'undefined' && window.RDX_AUDIO) || (function () {
 'use strict';
-const VERSION = '1.0.1';
+const VERSION = '1.1.1';
 const HAS_DOM = typeof document !== 'undefined';
 let O = null;                       // attach の opt（付いていなければ null）
 let D = {}, SC = {}, SO = {};       // 効果音のデータ（data/se.js）・場面・音
@@ -18778,7 +18809,7 @@ const SYNTHS = ['pop', 'pop2', 'tick', 'click', 'chime', 'chimeUp', 'coin', 'ala
   'slash', 'sparkle', 'mute', 'glitch', 'ice', 'shing', 'rumble', 'hum', 'bell', 'thud', 'boom', 'magic', 'blob', 'roll'];
 // 聞いてよいエンジンの合図（必要なものだけ）。'charging'・'harmonyOn'・'fx'・'note' は合図ではなく、盤面を読む（postStep ごと。読むだけ）
 const EVENTS = ['summon', 'diePlaced', 'merge', 'action', 'hit', 'deathWave', 'enrage', 'matchEnd', 'gameOver',
-  'assassinated', 'assassinUp', 'skillLanded', 'coldWave', 'snowBurst', 'pctHit', 'quake', 'quakeLevel', 'charging', 'chargeLevel',
+  'assassinated', 'assassinUp', 'skillLanded', 'skillFired', 'coldWave', 'snowBurst', 'pctHit', 'quake', 'quakeLevel', 'charging', 'chargeLevel',
   'yinyangHarmony', 'randomGrowth', 'crack', 'shield', 'bossSkill', 'enemySpawn', 'bossRoll',
   'prism', 'fx', 'note',
   'harmonyOn',
@@ -18812,7 +18843,7 @@ function seCheck() {
     if (s.pitch != null && s.pitch !== 'pips') err.push(`効果音：場面 ${k} の pitch は 'pips' だけ`);
     for (const b of Object.keys(s.blocks || {})) if (!SC[b]) err.push(`効果音：場面 ${k} の blocks「${b}」がない`);
     if (s.skill != null && !(Array.isArray(s.skill) && s.skill.length && s.skill.every(x => typeof x === 'string' && x))) err.push(`効果音：場面 ${k} の skill は文字の並び`);
-    if (s.skill != null && s.ev !== 'skillLanded') err.push(`効果音：場面 ${k} の skill は合図 skillLanded だけ`);
+    if (s.skill != null && s.ev !== 'skillLanded' && s.ev !== 'skillFired') err.push(`効果音：場面 ${k} の skill は合図 skillLanded・skillFired だけ`);
     for (const [f, ev] of [['boss', 'bossSkill'], ['src', 'pctHit'], ['enemy', 'enemySpawn']]) if (s[f] != null && (typeof s[f] !== 'string' || s.ev !== ev)) err.push(`効果音：場面 ${k} の ${f} は合図 ${ev} の文字だけ`);
     if (s.label != null && typeof s.label !== 'string') err.push(`効果音：場面 ${k} の label は文字`);
     if (s.ev === 'fx' && !(typeof s.fx === 'string' && s.fx)) err.push(`効果音：場面 ${k} は ev 'fx' なので fx（演出の種類）が要る`);
@@ -19611,6 +19642,8 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
 }
 </script>
 <script>
+// ダイス・マスを描く大きさ（マスの間隔 0.8 に対して。8.12.1〜 0.7→0.78。本家のようにダイスどうしの隙間を詰める。見た目だけ）
+var RD_CELL_K = 0.75; // アナザー 1.2.2〜 0.75（ユーザー指定。本筋 8.12.1 は 0.78）
 // ===== 見た目（スキン）：組み込みの登録物の描き方 =====
 // エンジン（1つ目の <script>）は見た目を知らない。ここで RD.defineView(kind, id, view) を使って、登録物に view を足す。
 // 新しいダイス・フィールドなどを足すときは、定義の中に view を書いてもよいし（プラグイン向き）、ここに足してもよい。
@@ -20430,7 +20463,7 @@ V('dice', 'blessdice', { c2: '#fff6dc', noDragon: true,
     const { ctx, X, Y, S } = p, B = g.vars.bless; if (!B) return;
     // 祝福のスロット（6.0.0ζ〜）：ダイスのないスロットは、金色の輪と光（ダイスがあるときは cellUnder で回る円弧）
     if (B.slots && B.slots.length) for (const i of B.slots) { if (g.board[i]) continue;
-      const [cx, cy] = g.cellXY(i), px = X(cx), py = Y(cy), s = 0.7 * S, a = p.now / 1200;
+      const [cx, cy] = g.cellXY(i), px = X(cx), py = Y(cy), s = RD_CELL_K * S, a = p.now / 1200;
       ctx.save(); ctx.globalAlpha = 0.85; ctx.strokeStyle = '#f0b429'; ctx.lineWidth = Math.max(1.5, 0.03 * S); ctx.setLineDash([0.08 * S, 0.06 * S]); ctx.lineDashOffset = -a * 0.4 * S;
       p.roundRect(px - s / 2 + 4, py - s / 2 + 4, s - 8, s - 8, 0.1 * S); ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle = 'rgba(255,214,90,.16)'; p.roundRect(px - s / 2 + 4, py - s / 2 + 4, s - 8, s - 8, 0.1 * S); ctx.fill();
@@ -20559,7 +20592,7 @@ function g2Gear(p, x, y, r, c, bg, n) { const ctx = p.ctx, ang = (p.now || perfo
   ctx.save(); ctx.fillStyle = c; gearShape(ctx, x, y, r * 1.0, 8, ang); ctx.fill();
   ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(x, y, r * 0.58, 0, 7); ctx.fill();
   ctx.strokeStyle = c; ctx.lineWidth = r * 0.14; ctx.beginPath(); ctx.arc(x, y, r * 0.36, 0, 7); ctx.stroke(); ctx.restore(); }
-V('dice', 'rd2gear', { c2: '#e6f1f4',
+V('dice', 'rd2gear', { noDeco: true, /* 伝説の枠の飾りを付けない（アナザー 1.2.1〜。ユーザー指定） */ c2: '#e6f1f4',
   glyph(p, x, y, r, c, c2, bg) { g2Gear(p, x, y, r, '#55636e', bg, p.die ? p.die.g2N : 1); } });
 // ギアセカンド：強化＝濃い黒、変速＝青、パワー＝赤。出目7（覚醒）は紫。上に青い宝石
 const G2_COL = ['#2e3239', '#2f55d0', '#c8452f'];
@@ -20572,7 +20605,7 @@ V('dice', 'gear2', { c2: '#dfe3ea',
   glyph(p, x, y, r, c, c2, bg) { g2Gear(p, x, y, r, c, kMix(c, '#ffffff', 0.55), p.die ? p.die.g2N : 1); },
   pipColor: () => '#2f6fd8' });
 // RD2コンボ（5.1.0〜）：白い面に青緑の枠、中央に楕円の輪。数字はコンボ数。右上の「超越」ボタンで極限へ
-V('dice', 'rd2combo', { c2: '#e9fbf8',
+V('dice', 'rd2combo', { noDeco: true, /* 伝説の枠の飾りを付けない（アナザー 1.2.1〜。ユーザー指定） */ c2: '#e9fbf8',
   glyph(p, x, y, r, c) { const ctx = p.ctx; ctx.strokeStyle = c; ctx.lineWidth = r * 0.3; ctx.beginPath(); ctx.ellipse(x, y, r * 0.95, r * 0.62, 0, 0, 7); ctx.stroke(); },
   badge: g => String((g.vars.rd2 && g.vars.rd2.combo) || 0),
   hud: g => { const R = g.vars.rd2 || { combo: 0 }; return R.trans ? { label: `極限(${R.base})`, value: Math.floor(R.stack) } : { label: 'RD2コンボ', value: R.combo }; } });
@@ -21280,9 +21313,9 @@ V('dice', 'ax_rukana_joker', Object.assign({}, AX_VIEW, { shortName: 'ジョー�
     const lg = ctx.createLinearGradient(x - r, y, x + r, y); ['#ff3a52', '#7a1030', '#3a0610', '#7a1030', '#ff3a52'].forEach((col, k) => lg.addColorStop(k / 4, col));
     ctx.strokeStyle = lg; ctx.beginPath(); ctx.ellipse(x - r * 0.42, y, r * 0.42, r * 0.34, 0, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.ellipse(x + r * 0.42, y, r * 0.42, r * 0.34, 0, 0, 7); ctx.stroke();
     ctx.fillStyle = '#ffffff'; ctx.strokeStyle = c; ctx.lineWidth = r * 0.08; ctx.beginPath(); ctx.arc(x, y, r * 0.17, 0, 7); ctx.fill(); ctx.stroke(); } }));
-V('dice', 'ax_rukana_royal', Object.assign({}, AX_VIEW, { shortName: 'ロイヤル', c2: '#f3dc8a',
-  glyph(p, x, y, r, c, c2) { const ctx = p.ctx; ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x - r * 0.8, y + r * 0.45); ctx.lineTo(x - r * 0.8, y - r * 0.35); ctx.lineTo(x - r * 0.4, y + r * 0.05); ctx.lineTo(x, y - r * 0.6); ctx.lineTo(x + r * 0.4, y + r * 0.05); ctx.lineTo(x + r * 0.8, y - r * 0.35); ctx.lineTo(x + r * 0.8, y + r * 0.45); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#b0123a'; ctx.fillRect(x - r * 0.8, y + r * 0.3, r * 1.6, r * 0.15); ctx.beginPath(); ctx.arc(x, y - r * 0.1, r * 0.14, 0, 7); ctx.fill(); } }));
+// ルカナのロイヤル：見た目はロイヤルと同じ（色・面・炎の羽の絵。アナザー 1.1.0〜）。ふちだけルカナの赤（ルカナのダイスの中の1つと分かるように）
+V('dice', 'ax_rukana_royal', Object.assign({}, RD.DICE.royal.view, { shortName: 'ロイヤル', rim: AX_RIM,
+  palette: () => ({ c: RD.DICE.royal.color, c2: RD.DICE.royal.view.c2 }) }));
 V('dice', 'ax_rukana_blood', Object.assign({}, AX_VIEW, { shortName: '血', c2: '#ff8a96',
   glyph(p, x, y, r, c) { const ctx = p.ctx; ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x, y - r * 0.95); ctx.bezierCurveTo(x + r * 0.15, y - r * 0.5, x + r * 0.7, y - r * 0.05, x + r * 0.62, y + r * 0.4);
     ctx.arc(x, y + r * 0.35, r * 0.62, 0.08, Math.PI - 0.08); ctx.bezierCurveTo(x - r * 0.7, y - r * 0.05, x - r * 0.15, y - r * 0.5, x, y - r * 0.95); ctx.fill();
@@ -22919,11 +22952,18 @@ function buildPU(){
     const T=game.trait(t); b.title=(DICE[t].name)+(T?'（特性：'+T.name+'）':'')+'\n'+(DICE[t].desc||'');
     const lb=RD.limitBreakOn(game.cfg,t); if(lb) b.title+='\n限界突破：'+DICE[t].limitBreak.desc;
     b.innerHTML=`<canvas class="pi"></canvas>${lb?LB_MARK:''}<span class="pcls">${game.cls(t)}</span>${T?`<span class="ptr" title="${T.name}">✦</span>`:''}<span class="plv"></span><span class="pcost"></span>`;
-    b.onclick=()=>{ if(rdrPuLocked()){ rdrPuHint(); return; } /* リリース版 0.15.1：最初の召喚まで PU を止める */ if(onl.sess) onl.sess.input('powerUp',t); else game.powerUp(t); }; box.appendChild(b);
+    b.onclick=()=>{ if(puLocked()){ puHint(); return; } if(onl.sess) onl.sess.input('powerUp',t); else game.powerUp(t); }; box.appendChild(b);
     iconDie(b.querySelector('canvas'), game, t); });
 }
+// PU は最初の召喚のあとから（8.11.0〜。リリース版から）：自分の盤面でまだ1回も召喚していないあいだは、自分の PU のボタン（充電の切り替えも）を押せない。
+//   止めるのは人が押すこのボタンだけ（AI・相手・協力の味方は game を直接動かすので掛からない）。新しいUIのときだけ。設定（リリース版は rdr_pulock）で入り切り、既定は入
+const PULOCK_KEY='rdr_pulock'; // アナザーの保存の名前（本筋は rd_pulock）
+function puLockOn(){ if(typeof RDR_UI_CFG!=='undefined' && RDR_UI_CFG.puLockUntilSummon===false) return false; /* リリース版 0.21.0〜 */ try{ return localStorage.getItem(PULOCK_KEY)!=='0'; }catch(e){ return true; } }
+function puLocked(){ return puLockOn() && document.body.classList.contains('nui-on') && !!game && !game.over && !(game.summonCount>0); }
+function puHint(){ nToast('まずダイスを召喚しよう', 1400); }
 function refreshPU(){
   refreshSpecial(); refreshPanel();
+  { const lk=puLocked(); for(const b of $('pu').children) if(b.classList.contains('pu-lock')!==lk) b.classList.toggle('pu-lock', lk); }
   for(const b of $('pu').children){const t=b.dataset.t, l=game.lv(t), c=game.puCost(t), D=DICE[t], mx=game.puMax(t);
     const lv=b._lv||(b._lv=b.querySelector('.plv')), co=b._co||(b._co=b.querySelector('.pcost')); if(!lv) continue;
     let lh, ch;
@@ -22931,20 +22971,13 @@ function refreshPU(){
     else { lh = l>=mx ? 'MAX' : `LV.${l}`; ch = l>=mx ? '' : `SP ${isFinite(c)?c:'-'}`; }
     if(lv.innerHTML!==lh){ lv.innerHTML=lh; lv.classList.toggle('max', lh==='MAX'); }
     if(co.textContent!==ch){ co.textContent=ch; co.style.visibility=ch?'':'hidden'; }
-    { const dis = l>=mx || !isFinite(c) || game.sp<c || game.over; if(b.disabled!==dis) b.disabled=dis; }
-    { const lk = rdrPuLocked(); if(b.classList.contains('rdr-lock')!==lk) b.classList.toggle('rdr-lock', lk); } }
+    { const dis = l>=mx || !isFinite(c) || game.sp<c || game.over; if(b.disabled!==dis) b.disabled=dis; } }
 }
-// リリース版 0.15.1：この試合で自分がまだ1回も召喚していない間は、PU（充電の切り替えも）を止める
-function rdrPuLocked(){ return RDR_UI_CFG.puLockUntilSummon!==false && !!game && !game.over && !(game.summonCount>0); }
-// 案内は自分の窓で、召喚ボタンの上に出す（押す邪魔をしないように、タップは下へ通す）
-function rdrPuHint(){ let t=$('rdrPuHint'); if(!t){ t=document.createElement('div'); t.id='rdrPuHint'; t.className='n-toast'; document.body.appendChild(t); }
-  const s=$('bSum'), r=s&&s.getBoundingClientRect(); t.style.bottom = r&&r.height ? Math.round(window.innerHeight-r.top+8)+'px' : '';
-  t.textContent='まずダイスを召喚しよう'; t.style.display='block'; clearTimeout(rdrPuHint.h); rdrPuHint.h=setTimeout(()=>{ t.style.display='none'; },1600); }
 // ダイスの絵を小さなキャンバスに描く（PUボタン・相手のデッキ）（3.10.0〜）。出目なし
 function iconDie(c, g, t, pips){
   const w=c.clientWidth||48, h=c.clientHeight||w, dpr=window.devicePixelRatio||1; c.width=w*dpr; c.height=h*dpr;
   const x=c.getContext('2d'); x.setTransform(dpr,0,0,dpr,0,0); x.clearRect(0,0,w,h);
-  const sv=[ctx,S,W,H,FLIP]; ctx=x; S=Math.min(w,h)/0.78; W=w; H=h; FLIP=false;
+  const sv=[ctx,S,W,H,FLIP]; ctx=x; S=Math.min(w,h)/0.78*0.7/RD_CELL_K; W=w; H=h; FLIP=false; // 小さな絵の大きさは今までどおり（8.12.1〜 ダイスを大きくした分を戻す）
   const d={type:t,pips:pips||0,id:-1}; seen.set(d,0);
   try{ drawDie(g,d,w/2,h/2+0.02*S,-1); }catch(e){} finally{ [ctx,S,W,H,FLIP]=sv; }
 }
@@ -23136,7 +23169,7 @@ function paintCells(TH, FV){
     ctx.fillStyle=TH.panel; roundRect(xa,ya,4.1*S,2.4*S,0.15*S); ctx.fill();
     if(TH.panelBorder){ ctx.strokeStyle=TH.panelBorder; ctx.lineWidth=0.05*S; roundRect(xa-0.03*S,ya-0.03*S,4.16*S,2.46*S,0.17*S); ctx.stroke(); } } }
   for(let i=0;i<15;i++){
-    const cx=COL_X[i%5], cy=ROW_Y[Math.floor(i/5)]; const s=0.7*S, x0=X(cx)-s/2, y0=Y(cy)-s/2;
+    const cx=COL_X[i%5], cy=ROW_Y[Math.floor(i/5)]; const s=RD_CELL_K*S, x0=X(cx)-s/2, y0=Y(cy)-s/2;
     ctx.fillStyle=TH.cell; roundRect(x0,y0,s,s,0.1*S); ctx.fill(); ctx.strokeStyle=TH.stroke; ctx.lineWidth=1; ctx.stroke();
     ctx.save(); roundRect(x0,y0,s,s,0.1*S); ctx.clip(); ctx.fillStyle='rgba(60,70,90,.07)'; ctx.fillRect(x0,y0,s,0.06*S); ctx.restore(); // 上側の影（くぼみ）
   }
@@ -23207,6 +23240,13 @@ function drawBoard(g, main, agent){
     if(BV&&BV.draw){ // ボス・小ボス・分裂体・転移ボス：ボスの姿（3.4.0〜）。状態は外側の輪で示す
       const sr=r*(e.kind==='boss'?1.08:0.95);
       ctx.save(); BV.draw(P,X(x),Y(y),sr,e); ctx.restore();
+      { const ht=healFx.get(e); if(ht!=null){ const q=(performance.now()-ht)/900; if(q<1){ // 再生：体が緑に光る（0.9秒）
+        ctx.save(); ctx.globalCompositeOperation='lighter'; ctx.globalAlpha=(1-q)*(0.75+0.25*Math.sin(q*18));
+        const R=sr*(1.05+0.35*q), gr=ctx.createRadialGradient(X(x),Y(y),sr*0.2,X(x),Y(y),R); gr.addColorStop(0,'rgba(120,255,140,.85)'); gr.addColorStop(0.7,'rgba(60,220,100,.45)'); gr.addColorStop(1,'rgba(40,200,90,0)');
+        ctx.fillStyle=gr; ctx.beginPath(); ctx.arc(X(x),Y(y),R,0,7); ctx.fill();
+        ctx.strokeStyle='rgba(160,255,170,.9)'; ctx.lineWidth=Math.max(1.5,0.04*S); ctx.beginPath(); ctx.arc(X(x),Y(y),sr*(1+0.6*q),0,7); ctx.stroke();
+        for(let k=0;k<5;k++){ const a=k*1.26+q*2, d=sr*(0.4+0.5*((k*0.37)%1)), yy=Y(y)+sr*0.5-q*sr*1.6-k*0.03*S; ctx.fillStyle='rgba(170,255,180,.9)'; ctx.font=`900 ${0.16*S}px sans-serif`; ctx.textAlign='center'; ctx.fillText('+',X(x)+Math.cos(a)*d,yy); }
+        ctx.restore(); } } }
       const ring=(col,w,k)=>{ ctx.strokeStyle=col; ctx.lineWidth=w; ctx.beginPath(); ctx.arc(X(x),Y(y),sr*k,0,7); ctx.stroke(); };
       if(e.kind==='mini') ring('#d17ab8',Math.max(1.5,0.03*S),1.02);
       { // ボスのHPバー（8.4.0〜）：姿の上（ひっくり返した盤面では下）。ボス・小ボス・分裂体・転移ボス
@@ -23262,13 +23302,13 @@ function drawBoard(g, main, agent){
   else paintCells(TH,FV);
   checkActivation(g);
   if(FV.cell) for(let i=0;i<15;i++){
-    const [cx,cy]=g.cellXY(i); const s=0.7*S, x0=X(cx)-s/2, y0=Y(cy)-s/2;
+    const [cx,cy]=g.cellXY(i); const s=RD_CELL_K*S, x0=X(cx)-s/2, y0=Y(cy)-s/2;
     FV.cell(P,g,i,{x0,y0,s,px:X(cx),py:Y(cy),empty:!g.board[i]}); // マスの効果（楽園の会心マスなど）
   }
   // ダイスの下・盤面の上のレイヤー（極限の出目7の魔法陣。5.1.0〜）
   for(let i=0;i<15;i++){ const d=g.board[i], UV=d&&DICE[d.type].view; if(UV&&UV.underDie&&!(hd&&hd.cell===i)&&!(adr&&adr.from===i)){ const [cx,cy]=g.cellXY(i); UV.underDie(P,g,d,X(cx),Y(cy)); } }
   for(let i=0;i<15;i++){
-    const [cx,cy]=g.cellXY(i); const s=0.7*S, x0=X(cx)-s/2, y0=Y(cy)-s/2;
+    const [cx,cy]=g.cellXY(i); const s=RD_CELL_K*S, x0=X(cx)-s/2, y0=Y(cy)-s/2;
     const d=g.board[i];
     { const src = hd ? hd.cell : (main && sel>=0 ? sel : -1); // 持ち上げた（選んだ）ダイスがあるとき、重ねられないダイスは暗く（3.10.4〜）
       DIM_DIE = src>=0 && i!==src && !!d && !g.canAct(src,i); }
@@ -23307,6 +23347,13 @@ function drawBoard(g, main, agent){
       px=hd.rx+(hx-hd.rx)*e; py=hd.ry+(hy-hd.ry)*e;
       if(k>=1) drag=null;
     }
+    // ごく軽いモーションブラー（8.12.1〜）：直前（約70ミリ秒）の位置に、薄い残像を2〜3枚。止まっていれば出ない
+    { const now=performance.now(), T=hd.trail||(hd.trail=[]); T.push({x:px,y:py,t:now}); while(T.length && now-T[0].t>70) T.shift();
+      const last=T.length>1?T[0]:null;
+      if(last && Math.hypot(px-last.x,py-last.y)>0.06*S){ ctx.save();
+        for(let k=0;k<T.length-1;k+=Math.max(1,Math.floor((T.length-1)/3))){ const p=T[k], a=(1-(now-p.t)/70); if(a<=0) continue;
+          ctx.globalAlpha=0.16*a; drawDie(g,hd.die,p.x,p.y,hd.cell); }
+        ctx.restore(); } }
     ctx.save(); ctx.shadowColor='rgba(0,0,0,.5)'; ctx.shadowBlur=12; drawDie(g,hd.die,px,py,hd.cell); ctx.restore();
   }
   // AIのドラッグ：元のマスから相手のマスへ、ドラッグ時間をかけて動かす（離した時点で合成などが起きる）
@@ -23315,12 +23362,12 @@ function drawBoard(g, main, agent){
     const [fx,fy]=g.cellXY(adr.from), [tx,ty]=hs?[hs.x,hs.y]:g.cellXY(adr.to);
     const k=Math.max(0,Math.min(1,(g.t-adr.start)/Math.max(1e-6,adr.end-adr.start))), e=k<0.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
     const px=X(fx)+(X(tx)-X(fx))*e, py=Y(fy)+(Y(ty)-Y(fy))*e;
-    ctx.save(); ctx.strokeStyle='rgba(123,216,143,.9)'; ctx.lineWidth=2; const s=0.7*S; roundRect(X(tx)-s/2+1,Y(ty)-s/2+1,s-2,s-2,0.1*S); ctx.stroke();
+    ctx.save(); ctx.strokeStyle='rgba(123,216,143,.9)'; ctx.lineWidth=2; const s=RD_CELL_K*S; roundRect(X(tx)-s/2+1,Y(ty)-s/2+1,s-2,s-2,0.1*S); ctx.stroke();
     ctx.shadowColor='rgba(0,0,0,.5)'; ctx.shadowBlur=12; drawDie(g,g.board[adr.from],px,py,adr.from); ctx.restore();
   }
   // スキルの予告（ハッキング・メテオ・相手の暗殺）
   for(const p of g.pending){ const left=Math.max(0,p.at-g.t);
-    for(const i of p.cells){ const [cx,cy]=g.cellXY(i); const s=0.74*S;
+    for(const i of p.cells){ const [cx,cy]=g.cellXY(i); const s=(RD_CELL_K+0.04)*S;
       const PD=PENDING[p.kind]; ctx.save(); ctx.setLineDash([5,4]); ctx.lineWidth=3; ctx.strokeStyle=PD.color||'#ff3b3b';
       roundRect(X(cx)-s/2,Y(cy)-s/2,s,s,0.12*S); ctx.stroke(); ctx.restore();
       ctx.fillStyle=PD.fill||'rgba(255,59,59,.25)'; roundRect(X(cx)-s/2,Y(cy)-s/2,s,s,0.12*S); ctx.fill();
@@ -23344,18 +23391,21 @@ function drawBoard(g, main, agent){
 // 狙われたダイスには、合成した瞬間から照準の輪が回る。玉は着いたらそのダイスの上で止まり、着弾（到達時間）まで脈打つ。着弾で×の光。
 // 対象が合成などで変わって回避されたら、玉は消える。自分の盤面とほかの盤面は別のキャンバスなので、2つの盤面のあいだは ASN.gap マス分の見えない区間として時間だけ進める。
 // 合成元が分からない予告（光のプリズムの2回目など）は、盤面の端から飛んでくる。協力の暗殺（相方の出目上げ）も同じ見た目で、着いたときの光は緑。
-const ASN={ launch:0.08, speed:15, gap:1.0, kinds:{ assassin:1, assassinUp:1 }, flights:[], geom:new WeakMap(), lastMerge:new WeakMap(), pSeen:new WeakSet(), bursts:new WeakMap() };
-function asnOrb(x,y,r,a){ ctx.save(); ctx.globalAlpha*=a;
-  const g2=ctx.createRadialGradient(x,y,0,x,y,r*1.9); g2.addColorStop(0,'rgba(255,80,200,.55)'); g2.addColorStop(1,'rgba(255,80,200,0)'); ctx.fillStyle=g2; ctx.beginPath(); ctx.arc(x,y,r*1.9,0,7); ctx.fill();
-  const g1=ctx.createRadialGradient(x-r*0.35,y-r*0.35,r*0.1,x,y,r); g1.addColorStop(0,'#ff9de6'); g1.addColorStop(0.6,'#e831b4'); g1.addColorStop(1,'#a3127d'); ctx.fillStyle=g1; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill();
-  ctx.strokeStyle='rgba(255,230,248,.9)'; ctx.lineWidth=Math.max(1.2,r*0.16); ctx.lineCap='round'; const q=r*0.38;
+// 8.12.0〜：対戦の ix10 も予告になったので、同じ飛び方で赤い玉（ASN.pal）
+const ASN={ launch:0.08, speed:15, gap:1.0, kinds:{ assassin:'pink', assassinUp:'pink', ix10:'red' },
+  pal:{ pink:{ glow:'255,80,200', c0:'#ff9de6', c1:'#e831b4', c2:'#a3127d', x:'rgba(255,230,248,.9)', tr:'255,60,190', ring:'rgba(236,60,190,.95)' },
+        red:{ glow:'255,50,70', c0:'#ffb0b8', c1:'#e8203a', c2:'#7d0f1c', x:'rgba(255,235,238,.9)', tr:'232,32,58', ring:'rgba(232,32,58,.95)' } }, flights:[], geom:new WeakMap(), lastMerge:new WeakMap(), pSeen:new WeakSet(), bursts:new WeakMap() };
+function asnOrb(x,y,r,a,pc){ const C=pc||ASN.pal.pink; ctx.save(); ctx.globalAlpha*=a;
+  const g2=ctx.createRadialGradient(x,y,0,x,y,r*1.9); g2.addColorStop(0,`rgba(${C.glow},.55)`); g2.addColorStop(1,`rgba(${C.glow},0)`); ctx.fillStyle=g2; ctx.beginPath(); ctx.arc(x,y,r*1.9,0,7); ctx.fill();
+  const g1=ctx.createRadialGradient(x-r*0.35,y-r*0.35,r*0.1,x,y,r); g1.addColorStop(0,C.c0); g1.addColorStop(0.6,C.c1); g1.addColorStop(1,C.c2); ctx.fillStyle=g1; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill();
+  ctx.strokeStyle=C.x; ctx.lineWidth=Math.max(1.2,r*0.16); ctx.lineCap='round'; const q=r*0.38;
   ctx.beginPath(); ctx.moveTo(x-q,y-q); ctx.lineTo(x+q,y+q); ctx.moveTo(x+q,y-q); ctx.lineTo(x-q,y+q); ctx.stroke(); ctx.restore(); }
-function asnTrail(x0,y0,x1,y1,r){ ctx.save(); const gr=ctx.createLinearGradient(x0,y0,x1,y1); gr.addColorStop(0,'rgba(255,60,190,0)'); gr.addColorStop(1,'rgba(255,60,190,.85)');
+function asnTrail(x0,y0,x1,y1,r,pc){ const C=pc||ASN.pal.pink; ctx.save(); const gr=ctx.createLinearGradient(x0,y0,x1,y1); gr.addColorStop(0,`rgba(${C.tr},0)`); gr.addColorStop(1,`rgba(${C.tr},.85)`);
   ctx.strokeStyle=gr; ctx.lineCap='round'; ctx.lineWidth=r*0.9; ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke(); ctx.restore(); }
 function hookAssassin(g){
-  g.on('merge',m=>{ if(m.types.some(t=>RD.aiType(t)==='assassin'||(RD.DICE[t]&&RD.DICE[t].axBase==='assassin'))) ASN.lastMerge.set(g,{ cell:m.to, now:performance.now() }); });
+  g.on('merge',m=>{ if(m.types.some(t=>{ const a=RD.aiType(t), b=RD.DICE[t]&&RD.DICE[t].axBase; return a==='assassin'||a==='ix10'||b==='assassin'||b==='ix10'; })) ASN.lastMerge.set(g,{ cell:m.to, now:performance.now() }); }); // アヤの暗殺・ix10 も（アナザー）
   const burst=(cell,col)=>{ const b=ASN.bursts.get(g)||[]; b.push({cell,col,now:performance.now()}); ASN.bursts.set(g,b); };
-  g.on('assassinated',({cell})=>burst(cell,'255,60,190')); g.on('assassinUp',({cell})=>burst(cell,'111,208,111'));
+  g.on('assassinated',({cell})=>burst(cell,'255,60,190')); g.on('assassinUp',({cell})=>burst(cell,'111,208,111')); g.on('ixHacked',({cell})=>burst(cell,'232,32,58'));
 }
 function drawAssassin(g, main){
   const now=performance.now(), cells=[]; for(let i=0;i<15;i++){ const [cx,cy]=g.cellXY(i); cells.push([X(cx),Y(cy)]); }
@@ -23363,7 +23413,7 @@ function drawAssassin(g, main){
   // 新しい暗殺の予告 → 弾を作る
   for(const p of g.pending){ if(!ASN.kinds[p.kind] || ASN.pSeen.has(p)) continue; ASN.pSeen.add(p);
     const src=g.coop?g.partner:g.opp; const rec=src&&ASN.lastMerge.get(src);
-    const ok=rec && now-rec.now<400; ASN.flights.push({ p, tgt:g, src, cell:p.cells[0], srcCell:ok?rec.cell:null, t0:ok?rec.now:now }); }
+    const ok=rec && now-rec.now<400; ASN.flights.push({ p, tgt:g, src, cell:p.cells[0], srcCell:ok?rec.cell:null, t0:ok?rec.now:now, pc:ASN.pal[ASN.kinds[p.kind]] }); }
   ASN.flights=ASN.flights.filter(f=>f.tgt.pending.includes(f.p) && now-f.t0<20000);
   for(const f of ASN.flights){ if(f.src!==g && f.tgt!==g) continue;
     const SG=ASN.geom.get(f.src), TG=ASN.geom.get(f.tgt); if(!TG) continue;
@@ -23374,20 +23424,20 @@ function drawAssassin(g, main){
     const L1=hasSrc?Math.hypot(fx*SG.W-sx,se-sy)/SG.S:0, L2=Math.hypot(fx*TG.W-tx,te-ty)/TG.S;
     const el=(now-f.t0)/1000, sd=(el-(hasSrc?ASN.launch:0))*ASN.speed, r=0.17*S;
     if(g===f.src && hasSrc){
-      if(sd<0){ const k=el/ASN.launch; asnOrb(sx,sy,0.12*S+0.2*S*k,1); }
+      if(sd<0){ const k=el/ASN.launch; asnOrb(sx,sy,0.12*S+0.2*S*k,1,f.pc); }
       else if(sd<L1){ const k=sd/L1, x=sx+(fx*SG.W-sx)*k, y=sy+(se-sy)*k, kb=Math.max(0,(sd-1.3)/L1);
-        asnTrail(sx+(fx*SG.W-sx)*kb, sy+(se-sy)*kb, x, y, r); asnOrb(x,y,r+0.15*S*Math.max(0,1-sd/0.6),1); }
+        asnTrail(sx+(fx*SG.W-sx)*kb, sy+(se-sy)*kb, x, y, r, f.pc); asnOrb(x,y,r+0.15*S*Math.max(0,1-sd/0.6),1,f.pc); }
     }
     if(g===f.tgt){
       const d2=sd-L1-(hasSrc?ASN.gap:0);
       // 照準：予告が出た瞬間から回る輪
-      ctx.save(); ctx.translate(tx,ty); ctx.rotate(el*2.2); ctx.strokeStyle='rgba(236,60,190,.95)'; ctx.lineWidth=0.045*S;
+      ctx.save(); ctx.translate(tx,ty); ctx.rotate(el*2.2); ctx.strokeStyle=(f.pc||ASN.pal.pink).ring; ctx.lineWidth=0.045*S;
       ctx.beginPath(); ctx.arc(0,0,0.3*S,0,7); ctx.stroke();
       for(let k=0;k<4;k++){ ctx.rotate(Math.PI/2); ctx.beginPath(); ctx.moveTo(0,-0.38*S); ctx.lineTo(0,-0.2*S); ctx.stroke(); }
       ctx.restore();
       if(d2>=0 && d2<L2){ const k=d2/L2, x=fx*TG.W+(tx-fx*TG.W)*k, y=te+(ty-te)*k, kb=Math.max(0,(d2-1.3)/L2);
-        asnTrail(fx*TG.W+(tx-fx*TG.W)*kb, te+(ty-te)*kb, x, y, r); asnOrb(x,y,r,1); }
-      else if(d2>=L2){ const pu=1+0.08*Math.sin(el*14); asnOrb(tx,ty,r*1.1*pu,1); } // 着いたら止まって脈打つ
+        asnTrail(fx*TG.W+(tx-fx*TG.W)*kb, te+(ty-te)*kb, x, y, r, f.pc); asnOrb(x,y,r,1,f.pc); }
+      else if(d2>=L2){ const pu=1+0.08*Math.sin(el*14); asnOrb(tx,ty,r*1.1*pu,1,f.pc); } // 着いたら止まって脈打つ
     }
   }
   // 着弾の光（×が広がって消える）
@@ -23433,11 +23483,11 @@ function drawSkillFx(g){
       if(!PM.has(key)) PM.set(key,{ kind:p.kind, at:p.at, cells:p.cells.slice(), t0:g.t });
       for(const i of p.cells){ const [x,y]=cell(i), left=p.at-g.t, el=g.t-PM.get(key).t0;
         if(p.kind==='meteor'){
-          ctx.save(); const pu=1+0.06*Math.sin(el*10); ctx.strokeStyle='rgba(240,60,50,.95)'; ctx.lineWidth=0.06*S; ctx.beginPath(); ctx.arc(x,y,0.3*S*pu,0,7); ctx.stroke();
-          ctx.globalAlpha=0.35; ctx.fillStyle='#ff5a3a'; ctx.beginPath(); ctx.arc(x,y,0.3*S*pu,0,7); ctx.fill(); ctx.restore();
-          if(left<SKX.fall){ const k=1-Math.max(0,left)/SKX.fall, sx=x+1.7*S, sy=y-2.6*S, mx=sx+(x-sx)*k*k, my=sy+(y-sy)*k*k; ctx.save(); skxMeteor(mx,my,x-sx,y-sy,0.17*S); ctx.restore(); }
+          ctx.save(); const pu=1+0.06*Math.sin(el*10); ctx.strokeStyle='rgba(240,60,50,.95)'; ctx.lineWidth=0.06*S; ctx.beginPath(); ctx.arc(x,y,0.4*S*pu,0,7); ctx.stroke(); // 8.12.0〜 大きく（輪 0.3→0.4 マス、隕石 0.17→0.25 マス、爆発も約1.5倍。判定は同じ）
+          ctx.globalAlpha=0.35; ctx.fillStyle='#ff5a3a'; ctx.beginPath(); ctx.arc(x,y,0.4*S*pu,0,7); ctx.fill(); ctx.restore();
+          if(left<SKX.fall){ const k=1-Math.max(0,left)/SKX.fall, sx=x+1.7*S, sy=y-2.6*S, mx=sx+(x-sx)*k*k, my=sy+(y-sy)*k*k; ctx.save(); skxMeteor(mx,my,x-sx,y-sy,0.25*S); ctx.restore(); }
         } else { // ハッキング：ノイズのブロックと 0/1
-          ctx.save(); const s=0.7*S; ctx.beginPath(); ctx.rect(x-s/2,y-s/2,s,s); ctx.clip();
+          ctx.save(); const s=RD_CELL_K*S; ctx.beginPath(); ctx.rect(x-s/2,y-s/2,s,s); ctx.clip();
           const f=Math.floor(el*14);
           for(let k=0;k<7;k++){ const h=((f*31+k*17)%7)/7, w=(0.2+((f*13+k*7)%5)/8)*s; ctx.fillStyle=k%2?'rgba(255,40,60,.45)':'rgba(10,10,20,.5)'; ctx.fillRect(x-s/2+((f*7+k*11)%9)/9*s-w/2, y-s/2+h*s, w, s*0.06); }
           ctx.font=`bold ${0.13*S}px monospace`; ctx.textAlign='center'; ctx.fillStyle='rgba(255,90,110,.9)';
@@ -23463,12 +23513,13 @@ function drawSkillFx(g){
         ctx.restore(); } }
     else if(o.k==='boom'){ const T=1.3; if(el>=T) continue; keep.push(o); const [x,y]=cell(o.cell);
       ctx.save();
-      if(el<0.45){ const q=el/0.45; ctx.globalAlpha=1-q*0.4; const R=(0.25+0.35*q)*S;
+      const MB=1.47; // 8.12.0〜 爆発を約1.5倍
+      if(el<0.45){ const q=el/0.45; ctx.globalAlpha=1-q*0.4; const R=(0.25+0.35*q)*S*MB;
         const gr=ctx.createRadialGradient(x,y,0,x,y,R); gr.addColorStop(0,'#fff2b0'); gr.addColorStop(0.35,'#ffa51f'); gr.addColorStop(0.75,'#d9561a'); gr.addColorStop(1,'rgba(150,60,20,0)');
         ctx.fillStyle=gr; ctx.beginPath(); ctx.arc(x,y,R,0,7); ctx.fill();
-        ctx.fillStyle='#e88b1c'; for(let k=0;k<8;k++){ const a=k*0.785+0.3, d=R*(0.9+0.3*q); ctx.beginPath(); ctx.arc(x+Math.cos(a)*d,y+Math.sin(a)*d,0.06*S*(1-q),0,7); ctx.fill(); } }
+        ctx.fillStyle='#e88b1c'; for(let k=0;k<8;k++){ const a=k*0.785+0.3, d=R*(0.9+0.3*q); ctx.beginPath(); ctx.arc(x+Math.cos(a)*d,y+Math.sin(a)*d,0.06*S*MB*(1-q),0,7); ctx.fill(); } }
       const q2=Math.max(0,(el-0.15)/(T-0.15)); ctx.globalAlpha=Math.min(1,el/0.2)*(1-q2)*0.85; // 煙
-      for(let k=0;k<6;k++){ const a=k*1.05+0.5, d=(0.1+0.22*q2)*S, r=(0.13+0.08*(k%3))*S*(0.7+0.5*q2); ctx.fillStyle=el<0.6?(k%2?'#7a4a2a':'#5b3a26'):'#2a2422';
+      for(let k=0;k<6;k++){ const a=k*1.05+0.5, d=(0.1+0.22*q2)*S*MB, r=(0.13+0.08*(k%3))*S*MB*(0.7+0.5*q2); ctx.fillStyle=el<0.6?(k%2?'#7a4a2a':'#5b3a26'):'#2a2422';
         ctx.beginPath(); ctx.arc(x+Math.cos(a)*d,y+Math.sin(a)*d-q2*0.15*S,r,0,7); ctx.fill(); }
       ctx.restore(); }
     else if(o.k==='hack'){ const T=0.7; if(el>=T) continue; keep.push(o); const [x,y]=cell(o.cell), q=el/T;
@@ -23523,6 +23574,7 @@ const DMG_FS=0.6;               // ダメージの数字の大きさ（3.10.1 �
 let shotPip=new WeakMap();   // 弾 → {cell, n（出目）, k（点の番号）}
 let pipFlash=new Map();      // ダイスID → {k, t}：最後に弾を出した点（ゲームごと）
 let pipNext=new Map();       // ダイスID → 次に弾を出す点の番号（ゲームごと）
+const healFx=new WeakMap();  // 敵 → 回復した時刻（マジシャンの再生の緑の光。8.12.0〜）
 let dmgPops=new Map();       // 敵 → {amount, crit, heal, t, x, y}：敵ごとに最新のダメージ
 let atomPops=new Map();      // 敵 → 2段目の表示（原子の粒子のダメージなど。弾の表示より少し下に出す）
 // keep：表示の記憶を消さずに足す（対戦の相手側）
@@ -23562,6 +23614,7 @@ function hookView(g, keep){
     (lane?atomPops:dmgPops).set(enemy,o);
   });
   g.on('instaKill',({enemy})=>{ dmgPops.set(enemy,{text:'即死',crit:true,heal:false,t:performance.now()}); }); // 即死の表示（2.0.0〜）
+  g.on('bossHeal',({enemy,amount})=>{ if(!(amount>0)) return; dmgPops.set(enemy,{amount,crit:false,heal:true,t:performance.now()}); healFx.set(enemy,performance.now()); }); // マジシャンの再生：緑の「+」と体が緑に光る（8.12.0〜）
 }
 // ボス抽選の演出で、名前が切り替わっている間か（前半。そのあと決まったボスを表示）
 // デスウェーブ開始のアナウンス（表示だけ。ゲームの時間は変えない）（2.5.2〜）
@@ -23813,6 +23866,14 @@ function effViews(){
 // ダイス1つを描く（px,py：中心。i：マス番号。つかんでいるダイスにも使う）
 //   重ね順：活性・オーラ → タイル → 記号 → 名前（か badge）→ 出目の点 → ゲージ・下の文字 → 状態（z<3）→ 非活性の暗がり → 状態（z>=3）
 // ダイスの台（立体のタイル）：影 → 側面 → 上面のグラデーション → 枠 →（伝説は内枠と竜の顔）→ 上の縁の照り
+// 伝説の枠の飾りを1つ描く（8.12.2 の paintTile の中身を関数にした。アナザー 1.2.1〜：伝説でないEXダイスにも使う）。陰陽（dragon2）は左右で色を分ける
+//   付けないダイス：view の noDragon（祝福のダイス）・noDeco（RD2コンボ・RD2歯車。ユーザー指定）
+function paintLDeco(V,C,x,y,w,fh){
+  const dcol=V.dragon ? V.dragon : V.rim&&V.rim.length ? V.rim[Math.floor(V.rim.length/2)] : C;
+  ctx.save(); ctx.translate(x,y); ctx.scale(w,fh);
+  if(V.dragon2){ for(const [k,col] of V.dragon2.entries()){ ctx.save(); ctx.beginPath(); k?ctx.rect(0.5,-1,2,3):ctx.rect(-1,-1,1.5,3); ctx.clip(); LDECO.deco(ctx,col); ctx.restore(); } }
+  else LDECO.deco(ctx,dcol);
+  ctx.restore(); }
 function paintTile(D,V,C,px,x,y,w,fh,rr,dep,rw,face,gr){
   ctx.fillStyle='rgba(25,30,45,.28)'; roundRect(x+1,y+dep+1.5,w,fh,rr); ctx.fill();
   ctx.fillStyle=mixHex(C,'#1a1f2e',0.3); roundRect(x,y+dep,w,fh,rr); ctx.fill();
@@ -23824,7 +23885,9 @@ function paintTile(D,V,C,px,x,y,w,fh,rr,dep,rw,face,gr){
   if(V.rimSplit){ // 枠の色分け（5.4.2〜。陰陽）：上の辺の中央から時計回りに右下の角までを rimSplit[0]、残りを rimSplit[1]
     ctx.save(); ctx.beginPath(); ctx.moveTo(px,y+fh/2); ctx.lineTo(px,y-4); ctx.lineTo(x+w+4,y-4); ctx.lineTo(x+w+4,y+fh+4); ctx.closePath(); ctx.clip();
     ctx.strokeStyle=V.rimSplit[0]; ctx.lineWidth=rw; roundRect(x+rw/2,y+rw/2,w-rw,fh-rw,rr*0.9); ctx.stroke(); ctx.restore(); ctx.strokeStyle=V.rimSplit[1]; ctx.lineWidth=rw; }
+  if(D.rar!=='L' && D.ex && !V.noDragon && !V.noDeco) paintLDeco(V,C,x,y,w,fh); // EXダイスにも伝説の枠の飾り（伝説でないEX：ルカナ・アヤ・極限・ギアセカンド。アナザー 1.2.1〜。ユーザー指定）
   if(D.rar==='L'){ ctx.strokeStyle=mixHex(C,'#ffffff',0.45); ctx.lineWidth=Math.max(1,rw*0.35); roundRect(x+rw*1.6,y+rw*1.6,w-rw*3.2,fh-rw*3.2,rr*0.6); ctx.stroke();
+    if(!V.noDragon && !V.noDeco) paintLDeco(V,C,x,y,w,fh); // 枠の飾り（8.12.2〜）：竜の顔の下に
     if(V.noDragon){} // 竜の顔を付けない伝説（祝福のダイス。5.4.2〜）
     else if(V.dragon2){ const cy0=y-0.01*S, r0=0.14*S; // 左右で色の違う竜（陰陽：左が赤・右が青。5.4.2〜）
       for(const [k,col] of V.dragon2.entries()){ ctx.save(); ctx.beginPath(); ctx.rect(k?px:px-r0*1.3, cy0-r0*1.3, r0*1.3, r0*2.6); ctx.clip(); dragonCrest(px, cy0, r0, col); ctx.restore(); } }
@@ -23841,7 +23904,7 @@ function tileBlit(M,i,D,V,C,px,py,x,y,w,fh,rr,dep,rw,face){
   const lj=ctx.lineJoin, lc=ctx.lineCap, ml=ctx.miterLimit; // 線の端・角の形は、その時点の設定を引き継ぐ（直接描くときと同じにする）
   if(e.C!==C || e.V!==V || e.rim!==V.rim || e.dragon!==V.dragon || e.rar!==D.rar || e.px!==px || e.py!==py || e.lj!==lj || e.lc!==lc || e.ml!==ml){
     const s=w+4, x0=x-2, y0=y-2, a=M.a, d=M.d;
-    const X0=Math.floor((x0-2)*a), Y0=Math.floor((y0-0.2*S-2)*d), X1=Math.ceil((x0+s+2)*a), Y1=Math.ceil((y0+s+3)*d);
+    const X0=Math.floor((x0-2-0.08*s)*a), Y0=Math.floor((y0-0.2*S-2)*d), X1=Math.ceil((x0+s+2+0.4*s)*a), Y1=Math.ceil((y0+s+3+0.08*s)*d); // 8.12.2〜 伝説の枠の飾り（右の羽）がはみ出す分
     e.C=C; e.V=V; e.rim=V.rim; e.dragon=V.dragon; e.rar=D.rar; e.px=px; e.py=py; e.lj=lj; e.lc=lc; e.ml=ml; e.X=X0; e.Y=Y0;
     e.c.width=Math.max(1,X1-X0); e.c.height=Math.max(1,Y1-Y0);
     e.gr=ctx.createLinearGradient(0,y,0,y+fh); e.gr.addColorStop(0,'#ffffff'); e.gr.addColorStop(1,face);
@@ -23885,7 +23948,7 @@ function drawDie(g,d,px,py,i){
   }
 
   ctx.save(); ctx.translate(px,py); ctx.scale(sc,sc); ctx.translate(-px,-py); if(fade<1) ctx.globalAlpha*=fade;
-  const s=0.7*S, x0=px-s/2, y0=py-s/2, D=DICE[d.type], V=D.view||NO_VIEW;
+  const s=RD_CELL_K*S, x0=px-s/2, y0=py-s/2, D=DICE[d.type], V=D.view||NO_VIEW;
   const pal=V.palette?V.palette(g,d,i):null; // 状況で色を変える（陰陽の列）
   const C=(pal&&pal.c)||D.color||'#888888', C2=(pal&&pal.c2)||V.c2||mixHex(C,'#ffffff',0.45);
   const pulse=0.88+0.12*Math.sin(now/250);
@@ -23996,6 +24059,137 @@ function moonPattern(R){
   for(const [sx,sy,k] of [[0.78,-0.55,0.16],[-0.85,0.35,0.12],[0.35,0.86,0.1],[-0.4,-0.85,0.09]]){ const x=sx*R, y=sy*R, r=k*R; ctx.beginPath();
     ctx.moveTo(x,y-r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.quadraticCurveTo(x,y,x,y+r); ctx.quadraticCurveTo(x,y,x-r,y); ctx.quadraticCurveTo(x,y,x,y-r); ctx.fill(); }
 }
+// 伝説のダイスの枠の飾り（8.12.2〜。ユーザーが作った試作「伝説ダイス 枠の装飾（試作）」の描き方をそのまま使う）：
+//   左右非対称。左上は頭から角をまわって左の辺へ下りる鱗の胴体、右下は羽、右上・左下は爪。単位の正方形（0〜1）で描くので、台の左上に移して幅・高さで拡大して呼ぶ
+const LDECO=(()=>{
+const mixHexL=mixHex;
+// ===== 新しい枠の部品 =====
+// 線と1/4円をつないだ道を、等間隔の点に直す（seg：['L',x,y] / ['A',cx,cy,r,a0,a1]）
+function samplePath(start,segs,N){
+  const raw=[start];
+  for(const s of segs){
+    if(s[0]==='L'){ const [x0,y0]=raw[raw.length-1]; for(let k=1;k<=12;k++) raw.push([x0+(s[1]-x0)*k/12,y0+(s[2]-y0)*k/12]); }
+    else { const [,cx,cy,r,a0,a1]=s; for(let k=1;k<=16;k++){ const a=a0+(a1-a0)*k/16; raw.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r]); } }
+  }
+  const L=[0]; for(let i=1;i<raw.length;i++) L.push(L[i-1]+Math.hypot(raw[i][0]-raw[i-1][0],raw[i][1]-raw[i-1][1]));
+  const T=L[L.length-1], out=[]; let j=1;
+  for(let i=0;i<N;i++){ const d=T*i/(N-1); while(j<raw.length-1&&L[j]<d) j++; const k=(d-L[j-1])/((L[j]-L[j-1])||1);
+    out.push([raw[j-1][0]+(raw[j][0]-raw[j-1][0])*k, raw[j-1][1]+(raw[j][1]-raw[j-1][1])*k]); }
+  return out;
+}
+// 帯（胴体・尻尾）：太さ h(s)、外側にとげ。side：外向きの向き（+1/-1）
+function spinedBand(ctx,pts,h,side,spikes,col){
+  const dk=mixHexL(col,'#0d0f14',0.5), lt=mixHexL(col,'#ffffff',0.4), N=pts.length;
+  const tn=pts.map((p,i)=>{ const a=pts[Math.max(0,i-1)], b=pts[Math.min(N-1,i+1)], l=Math.hypot(b[0]-a[0],b[1]-a[1])||1, tx=(b[0]-a[0])/l, ty=(b[1]-a[1])/l;
+    return {tx,ty,nx:side*-ty,ny:side*tx}; });
+  const outer=[], inner=[];
+  pts.forEach((p,i)=>{ const s=i/(N-1), w=h(s), t=tn[i];
+    outer.push([p[0]+t.nx*w,p[1]+t.ny*w]); inner.push([p[0]-t.nx*w,p[1]-t.ny*w]);
+    for(const sp of spikes){ if(Math.abs(s-sp.s)<0.5/(N-1)){ // とげ：尻尾の先のほうへ寝かせる
+      const ln=sp.lean===undefined?0.75:sp.lean; outer.push([p[0]+t.nx*(w+sp.len)+t.tx*sp.len*ln, p[1]+t.ny*(w+sp.len)+t.ty*sp.len*ln]); } }
+  });
+  // 影
+  ctx.save(); ctx.translate(0.008,0.014); ctx.fillStyle='rgba(10,8,30,.30)'; ctx.beginPath();
+  outer.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])); inner.slice().reverse().forEach(q=>ctx.lineTo(q[0],q[1])); ctx.closePath(); ctx.fill(); ctx.restore();
+  // 本体
+  ctx.beginPath(); outer.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])); inner.slice().reverse().forEach(q=>ctx.lineTo(q[0],q[1])); ctx.closePath();
+  const g=ctx.createLinearGradient(0,0,1,1); g.addColorStop(0,mixHexL(col,'#ffffff',0.15)); g.addColorStop(0.5,mixHexL(col,'#0d0f14',0.12)); g.addColorStop(1,mixHexL(col,'#0d0f14',0.38));
+  ctx.fillStyle=g; ctx.fill(); ctx.lineJoin='miter'; ctx.miterLimit=6; ctx.strokeStyle=dk; ctx.lineWidth=0.011; ctx.stroke();
+  // うろこの照り（内側に細い明るい線＋山形の刻み）
+  ctx.strokeStyle=mixHexL(col,'#ffffff',0.65); ctx.globalAlpha=0.8; ctx.lineWidth=0.007; ctx.lineCap='butt'; ctx.beginPath();
+  pts.forEach((p,i)=>{ const s=i/(N-1), w=h(s)*0.35, t=tn[i], x=p[0]-t.nx*w, y=p[1]-t.ny*w; i?ctx.lineTo(x,y):ctx.moveTo(x,y); }); ctx.stroke();
+  ctx.strokeStyle=dk; ctx.globalAlpha=0.55; ctx.lineWidth=0.007;
+  for(let i=4;i<N-3;i+=5){ const p=pts[i], t=tn[i], w=h(i/(N-1))*0.7; if(w<0.015) continue;
+    ctx.beginPath(); ctx.moveTo(p[0]+t.nx*w-t.tx*w*0.5,p[1]+t.ny*w-t.ty*w*0.5); ctx.lineTo(p[0]+t.tx*w*0.3,p[1]+t.ty*w*0.3); ctx.lineTo(p[0]-t.nx*w-t.tx*w*0.5,p[1]-t.ny*w-t.ty*w*0.5); ctx.stroke(); }
+  ctx.globalAlpha=1;
+}
+// 爪：角をつかむ手（cx,cy）と、ang の向きに並ぶ3本の鉤爪
+function claw(ctx,cx,cy,ang,col,sc){
+  const dk=mixHexL(col,'#0d0f14',0.5), lt=mixHexL(col,'#ffffff',0.4), bone=mixHexL(col,'#fff8e8',0.75);
+  ctx.save(); ctx.translate(cx,cy); ctx.scale(sc,sc); ctx.rotate(ang); ctx.lineJoin='round';
+  for(const [da,len] of [[-0.62,0.085],[0,0.105],[0.62,0.085]]){ // 鉤爪
+    ctx.save(); ctx.rotate(da); ctx.beginPath(); ctx.moveTo(0.03,-0.018); ctx.quadraticCurveTo(0.03+len*0.7,-0.03,0.03+len,0.012);
+    ctx.quadraticCurveTo(0.03+len*0.55,-0.002,0.03,0.018); ctx.closePath(); ctx.fillStyle=bone; ctx.fill(); ctx.strokeStyle=dk; ctx.lineWidth=0.009; ctx.stroke(); ctx.restore(); }
+  ctx.beginPath(); ctx.ellipse(0,0,0.052,0.044,0,0,Math.PI*2); // 手のひら
+  const g=ctx.createRadialGradient(-0.015,-0.015,0.005,0,0,0.055); g.addColorStop(0,lt); g.addColorStop(1,col);
+  ctx.fillStyle=g; ctx.fill(); ctx.strokeStyle=dk; ctx.lineWidth=0.011; ctx.stroke();
+  ctx.restore();
+}
+// ===== 工業製品のような外枠：平らな面（ファセット）と硬い縁で組む =====
+const SHADE=(c,k)=>k>0?mixHexL(c,'#ffffff',k):mixHexL(c,'#0d0f14',-k);
+function poly(ctx,q){ ctx.beginPath(); q.forEach((v,i)=>i?ctx.lineTo(v[0],v[1]):ctx.moveTo(v[0],v[1])); ctx.closePath(); }
+function frameOf(pts,side){ const N=pts.length; return pts.map((p,i)=>{ const a=pts[Math.max(0,i-1)], b=pts[Math.min(N-1,i+1)], l=Math.hypot(b[0]-a[0],b[1]-a[1])||1, tx=(b[0]-a[0])/l, ty=(b[1]-a[1])/l; return {x:p[0],y:p[1],tx,ty,nx:side*-ty,ny:side*tx}; }); }
+// 刃（羽根1枚・胴体の芯）：少ない点で折れ線にした帯。外側半分を明るく、内側半分を暗く、中央に稜線
+function bladeBand(ctx,pts,h,side,col){
+  const F=frameOf(pts,side), N=F.length, out=[], inn=[], mid=[];
+  F.forEach((f,i)=>{ const w=h(i/(N-1)); out.push([f.x+f.nx*w,f.y+f.ny*w]); inn.push([f.x-f.nx*w,f.y-f.ny*w]); mid.push([f.x+f.nx*w*0.1,f.y+f.ny*w*0.1]); });
+  ctx.save(); ctx.lineJoin='miter'; ctx.miterLimit=8;
+  ctx.fillStyle='rgba(10,8,30,.3)'; ctx.translate(0.006,0.012); poly(ctx,out.concat(inn.slice().reverse())); ctx.fill(); ctx.translate(-0.006,-0.012);
+  ctx.fillStyle=SHADE(col,0.18); poly(ctx,out.concat(mid.slice().reverse())); ctx.fill();
+  ctx.fillStyle=SHADE(col,-0.18); poly(ctx,mid.concat(inn.slice().reverse())); ctx.fill();
+  ctx.strokeStyle=SHADE(col,0.55); ctx.lineWidth=0.006; ctx.beginPath(); out.forEach((v,i)=>i?ctx.lineTo(v[0],v[1]):ctx.moveTo(v[0],v[1])); ctx.stroke();
+  ctx.strokeStyle=SHADE(col,-0.55); ctx.lineWidth=0.011; poly(ctx,out.concat(inn.slice().reverse())); ctx.stroke();
+  ctx.restore();
+}
+// 鱗の板1枚：f（位置と向き）、L（長さ）、w（幅）。先は尻尾側へ向く盾形、上の面は明るく、下の面は暗い
+function scalePlate(ctx,f,L,w,col){
+  const P=(u,v)=>[f.x+f.tx*u+f.nx*v, f.y+f.ty*u+f.ny*v];
+  const B=P(-0.5*L,0.55*w), C=P(0.45*L,1.05*w), D=P(0.55*L,0.15*w), E=P(0.4*L,-0.6*w), A=P(-0.5*L,-0.6*w), M=P(0.05*L,0.3*w);
+  ctx.save(); ctx.lineJoin='miter'; ctx.miterLimit=8;
+  ctx.fillStyle='rgba(10,8,30,.28)'; ctx.translate(0.005,0.01); poly(ctx,[A,B,C,D,E]); ctx.fill(); ctx.translate(-0.005,-0.01);
+  ctx.fillStyle=SHADE(col,-0.12); poly(ctx,[A,B,C,D,E]); ctx.fill();
+  ctx.fillStyle=SHADE(col,0.22); poly(ctx,[B,C,D,M]); ctx.fill();          // 上の面
+  ctx.fillStyle=SHADE(col,-0.3); poly(ctx,[A,M,D,E]); ctx.fill();          // 下の面
+  ctx.strokeStyle=SHADE(col,0.6); ctx.lineWidth=0.006; ctx.beginPath(); ctx.moveTo(...B); ctx.lineTo(...C); ctx.stroke(); // 照り
+  ctx.strokeStyle=SHADE(col,-0.6); ctx.lineWidth=0.01; poly(ctx,[A,B,C,D,E]); ctx.stroke();
+  ctx.restore();
+}
+// 羽根1枚：根元 r、向き ang、長さ len、幅 w。稜線で上下の面に塗り分けた尖った刃
+function feather(ctx,r,ang,len,w,col){
+  ctx.save(); ctx.translate(r[0],r[1]); ctx.rotate(ang); ctx.lineJoin='miter'; ctx.miterLimit=10;
+  const q=[[0,-w*0.55],[len*0.5,-w],[len,0],[len*0.55,w*0.75],[0,w*0.55]];
+  ctx.fillStyle='rgba(10,8,30,.28)'; ctx.translate(0.004,0.01); poly(ctx,q); ctx.fill(); ctx.translate(-0.004,-0.01);
+  ctx.fillStyle=SHADE(col,0.22); poly(ctx,[q[0],q[1],q[2],[0,0]]); ctx.fill();
+  ctx.fillStyle=SHADE(col,-0.22); poly(ctx,[[0,0],q[2],q[3],q[4]]); ctx.fill();
+  ctx.strokeStyle=SHADE(col,0.6); ctx.lineWidth=0.005; ctx.beginPath(); ctx.moveTo(...q[1]); ctx.lineTo(...q[2]); ctx.stroke();
+  ctx.strokeStyle=SHADE(col,-0.6); ctx.lineWidth=0.009; poly(ctx,q); ctx.stroke();
+  ctx.restore();
+}
+// 爪：くさび形のブロック2〜3本（面で塗り分け）
+function wedgeClaw(ctx,cx,cy,ang,col,k){
+  ctx.save(); ctx.translate(cx,cy); ctx.rotate(ang); ctx.scale(k,k); ctx.lineJoin='miter';
+  for(const [da,len] of [[-0.45,0.075],[0.05,0.095],[0.5,0.07]]){ ctx.save(); ctx.rotate(da);
+    const q=[[0,-0.022],[len*0.6,-0.026],[len,0],[len*0.6,0.02],[0,0.022]];
+    ctx.fillStyle=SHADE(col,0.3); poly(ctx,[q[0],q[1],q[2],[0,0]]); ctx.fill();
+    ctx.fillStyle=SHADE(col,-0.25); poly(ctx,[[0,0],q[2],q[3],q[4]]); ctx.fill();
+    ctx.strokeStyle=SHADE(col,-0.6); ctx.lineWidth=0.009; poly(ctx,q); ctx.stroke(); ctx.restore(); }
+  const base=[[-0.04,-0.032],[0.02,-0.036],[0.036,0],[0.02,0.036],[-0.04,0.032]];
+  ctx.fillStyle=SHADE(col,0.05); poly(ctx,base); ctx.fill(); ctx.fillStyle=SHADE(col,0.3); poly(ctx,[base[0],base[1],base[2],[-0.01,0]]); ctx.fill();
+  ctx.strokeStyle=SHADE(col,-0.6); ctx.lineWidth=0.01; poly(ctx,base); ctx.stroke();
+  ctx.restore();
+}
+// 竜1匹分の飾り（色 col）。左右非対称：左上＝鱗の胴体、右下＝羽、右上・左下＝爪
+function dragonDeco(ctx,col){
+  const P=Math.PI, o=-0.006;
+  // 右下の羽：右の辺の上寄りにある短い骨から、長い羽根をまっすぐ扇形に広げる（外径に沿って曲げない）。左下の羽根はダイスに少し被る
+  ctx.save(); ctx.translate(0.95,0); ctx.scale(1.25,1); ctx.translate(-0.95,0); // 横幅 1.25倍（羽の中ほどを中心に）
+  const A=[1.035,0.64], B=[0.975,0.79];
+  const FE=[[0.0,52,0.27],[0.2,70,0.32],[0.4,88,0.36],[0.6,106,0.37],[0.8,124,0.34],[1.0,142,0.24]];
+  FE.forEach(([t,deg,len],k)=>feather(ctx,[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t],deg*P/180,len,0.05,SHADE(col,k%2?-0.1:0.04)));
+  bladeBand(ctx,[[1.06,0.59],A,B],s=>0.016+0.01*Math.sin(P*s),-1,SHADE(col,-0.3));
+  ctx.restore();
+  // 胴体：芯の帯（暗め）＋鱗の板。尻尾側から頭側へ重ねる
+  const back=samplePath([0.4,o],[['L',0.05,o],['L',o,0.05],['L',o,0.6]],10);
+  bladeBand(ctx,back,s=>0.012+0.035*(1-s),+1,SHADE(col,-0.25));
+  const fine=frameOf(samplePath([0.4,o],[['L',0.05,o],['L',o,0.05],['L',o,0.6]],60),+1);
+  for(const s of [0.92,0.78,0.63,0.48,0.33,0.19,0.06]){ const f=fine[Math.round(s*59)], k=1-0.45*s; scalePlate(ctx,f,0.15*k,0.08*k,col); }
+  // 爪
+  wedgeClaw(ctx,0.955,0.045,-0.4,col,1.4);
+  wedgeClaw(ctx,0.045,0.955,P*0.8,col,1.2);
+}
+
+return { deco: dragonDeco };
+})();
 // 伝説のダイスの竜の顔（3.10.0〜）：上の辺の中央。角・たてがみ・鼻先。目は細い線（出目の点と見間違えないように）
 function dragonCrest(cx, cy, r, col){
   const dk=mixHex(col,'#0d0f14',0.45), lt=mixHex(col,'#ffffff',0.35);
@@ -25076,6 +25270,7 @@ function nInit(){
   $('nResHome').onclick=()=>$('nMenuHome').onclick();
   // 設定
   $('nOppBig').querySelectorAll('button').forEach(b=>b.onclick=()=>{ if((b.dataset.v==='1')!==oppBig) $('oZoom').click(); nRenderSet(); });
+  $('nPuLock').onchange=()=>{ try{ localStorage.setItem(PULOCK_KEY, $('nPuLock').checked?'1':'0'); }catch(e){} if(game) refreshPU(); }; // PU は最初の召喚のあとから（8.11.0〜）
   $('nSetFull').onclick=()=>$('bFull').click();
   $('nSetAdv').onclick=()=>{ for(const id of ['poolSet','oppSet','nOppCtl','patSet','startSet','assumeSet']) nBorrow($(id), $('nAdvHost')); renderPool(); nClose(); nOpen('mAdv'); };
   $('nSetHelp').onclick=()=>{ nClose(); nOpen('mHelp'); };
@@ -25087,7 +25282,7 @@ function nInit(){
 }
 function nRenderSet(){
   $('nOppBig').querySelectorAll('button').forEach(b=>b.classList.toggle('act', (b.dataset.v==='1')===oppBig));
-  $('nSpd0')._sync(); $('nSetFull').style.display=$('bFull').style.display;
+  $('nSpd0')._sync(); $('nPuLock').checked=puLockOn(); $('nSetFull').style.display=$('bFull').style.display;
 }
 
 // ---------- オンライン対戦（6.0.0〜）：ルーム番号（6桁）・手動コード・ロビー・試合 ----------
@@ -25609,6 +25804,22 @@ document.title = `ランダムダイス リリース版 ${RD.RELEASE_VERSION}`; 
 { const fp=RD.engineFingerprint(); $('verInfo').textContent=`ランダムダイス リリース版 v${RD.RELEASE_VERSION}（${RD.SIM_NAME}。もと：${RD.BASE_VERSION}・エンジンの指紋 ${fp.hash}）／本家バージョン 複合・HP 6.0.5／AI API v${RD.AI_API_VERSION}`; }
 Promise.all([autoLoadAI(), loadPoolFolder()]).then(()=>{ renderPool(); if(isRandom(mode()) && !nOn) newGame(); nRender(); });
 window.addEventListener('resize',resize); if(window.visualViewport) window.visualViewport.addEventListener('resize',resize); window.addEventListener('orientationchange',()=>setTimeout(resize,250)); /* リリース版 0.14.2 */
+// 音（RDX_AUDIO。8.11.0〜）：鳴らすのは人が操作している自分の盤面だけ（対戦は自分の側、協力は自分の盤面。部品がそうする）。
+//   鳴らさない（mute）：AI 対 AI・観戦・速さが2倍より上・一括試行の実行中・管理者モード（管理者モードでは dataset.scr がなく、試合中でもホームの曲になるため）
+if(false) try{ /* リリース版 0.21.0〜：音は release_se.js が付ける */
+  const AUD_KEY='rdr_audio'; // アナザーの保存の名前（本筋は rd_audio）
+  RDX_AUDIO.attach({
+    owner:'another',
+    scenes: typeof RDX_SE_DATA!=='undefined'?RDX_SE_DATA:{}, bgm: typeof RDX_BGM_DATA!=='undefined'?RDX_BGM_DATA:{},
+    base:{ se:'se/', bgm:'bgm/' },
+    getGame:()=>({ game: game||null, side: game&&match&&match.games ? Math.max(0, match.games.indexOf(game)) : 0, inBattle: document.body.dataset.scr==='battle' }),
+    getMode:()=>(aiVsAi(mode()) || +$('spd').value>2 || $('bRun').disabled || !document.body.classList.contains('nui-on') ? 'mute' : 'play'),
+    loadSettings:()=>{ try{ return JSON.parse(localStorage.getItem(AUD_KEY))||{}; }catch(e){ return {}; } },
+    saveSettings:s=>{ try{ localStorage.setItem(AUD_KEY, JSON.stringify(s)); }catch(e){} },
+    settingsHost:()=>document.getElementById('nSetHelp'),
+    onError:(msg,level)=>console[level==='warn'?'warn':'error']('音のデータ', msg),
+  });
+}catch(e){ console.error('音', e); }
 requestAnimationFrame(loop);
 })();
 </script>
