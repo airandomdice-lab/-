@@ -1143,8 +1143,8 @@ const INIT_CLASS = { N: 1, R: 3, H: 5, L: 7, D: 15 }; // D：デーモン（ア�
 const PU_COST = [0, 100, 200, 400, 700]; // Lv1→2:100 …
 const TRACK_LEN = 12.0;
 const AI_API_VERSION = 1; // 自動操作AIの観測・操作の形式の版（互換が崩れる変更で上げる）
-const SIM_NAME = 'AnotherRD';       // アナザーランダムダイス（AIRandomDicesim 6.0.0τ から分岐。0.1.0〜 名前を分けた。0.8.2〜 本筋 7.1.7、0.13.0〜 本筋 8.1.1 を取り込み。0.14.0〜 限界突破。0.14.1〜 本筋 8.1.4 の見た目。0.15.0〜 本筋 8.2.2、0.16.0〜 本筋 8.3.1 を取り込み。0.16.1〜 全体のHPの倍率 hpScale。0.17.0〜 本筋 8.5.2 を取り込み。0.17.1〜 EXダイスの数値を性能値の表に。0.18.0〜 本筋 8.6.0、0.18.1〜 本筋 8.6.1 を取り込み。0.19.0〜 パープルクラブEX。0.19.1〜 本筋 8.6.2、0.20.0〜 本筋 8.7.0（オンライン協力）、0.20.1〜 本筋 8.7.1、0.21.0〜 本筋 8.8.0、0.22.0〜 本筋 8.9.0、0.22.1〜 本筋 8.9.1、0.22.2〜 本筋 8.9.2、0.23.0〜 本筋 8.10.1 を取り込み。1.1.0〜 本筋 8.11.0（音・PU は最初の召喚のあとから）。1.2.0〜 本筋 8.12.1、1.2.1〜 本筋 8.12.2（伝説の枠の飾り。EXにも）。1.2.2〜 ダイスの描画サイズ 0.75）
-const SIM_VERSION = '1.2.2';      // シミュレータ本体の版。エンジン・仕様を変えたら必ず上げる（REPLAY_GUIDE §6）
+const SIM_NAME = 'AnotherRD';       // アナザーランダムダイス（AIRandomDicesim 6.0.0τ から分岐。0.1.0〜 名前を分けた。0.8.2〜 本筋 7.1.7、0.13.0〜 本筋 8.1.1 を取り込み。0.14.0〜 限界突破。0.14.1〜 本筋 8.1.4 の見た目。0.15.0〜 本筋 8.2.2、0.16.0〜 本筋 8.3.1 を取り込み。0.16.1〜 全体のHPの倍率 hpScale。0.17.0〜 本筋 8.5.2 を取り込み。0.17.1〜 EXダイスの数値を性能値の表に。0.18.0〜 本筋 8.6.0、0.18.1〜 本筋 8.6.1 を取り込み。0.19.0〜 パープルクラブEX。0.19.1〜 本筋 8.6.2、0.20.0〜 本筋 8.7.0（オンライン協力）、0.20.1〜 本筋 8.7.1、0.21.0〜 本筋 8.8.0、0.22.0〜 本筋 8.9.0、0.22.1〜 本筋 8.9.1、0.22.2〜 本筋 8.9.2、0.23.0〜 本筋 8.10.1 を取り込み。1.1.0〜 本筋 8.11.0（音・PU は最初の召喚のあとから）。1.2.0〜 本筋 8.12.1、1.2.1〜 本筋 8.12.2（伝説の枠の飾り。EXにも）。1.2.2〜 ダイスの描画サイズ 0.75。1.3.0〜 本筋 8.12.7（陰陽 7.1.0・ドラッグの描画）。1.3.1〜 本筋 8.12.7 の差し替え（ドラッグの先読みを控えめに）
+const SIM_VERSION = '1.3.1';      // シミュレータ本体の版。エンジン・仕様を変えたら必ず上げる（REPLAY_GUIDE §6）
 const REPLAY_FORMAT_VERSION = 1;  // リプレイ（記録ファイル）の形式の版（練習 rd-replay）
 const BATTLE_REPLAY_FORMAT_VERSION = 1; // 対戦リプレイ（rd-replay-battle）の形式の版
 const COOP_REPLAY_FORMAT_VERSION = 1;   // 協力リプレイ（rd-replay-coop）の形式の版（8.0.0〜）
@@ -4134,7 +4134,7 @@ defineDice('yinyang', { name: '陰陽', rar: 'L', since: '6.0.5', color: '#d8443
 //   数は1個1回（極の調和は縦と横で重ねて数えない）。十字の極の調和（7個）なら ×出目×7。縦の列の攻撃力・横の列の攻撃速度は同じ。
 //   AIには 'yinyang' として見せる（family）
 defineDice('yinyang_650', { name: '陰陽', rar: 'L', color: '#d8443c', atk: [50, 10, 20], spd: [1.0, 0], V: [2.0, 0.25, 0.30], H: [1.2, 0.2, 0.2],
-  since: '6.5.0', family: 'yinyang',
+  since: '6.5.0', until: '7.1.0', family: 'yinyang',
   desc: '前方。縦一列が陰陽でそろうと攻撃力、横一列がそろうと攻撃速度が上がる。両方（極の調和）で攻撃力×出目×（そろっている列に入っている陰陽の数。十字なら7）。',
   onFire(g, i, d, shot) { // 列の状態とそろっている陰陽の数は発射時点の値
     shot.ln = g.lineStatus(i, d.type);
@@ -4148,6 +4148,21 @@ defineDice('yinyang_650', { name: '陰陽', rar: 'L', color: '#d8443c', atk: [50
   },
   adjustInterval(g, i, d, iv) { return g.lineStatus(i, d.type).row ? iv / (1 + g.stat(d.type, 'H')) : iv; },
   observe(g, d, i) { const ln = g.lineStatus(i, d.type); return ln.col && ln.row ? Object.assign(ln, { lineDice: g.lineDiceCount(d.type) }) : ln; } });
+
+// 陰陽（7.1.0）（8.12.4〜、ユーザー指定）：攻撃力が 6.5.0 の3倍（基本 50 → 150、クラスで増える分 10 → 30、PUで増える分 20 → 60）。
+//   極の調和の計算は 6.0.5 の仕様に戻る（×出目×10）。縦の列の攻撃力・横の列の攻撃速度は同じ。AIには 'yinyang' として見せる（family）
+defineDice('yinyang_710', { name: '陰陽', rar: 'L', color: '#d8443c', atk: [150, 30, 60], spd: [1.0, 0], V: [2.0, 0.25, 0.30], H: [1.2, 0.2, 0.2],
+  since: '7.1.0', family: 'yinyang',
+  desc: '前方。縦一列が陰陽でそろうと攻撃力、横一列がそろうと攻撃速度が上がる。両方（極の調和）で攻撃力×出目×10。',
+  onFire(g, i, d, shot) { shot.ln = g.lineStatus(i, d.type); if (shot.ln.col && shot.ln.row) yinyangHarmony(g, i, d, 10); }, // 列の状態は発射時点の値
+  modifyAtk(g, s, atk) {
+    if (!s.ln) return atk;
+    if (s.ln.col) atk *= 1 + g.stat(s.d.type, 'V');
+    if (s.ln.col && s.ln.row) atk *= s.d.pips * 10;
+    return atk;
+  },
+  adjustInterval(g, i, d, iv) { return g.lineStatus(i, d.type).row ? iv / (1 + g.stat(d.type, 'H')) : iv; },
+  observe(g, d, i) { return g.lineStatus(i, d.type); } });
 
 // 原子（6.0.5）。6.5.0 で強化されたので、6.5.0 からは下の 'atom_650'（3.5.0〜）
 //   ステータス・回転は d.type（'atom' か 'atom_650'）の値を使う
@@ -14314,18 +14329,18 @@ for (const id of Object.keys(DECKS)) {
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.21.0';
+RD.RELEASE_VERSION = '0.21.1';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
-RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '1.2.2', fp: '7c028ae82a9ee5b1', hash: '344c0d3115766e4b' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
+RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '1.3.1', fp: 'b6e7175ca8beed0a', hash: 'f035bf5702fb20ef' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
 </script>
 <script>
 var RDR_DATA = (typeof RDR_DATA !== 'undefined' && RDR_DATA) || {};
 function RDR_DATA_FILE(name, meta, body) { RDR_DATA[name] = Object.assign({ _meta: meta }, body); }
 // ---- data/gacha.js ----
 // ===== リリース版のデータ：ダイスの一覧・クラス・ガチャ・伝説の手に入れ方（仕様書 2.1〜2.5） =====
-// 版 1.2.0・2026-12-10。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
+// 版 1.3.0・2026-12-15（1.3.0：陰陽を 7.1.0 の yinyang_710 に置き換えた。リリース版 0.21.1）。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
-RDR_DATA_FILE('gacha', { version: '1.2.0', date: '2026-12-10' }, {
+RDR_DATA_FILE('gacha', { version: '1.3.0', date: '2026-12-15' }, {
   // レア度ごとのダイス（エンジンのID）。エンジンにないIDは飛ばす。L（伝説）は書かない：エンジンで rar:'L' かつ EX でないものを自動で集める
   rarity: {
     N: ["firen", "electric", "wind", "poison", "ice", "iron", "lock"],
@@ -14333,7 +14348,7 @@ RDR_DATA_FILE('gacha', { version: '1.2.0', date: '2026-12-10' }, {
     H: ["death", "teleport", "laser", "adaptive", "elec", "absorb", "switch", "cog", "fire", "replicate", "brokengrowth", "bounty", "speedgun", "berserker", "snowball"],
   },
   // 仕様の版ちがいのダイス：獲得できる版（キーはダイスの系統＝RD.aiType）。transfer は未決（仮に 6.5.0）
-  variants: {"death": "death", "hell": "hell", "yinyang": "yinyang", "atom": "atom_650", "combo": "combo_672", "typhoon": "typhoon", "flow": "flow_672", "transfer": "transfer_650"},
+  variants: {"death": "death", "hell": "hell", "yinyang": "yinyang_710", "atom": "atom_650", "combo": "combo_672", "typhoon": "typhoon", "flow": "flow_672", "transfer": "transfer_650"},
   excludeEx: true,          // EXダイス（ex:true）は出さない・持てない
   exclude: [],              // ほかに出さないID
   // 最初の状態：ノーマルを全部（解放時のクラス）。ノーマルが fillTo 種類に足りない間だけ、starterFill で埋める
@@ -14364,16 +14379,16 @@ RDR_DATA_FILE('gacha', { version: '1.2.0', date: '2026-12-10' }, {
     },
     periodDays: 3,          // 何日ごとに入れ替えるか（0.14.1：3日ごと）
     anchor: '2026-12-11',   // 数えはじめの日（端末の時計の0時。0.14.1：太陽・とあのダイスから始める）
-    legends: ['sun', 'blizzard', 'yinyang', 'moon', 'typhoon', 'scope', 'growth', 'atom_650', 'assassin', 'lightsword', 'joker', 'combo_672', 'hell', 'nutrient', 'nuke', 'summon', 'charge', 'royal', 'overheat', 'earthquake', 'shield', 'silence', 'flow_672', 'time', 'ix10', 'sand', 'guardian', 'bubble', 'transfer_650'],
+    legends: ['sun', 'blizzard', 'yinyang_710', 'moon', 'typhoon', 'scope', 'growth', 'atom_650', 'assassin', 'lightsword', 'joker', 'combo_672', 'hell', 'nutrient', 'nuke', 'summon', 'charge', 'royal', 'overheat', 'earthquake', 'shield', 'silence', 'flow_672', 'time', 'ix10', 'sand', 'guardian', 'bubble', 'transfer_650'],
     ex: ['ax_omega', 'bloodmoon', 'ax_comet', 'sirius', 'ax_andromeda', 'ax_sakuya', 'blessdice', 'rd2combo', 'ax_aya', 'rd2gear', 'gear', 'ax_rukana'],
   },
   // ダイスの特性（0.14.0〜）：そのダイスのクラスが minClass 以上で使える。特性ごとに price（ガチャ石）で解放し、解放すれば付け外しはただ
   trait: { minClass: 10, price: 500 },
   // 伝説の手に入れ方（仕様書 2.5.1）
   legend: {
-    unlock: {"overheat": 8, "earthquake": 15, "yinyang": 17, "charge": 20},   // ② ガチャのプールに入るトロフィークラス（最高トロフィーで見る）。書いていない伝説は最初から
+    unlock: {"overheat": 8, "earthquake": 15, "yinyang_710": 17, "charge": 20},   // ② ガチャのプールに入るトロフィークラス（最高トロフィーで見る）。書いていない伝説は最初から
     order: [["blizzard", 0.4], ["scope", 0.4], ["assassin", 0.4], ["sun", 0.4], ["growth", 0.4], ["moon", 0.4], ["combo_672", 0.1]],   // ③ 獲得順と押し上げの割合
-    rewards: {"5": "typhoon", "6": "summon", "8": "joker", "12": "atom_650", "13": "nutrient", "14": "hell", "15": "lightsword", "16": "nuke", "19": "yinyang"},   // ① 報酬で配る伝説 { トロフィークラス: ID }
+    rewards: {"5": "typhoon", "6": "summon", "8": "joker", "12": "atom_650", "13": "nutrient", "14": "hell", "15": "lightsword", "16": "nuke", "19": "yinyang_710"},   // ① 報酬で配る伝説 { トロフィークラス: ID }
   },
 });
 // ---- data/rewards.js ----
@@ -14526,10 +14541,11 @@ RDR_DATA_FILE('opp_bands', { version: '1.2.0', date: '2026-12-12' }, {
 // ---- data/opp_pool.js ----
 // ===== リリース版のデータ：対戦のクイックマッチのデッキ（仕様書 2.8.4・2.8.5、「対戦帯3_プール」1.0） =====
 // 版 1.0.0・2026-12-10。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
+// 1.3.0（2026-12-15・リリース版 0.21.1）：デッキの陰陽を 7.1.0 の yinyang_710 に置き換えた（AI の名前 rdr_*_yinyang はそのまま。AI は系統 yinyang で見る）
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // 1件の形：{ id, name, deck:[5], fields:[候補], ai, options, weight, tcMin, tcMax, enabled, note }（＋帯2は vals:{ cd: 組みこみのクリダメ }）
 //   id は一度決めたら変えない・使い回さない。外すときは消さずに enabled:false。ai は中のAI（手加減の包みは帯の hc で付く）
-RDR_DATA_FILE('opp_pool', { version: '1.2.0', date: '2026-12-12' }, {
+RDR_DATA_FILE('opp_pool', { version: '1.3.0', date: '2026-12-15' }, {
   // 1.2.0（0.18.0）：帯3の34デッキの tcMax を18に（帯4の休憩回）。帯4の正規（b4r）・環境外（b4x）を足した（「帯4_ラインナップ」1.3・「帯4_引き渡しメモ」0.3）
   //   帯4の形：tags:['jam']（妨害のデッキ）、options.cls（クラスの指定 { ダイス: [下, 上] }）、options.freeSlot（自由枠 { cands, jam, n }。デッキは 5−n つ）
   // 帯2の15デッキ（帯2のプール・帯3で使う）。中のAIは帯2のプールAI
@@ -14542,7 +14558,7 @@ RDR_DATA_FILE('opp_pool', { version: '1.2.0', date: '2026-12-12' }, {
     {"id": "b2_06", "name": "デッキ6", "deck": ["cog", "critical", "switch", "nutrient", "joker"], "fields": ["none"], "ai": "rdr_pool2", "options": {}, "weight": 1, "tcMin": 5, "tcMax": 14, "enabled": true, "note": "", "vals": {"cd": 600}},
     {"id": "b2_07", "name": "デッキ7", "deck": ["cog", "light", "switch", "nutrient", "joker"], "fields": ["none"], "ai": "rdr_pool2", "options": {}, "weight": 1, "tcMin": 5, "tcMax": 14, "enabled": true, "note": "", "vals": {"cd": 600}},
     {"id": "b2_08", "name": "デッキ8", "deck": ["cog", "adaptive", "switch", "summon", "sacrifice"], "fields": ["none"], "ai": "rdr_pool2", "options": {}, "weight": 1, "tcMin": 5, "tcMax": 14, "enabled": true, "note": "", "vals": {"cd": 400}},
-    {"id": "b2_09", "name": "デッキ9", "deck": ["yinyang", "adaptive", "switch", "summon", "sacrifice"], "fields": ["none"], "ai": "rdr_pool2", "options": {}, "weight": 1, "tcMin": 5, "tcMax": 14, "enabled": true, "note": "", "vals": {"cd": 300}},
+    {"id": "b2_09", "name": "デッキ9", "deck": ["yinyang_710", "adaptive", "switch", "summon", "sacrifice"], "fields": ["none"], "ai": "rdr_pool2", "options": {}, "weight": 1, "tcMin": 5, "tcMax": 14, "enabled": true, "note": "", "vals": {"cd": 300}},
     {"id": "b2_10", "name": "デッキ10", "deck": ["sun", "ice", "adaptive", "summon", "randomgrowth"], "fields": ["none"], "ai": "rdr_pool2", "options": {}, "weight": 1, "tcMin": 5, "tcMax": 14, "enabled": true, "note": "", "vals": {"cd": 300}},
     {"id": "b2_11", "name": "デッキ11", "deck": ["combo_672", "adaptive", "summon", "sacrifice", "brokengrowth"], "fields": ["journal"], "ai": "rdr_pool2", "options": {}, "weight": 1, "tcMin": 5, "tcMax": 14, "enabled": true, "note": "", "vals": {"cd": 600}},
     {"id": "b2_12", "name": "デッキ12", "deck": ["guardian", "randomgrowth", "brokengrowth", "adaptive", "summon"], "fields": ["plasma"], "ai": "rdr_pool2", "options": {}, "weight": 1, "tcMin": 5, "tcMax": 14, "enabled": true, "note": "", "vals": {"cd": 300}},
@@ -14553,12 +14569,12 @@ RDR_DATA_FILE('opp_pool', { version: '1.2.0', date: '2026-12-12' }, {
   // 帯3の34デッキ。中のAIは「帯3デッキ別AI_対応表と測定」0.1.0
   b3: [
     {"id": "b3_01", "name": "デッキ1", "deck": ["cog", "nutrient", "growth", "joker", "brokengrowth"], "fields": ["blessing"], "ai": "rdr_b3_misc", "options": {}, "weight": 1, "tcMin": 9, "tcMax": 18, "enabled": true, "note": ""},
-    {"id": "b3_02", "name": "デッキ2", "deck": ["yinyang", "nutrient", "growth", "joker", "brokengrowth"], "fields": ["journal"], "ai": "rdr_b3_yinyang", "options": {}, "weight": 1, "tcMin": 9, "tcMax": 18, "enabled": true, "note": ""},
-    {"id": "b3_03", "name": "デッキ3", "deck": ["yinyang", "sacrifice", "switch", "nutrient", "joker"], "fields": ["ax_purple_ex"], "ai": "rdr_b3_yinyang", "options": {}, "weight": 1, "tcMin": 9, "tcMax": 18, "enabled": true, "note": ""},
-    {"id": "b3_04", "name": "デッキ4", "deck": ["yinyang", "randomgrowth", "growth", "brokengrowth", "joker"], "fields": ["blessing"], "ai": "rdr_b3_yinyang", "options": {}, "weight": 1, "tcMin": 9, "tcMax": 18, "enabled": true, "note": ""},
-    {"id": "b3_05", "name": "デッキ5", "deck": ["yinyang", "adaptive", "switch", "nutrient", "joker"], "fields": ["journal"], "ai": "rdr_b3_yinyang", "options": {}, "weight": 1, "tcMin": 9, "tcMax": 18, "enabled": true, "note": ""},
-    {"id": "b3_06", "name": "デッキ6", "deck": ["yinyang", "crack", "switch", "nutrient", "joker"], "fields": ["ax_purple_ex"], "ai": "rdr_b3_yinyang", "options": {}, "weight": 1, "tcMin": 9, "tcMax": 18, "enabled": true, "note": ""},
-    {"id": "b3_07", "name": "デッキ7", "deck": ["yinyang", "royal", "switch", "nutrient", "joker"], "fields": ["ax_purple_ex"], "ai": "rdr_b3_yinyang", "options": {}, "weight": 1, "tcMin": 9, "tcMax": 18, "enabled": true, "note": ""},
+    {"id": "b3_02", "name": "デッキ2", "deck": ["yinyang_710", "nutrient", "growth", "joker", "brokengrowth"], "fields": ["journal"], "ai": "rdr_b3_yinyang", "options": {}, "weight": 1, "tcMin": 9, "tcMax": 18, "enabled": true, "note": ""},
+    {"id": "b3_03", "name": "デッキ3", "deck": ["yinyang_710", "sacrifice", "switch", "nutrient", "joker"], "fields": ["ax_purple_ex"], "ai": "rdr_b3_yinyang", "options": {}, "weight": 1, "tcMin": 9, "tcMax": 18, "enabled": true, "note": ""},
+    {"id": "b3_04", "name": "デッキ4", "deck": ["yinyang_710", "randomgrowth", "growth", "brokengrowth", "joker"], "fields": ["blessing"], "ai": "rdr_b3_yinyang", "options": {}, "weight": 1, "tcMin": 9, "tcMax": 18, "enabled": true, "note": ""},
+    {"id": "b3_05", "name": "デッキ5", "deck": ["yinyang_710", "adaptive", "switch", "nutrient", "joker"], "fields": ["journal"], "ai": "rdr_b3_yinyang", "options": {}, "weight": 1, "tcMin": 9, "tcMax": 18, "enabled": true, "note": ""},
+    {"id": "b3_06", "name": "デッキ6", "deck": ["yinyang_710", "crack", "switch", "nutrient", "joker"], "fields": ["ax_purple_ex"], "ai": "rdr_b3_yinyang", "options": {}, "weight": 1, "tcMin": 9, "tcMax": 18, "enabled": true, "note": ""},
+    {"id": "b3_07", "name": "デッキ7", "deck": ["yinyang_710", "royal", "switch", "nutrient", "joker"], "fields": ["ax_purple_ex"], "ai": "rdr_b3_yinyang", "options": {}, "weight": 1, "tcMin": 9, "tcMax": 18, "enabled": true, "note": ""},
     {"id": "b3_08", "name": "デッキ8", "deck": ["thorn", "iron", "blizzard", "growth", "joker"], "fields": ["colosseum_710"], "ai": "rdr_b3_growth", "options": {}, "weight": 1, "tcMin": 9, "tcMax": 18, "enabled": true, "note": ""},
     {"id": "b3_09", "name": "デッキ9", "deck": ["atom_650", "blizzard", "typhoon", "growth", "joker"], "fields": ["none"], "ai": "rdr_b3_atom", "options": {}, "weight": 1, "tcMin": 9, "tcMax": 18, "enabled": true, "note": ""},
     {"id": "b3_10", "name": "デッキ10", "deck": ["atom_650", "blizzard", "speedgun", "growth", "joker"], "fields": ["colosseum_710"], "ai": "rdr_b3_atom", "options": {}, "weight": 1, "tcMin": 9, "tcMax": 18, "enabled": true, "note": ""},
@@ -14589,18 +14605,18 @@ RDR_DATA_FILE('opp_pool', { version: '1.2.0', date: '2026-12-12' }, {
   ],
   // 帯4の正規デッキ（15。ラインナップ §2）。重み：陰陽スイッチ・原子スピードガン 4、ほか 1（引き渡しメモ §4）
   b4r: [
-    {"id": "b4_r1", "name": "陰陽スイッチ", "deck": ["yinyang", "growth", "nutrient", "joker", "switch"], "fields": ["blessing", "journal", "plasma", "colosseum_710", "ax_purple_ex"], "ai": "rdr_b4_r1", "options": {"cls": {"yinyang": [7, 10], "switch": [10, 14]}}, "weight": 4, "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
+    {"id": "b4_r1", "name": "陰陽スイッチ", "deck": ["yinyang_710", "growth", "nutrient", "joker", "switch"], "fields": ["blessing", "journal", "plasma", "colosseum_710", "ax_purple_ex"], "ai": "rdr_b4_r1", "options": {"cls": {"yinyang_710": [7, 10], "switch": [10, 14]}}, "weight": 4, "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
     {"id": "b4_r2", "name": "原子スピードガン", "deck": ["atom_650", "blizzard", "speedgun", "growth", "joker"], "fields": ["colosseum_710", "plasma", "void"], "ai": "rdr_b4_r2", "options": {"cls": {"atom_650": [9, 11], "blizzard": [9, 11], "speedgun": [15, 15], "growth": [9, 11], "joker": [9, 11]}}, "weight": 4, "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
-    {"id": "b4_r3", "name": "陰陽壊れた成長", "deck": ["yinyang", "joker", "nutrient", "growth", "brokengrowth"], "fields": ["plasma", "blessing", "journal", "ax_purple_ex", "colosseum_710"], "ai": "rdr_b4_r3", "options": {"cls": {"yinyang": [7, 10]}}, "weight": 1, "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
+    {"id": "b4_r3", "name": "陰陽壊れた成長", "deck": ["yinyang_710", "joker", "nutrient", "growth", "brokengrowth"], "fields": ["plasma", "blessing", "journal", "ax_purple_ex", "colosseum_710"], "ai": "rdr_b4_r3", "options": {"cls": {"yinyang_710": [7, 10]}}, "weight": 1, "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
     {"id": "b4_r4", "name": "原子台風", "deck": ["atom_650", "blizzard", "typhoon", "growth", "joker"], "fields": ["plasma", "colosseum_710", "void"], "ai": "rdr_b4_r4", "options": {}, "weight": 1, "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
     {"id": "b4_r5", "name": "台風フロー", "deck": ["typhoon", "teleport", "flow_672", "growth", "joker"], "fields": ["journal", "plasma", "prism"], "ai": "rdr_b4_r5", "options": {}, "weight": 1, "tags": ["jam"], "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
     {"id": "b4_r6", "name": "台風核", "deck": ["typhoon", "teleport", "nuke", "growth", "joker"], "fields": ["journal"], "ai": "rdr_b4_r6", "options": {}, "weight": 1, "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
-    {"id": "b4_r7", "name": "陰陽生贄", "deck": ["sacrifice", "yinyang", "growth", "joker", "nutrient"], "fields": ["journal"], "ai": "rdr_b4_r7", "options": {}, "weight": 1, "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
+    {"id": "b4_r7", "name": "陰陽生贄", "deck": ["sacrifice", "yinyang_710", "growth", "joker", "nutrient"], "fields": ["journal"], "ai": "rdr_b4_r7", "options": {}, "weight": 1, "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
     {"id": "b4_r8", "name": "月太陽生贄", "deck": ["moon", "sun", "sacrifice", "growth", "joker"], "fields": ["journal", "colosseum_710", "plasma"], "ai": "rdr_b4_r8", "options": {}, "weight": 1, "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
     {"id": "b4_r9", "name": "月太陽吹雪", "deck": ["moon", "sun", "blizzard", "growth", "joker"], "fields": ["journal", "colosseum_710", "plasma"], "ai": "rdr_b4_r9", "options": {}, "weight": 1, "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
     {"id": "b4_r10", "name": "月太陽台風", "deck": ["moon", "sun", "typhoon", "growth", "joker"], "fields": ["journal", "colosseum_710", "plasma"], "ai": "rdr_b4_r10", "options": {}, "weight": 1, "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
     {"id": "b4_r11", "name": "月太陽壊れた成長", "deck": ["moon", "sun", "brokengrowth", "growth", "joker"], "fields": ["journal", "colosseum_710", "plasma"], "ai": "rdr_b4_r11", "options": {}, "weight": 1, "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
-    {"id": "b4_r12", "name": "陰陽ロイヤル", "deck": ["yinyang", "royal", "switch", "nutrient", "joker"], "fields": ["journal", "ax_purple_ex", "plasma"], "ai": "rdr_b4_r12", "options": {}, "weight": 1, "tags": ["jam"], "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
+    {"id": "b4_r12", "name": "陰陽ロイヤル", "deck": ["yinyang_710", "royal", "switch", "nutrient", "joker"], "fields": ["journal", "ax_purple_ex", "plasma"], "ai": "rdr_b4_r12", "options": {}, "weight": 1, "tags": ["jam"], "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
     {"id": "b4_r13", "name": "光の剣原子", "deck": ["lightsword", "atom_650", "blizzard", "growth", "joker"], "fields": ["void", "journal", "plasma", "colosseum_710"], "ai": "rdr_b4_r13", "options": {}, "weight": 1, "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
     {"id": "b4_r14", "name": "スココン", "deck": ["combo_672", "adaptive", "growth", "joker", "scope"], "fields": ["blessing", "journal"], "ai": "rdr_b4_r14", "options": {}, "weight": 1, "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
     {"id": "b4_r15", "name": "原子盾太陽", "deck": ["atom_650", "shield", "sun", "growth", "joker"], "fields": ["ax_purple_ex"], "ai": "rdr_b4_r15", "options": {"cls": {"shield": [9, 13]}}, "weight": 1, "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
@@ -14616,7 +14632,7 @@ RDR_DATA_FILE('opp_pool', { version: '1.2.0', date: '2026-12-12' }, {
     {"id": "b4_x7", "name": "原子ランダム成長スピードガン", "deck": ["atom_650", "blizzard", "randomgrowth", "joker", "speedgun"], "fields": ["journal", "plasma", "colosseum_710", "void"], "ai": "rdr_b4_x7", "options": {}, "weight": 1, "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
     {"id": "b4_x8", "name": "月太陽ランダム成長", "deck": ["joker", "moon", "sun", "randomgrowth"], "fields": ["colosseum_710", "journal", "blessing", "plasma"], "ai": "rdr_b4_x8", "options": {"freeSlot": {"cands": ["sacrifice", "blizzard", "typhoon", "lightsword", "death", "switch", "growth", "atom_650", "flow_672"], "jam": ["flow_672"]}}, "weight": 3, "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
     {"id": "b4_x9", "name": "月太陽自由枠", "deck": ["joker", "moon", "sun", "growth"], "fields": ["colosseum_710", "journal", "blessing", "plasma"], "ai": "rdr_b4_x9", "options": {"freeSlot": {"cands": ["shield", "bubble", "scope", "switch", "nutrient", "royal", "teleport", "death", "lightsword", "silence", "ix10"], "jam": ["royal", "silence", "ix10"]}}, "weight": 3, "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
-    {"id": "b4_x10", "name": "陰陽スイッチ生贄", "deck": ["yinyang", "sacrifice", "switch", "nutrient", "joker"], "fields": ["ax_purple_ex", "journal", "plasma"], "ai": "rdr_b4_x10", "options": {}, "weight": 1, "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
+    {"id": "b4_x10", "name": "陰陽スイッチ生贄", "deck": ["yinyang_710", "sacrifice", "switch", "nutrient", "joker"], "fields": ["ax_purple_ex", "journal", "plasma"], "ai": "rdr_b4_x10", "options": {}, "weight": 1, "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
     {"id": "b4_x11", "name": "台風地獄核", "deck": ["typhoon", "hell", "growth", "joker", "nuke"], "fields": ["journal", "plasma", "prism"], "ai": "", "options": {}, "weight": 1, "tcMin": 15, "tcMax": 18, "enabled": false, "note": "AIがまだ（自由枠の系統のAIを作るまで使わない）"},
     {"id": "b4_x12", "name": "守護者ロイヤル", "deck": ["guardian", "scope", "randomgrowth", "joker", "royal"], "fields": ["ax_purple_ex", "journal", "plasma", "colosseum_710"], "ai": "rdr_b4_x12", "options": {}, "weight": 1, "tags": ["jam"], "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
     {"id": "b4_x13", "name": "充電", "deck": ["joker", "charge", "randomgrowth", "scope", "switch"], "fields": ["blessing", "colosseum_710", "journal"], "ai": "rdr_b4_x13", "options": {}, "weight": 1, "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
@@ -14638,12 +14654,12 @@ RDR_DATA_FILE('opp_pool', { version: '1.2.0', date: '2026-12-12' }, {
     {"id": "b4_x29", "name": "台風地獄亀裂", "deck": ["typhoon", "hell", "growth", "joker", "crack"], "fields": ["journal", "plasma", "prism"], "ai": "", "options": {}, "weight": 1, "tcMin": 15, "tcMax": 18, "enabled": false, "note": "AIがまだ（自由枠の系統のAIを作るまで使わない）"},
     {"id": "b4_x30", "name": "台風地獄月", "deck": ["typhoon", "hell", "growth", "joker", "moon"], "fields": ["journal", "plasma", "prism"], "ai": "", "options": {}, "weight": 1, "tcMin": 15, "tcMax": 18, "enabled": false, "note": "AIがまだ（自由枠の系統のAIを作るまで使わない）"},
     {"id": "b4_x31", "name": "台風地獄ランダム", "deck": ["typhoon", "hell", "growth", "joker"], "fields": ["journal", "plasma", "prism"], "ai": "", "options": {"freeSlot": {"cands": "gacha"}}, "weight": 1, "tcMin": 15, "tcMax": 18, "enabled": false, "note": "AIがまだ（自由枠の系統のAIを作るまで使わない）。自由枠は通常ガチャから同じ確率"},
-    {"id": "b4_x32", "name": "陰陽ix10", "deck": ["yinyang", "ix10", "switch", "nutrient", "joker"], "fields": ["ax_purple_ex", "journal", "plasma"], "ai": "rdr_b4_x32", "options": {}, "weight": 1, "tags": ["jam"], "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
-    {"id": "b4_x33", "name": "陰陽沈黙", "deck": ["yinyang", "silence", "switch", "nutrient", "joker"], "fields": ["ax_purple_ex", "journal", "plasma"], "ai": "rdr_b4_x33", "options": {}, "weight": 1, "tags": ["jam"], "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
-    {"id": "b4_x34", "name": "陰陽フロー", "deck": ["yinyang", "flow_672", "switch", "nutrient", "joker"], "fields": ["ax_purple_ex", "journal", "plasma"], "ai": "rdr_b4_x34", "options": {}, "weight": 1, "tags": ["jam"], "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
-    {"id": "b4_x35", "name": "陰陽核", "deck": ["yinyang", "nuke", "switch", "nutrient", "joker"], "fields": ["ax_purple_ex", "journal", "plasma"], "ai": "rdr_b4_x35", "options": {}, "weight": 1, "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
-    {"id": "b4_x36", "name": "陰陽バブル", "deck": ["yinyang", "bubble", "switch", "nutrient", "joker"], "fields": ["ax_purple_ex", "journal", "plasma"], "ai": "rdr_b4_x36", "options": {}, "weight": 1, "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
-    {"id": "b4_x37", "name": "陰陽吹雪", "deck": ["yinyang", "blizzard", "switch", "nutrient", "joker"], "fields": ["ax_purple_ex", "journal", "plasma"], "ai": "rdr_b4_x37", "options": {}, "weight": 1, "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
+    {"id": "b4_x32", "name": "陰陽ix10", "deck": ["yinyang_710", "ix10", "switch", "nutrient", "joker"], "fields": ["ax_purple_ex", "journal", "plasma"], "ai": "rdr_b4_x32", "options": {}, "weight": 1, "tags": ["jam"], "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
+    {"id": "b4_x33", "name": "陰陽沈黙", "deck": ["yinyang_710", "silence", "switch", "nutrient", "joker"], "fields": ["ax_purple_ex", "journal", "plasma"], "ai": "rdr_b4_x33", "options": {}, "weight": 1, "tags": ["jam"], "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
+    {"id": "b4_x34", "name": "陰陽フロー", "deck": ["yinyang_710", "flow_672", "switch", "nutrient", "joker"], "fields": ["ax_purple_ex", "journal", "plasma"], "ai": "rdr_b4_x34", "options": {}, "weight": 1, "tags": ["jam"], "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
+    {"id": "b4_x35", "name": "陰陽核", "deck": ["yinyang_710", "nuke", "switch", "nutrient", "joker"], "fields": ["ax_purple_ex", "journal", "plasma"], "ai": "rdr_b4_x35", "options": {}, "weight": 1, "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
+    {"id": "b4_x36", "name": "陰陽バブル", "deck": ["yinyang_710", "bubble", "switch", "nutrient", "joker"], "fields": ["ax_purple_ex", "journal", "plasma"], "ai": "rdr_b4_x36", "options": {}, "weight": 1, "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
+    {"id": "b4_x37", "name": "陰陽吹雪", "deck": ["yinyang_710", "blizzard", "switch", "nutrient", "joker"], "fields": ["ax_purple_ex", "journal", "plasma"], "ai": "rdr_b4_x37", "options": {}, "weight": 1, "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
     {"id": "b4_x38", "name": "純コン", "deck": ["combo_672", "adaptive", "joker", "summon", "growth"], "fields": ["ax_purple_ex", "blessing", "journal"], "ai": "rdr_b4_x38", "options": {}, "weight": 1, "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
     {"id": "b4_x39", "name": "コンクリ", "deck": ["combo_672", "adaptive", "growth", "joker", "critical"], "fields": ["ax_purple_ex", "blessing", "journal"], "ai": "rdr_b4_x39", "options": {}, "weight": 1, "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
     {"id": "b4_x40", "name": "守護者吹雪", "deck": ["guardian", "scope", "randomgrowth", "joker", "blizzard"], "fields": ["ax_purple_ex", "journal", "plasma", "colosseum_710"], "ai": "rdr_b4_x40", "options": {}, "weight": 1, "tcMin": 15, "tcMax": 18, "enabled": true, "note": ""},
@@ -14655,14 +14671,15 @@ RDR_DATA_FILE('opp_pool', { version: '1.2.0', date: '2026-12-12' }, {
 // ---- data/coop_pool.js ----
 // ===== リリース版のデータ：協力のクイックマッチの味方（仕様書 2.10.1、「協力_ダイスポイント」0.7・「協力_味方プール」0.6・「協力味方AI_対応表と測定」0.1.0） =====
 // 版 1.0.0・2026-12-10。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
+// 1.2.0（2026-12-15・リリース版 0.21.1）：デッキの陰陽を 7.1.0 の yinyang_710 に置き換えた（AI の名前 rdr_*_yinyang はそのまま。AI は系統 yinyang で見る）
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
-RDR_DATA_FILE('coop_pool', { version: '1.1.0', date: '2026-12-11' }, {
+RDR_DATA_FILE('coop_pool', { version: '1.2.0', date: '2026-12-15' }, {
   ai: 'standard', aiOptions: {},     // 味方のAIの既定（デッキに ai がないときだけ）
   randomAi: 'rdr_co_any',          // ランダム編成の味方のAI。操作の間隔は TUNE.coopInterval（デッキの options.interval が優先）
   fieldLv: 20,                      // 味方のフィールドのレベル（一律。祝福の数値も同じ）
   // ダイスポイント：基本の値。伝説（月を除く）は legendFrom から1クラスごとに legendStep。月は moon の表
   dp: {
-    base: {"firen": 0, "electric": 0, "poison": 0, "ice": 1, "iron": 1, "thorn": 1, "bow": 1, "laser": 1, "elec": 1, "absorb": 1, "fire": 1, "berserker": 1, "wind": 2, "lock": 2, "death": 2, "sacrifice": 2, "light": 3, "cog": 3, "typhoon": 3, "earthquake": 3, "teleport": 3, "mine": 4, "critical": 4, "scope": 4, "bounty": 4, "sand": 4, "blizzard": 4, "shield": 4, "flow_672": 4, "speedgun": 4, "crack": 5, "atom_650": 5, "ix10": 5, "royal": 5, "hell": 5, "nuke": 5, "silence": 5, "randomgrowth": 5, "brokengrowth": 5, "switch": 6, "snowball": 6, "bubble": 6, "overheat": 6, "replicate": 6, "adaptive": 7, "joker": 7, "growth": 7, "nutrient": 7, "yinyang": 7, "summon": 7, "assassin": 7, "transfer_650": 7, "lightsword": 7, "combo_672": 7, "charge": 7, "guardian": 7, "time": 7, "sun": 7},
+    base: {"firen": 0, "electric": 0, "poison": 0, "ice": 1, "iron": 1, "thorn": 1, "bow": 1, "laser": 1, "elec": 1, "absorb": 1, "fire": 1, "berserker": 1, "wind": 2, "lock": 2, "death": 2, "sacrifice": 2, "light": 3, "cog": 3, "typhoon": 3, "earthquake": 3, "teleport": 3, "mine": 4, "critical": 4, "scope": 4, "bounty": 4, "sand": 4, "blizzard": 4, "shield": 4, "flow_672": 4, "speedgun": 4, "crack": 5, "atom_650": 5, "ix10": 5, "royal": 5, "hell": 5, "nuke": 5, "silence": 5, "randomgrowth": 5, "brokengrowth": 5, "switch": 6, "snowball": 6, "bubble": 6, "overheat": 6, "replicate": 6, "adaptive": 7, "joker": 7, "growth": 7, "nutrient": 7, "yinyang_710": 7, "summon": 7, "assassin": 7, "transfer_650": 7, "lightsword": 7, "combo_672": 7, "charge": 7, "guardian": 7, "time": 7, "sun": 7},
     legendFrom: 7, legendStep: 0.5,
     moon: {"7": 6, "8": 6, "9": 9, "10": 12, "11": 15, "12": 18, "13": 18.5, "14": 19, "15": 19.5},
   },
@@ -14687,9 +14704,9 @@ RDR_DATA_FILE('coop_pool', { version: '1.1.0', date: '2026-12-11' }, {
     {"id": "co_A10", "name": "A10", "deck": ["cog", "moon", "switch", "adaptive", "sacrifice"], "fields": ["journal"], "ai": "rdr_co_cog", "options": {}, "weight": 1, "tcMin": null, "tcMax": null, "enabled": true, "note": ""},
     {"id": "co_A11", "name": "A11", "deck": ["cog", "moon", "switch", "adaptive", "brokengrowth"], "fields": ["journal"], "ai": "rdr_co_cog", "options": {}, "weight": 1, "tcMin": null, "tcMax": null, "enabled": true, "note": ""},
     {"id": "co_A12", "name": "A12", "deck": ["cog", "moon", "switch", "adaptive", "randomgrowth"], "fields": ["journal"], "ai": "rdr_co_cog", "options": {}, "weight": 1, "tcMin": null, "tcMax": null, "enabled": true, "note": ""},
-    {"id": "co_B1", "name": "B1", "deck": ["yinyang", "switch", "sacrifice", "adaptive", "summon"], "fields": ["journal", "blessing"], "ai": "rdr_co_yinyang", "options": {}, "weight": 1, "tcMin": null, "tcMax": null, "enabled": true, "note": ""},
-    {"id": "co_B2", "name": "B2", "deck": ["yinyang", "nutrient", "switch", "adaptive", "iron"], "fields": ["journal", "blessing"], "ai": "rdr_co_yinyang", "options": {}, "weight": 1, "tcMin": null, "tcMax": null, "enabled": true, "note": ""},
-    {"id": "co_B3", "name": "B3", "deck": ["yinyang", "randomgrowth", "nutrient", "brokengrowth", "adaptive"], "fields": ["journal", "blessing"], "ai": "rdr_co_yinyang", "options": {}, "weight": 1, "tcMin": null, "tcMax": null, "enabled": true, "note": ""},
+    {"id": "co_B1", "name": "B1", "deck": ["yinyang_710", "switch", "sacrifice", "adaptive", "summon"], "fields": ["journal", "blessing"], "ai": "rdr_co_yinyang", "options": {}, "weight": 1, "tcMin": null, "tcMax": null, "enabled": true, "note": ""},
+    {"id": "co_B2", "name": "B2", "deck": ["yinyang_710", "nutrient", "switch", "adaptive", "iron"], "fields": ["journal", "blessing"], "ai": "rdr_co_yinyang", "options": {}, "weight": 1, "tcMin": null, "tcMax": null, "enabled": true, "note": ""},
+    {"id": "co_B3", "name": "B3", "deck": ["yinyang_710", "randomgrowth", "nutrient", "brokengrowth", "adaptive"], "fields": ["journal", "blessing"], "ai": "rdr_co_yinyang", "options": {}, "weight": 1, "tcMin": null, "tcMax": null, "enabled": true, "note": ""},
     {"id": "co_B4", "name": "B4", "deck": ["sun", "randomgrowth", "light", "critical", "crack"], "fields": ["journal"], "ai": "rdr_co_sun", "options": {}, "weight": 1, "tcMin": null, "tcMax": null, "enabled": true, "note": ""},
     {"id": "co_B5", "name": "B5", "deck": ["lightsword", "randomgrowth", "light", "typhoon", "crack"], "fields": ["ax_purple_ex"], "ai": "rdr_co_typhoon", "options": {}, "weight": 1, "tcMin": null, "tcMax": null, "enabled": true, "note": ""},
     {"id": "co_B6", "name": "B6", "deck": ["joker", "guardian", "randomgrowth", "critical", "crack"], "fields": ["journal", "ax_purple_ex", "blessing"], "ai": "rdr_co_misc", "options": {}, "weight": 1, "tcMin": null, "tcMax": null, "enabled": true, "note": ""},
@@ -14714,10 +14731,10 @@ RDR_DATA_FILE('release_ex', { version: '0.1.0', date: '2026-12-10' }, {
 });
 // ---- data/shop.js ----
 // ===== リリース版のデータ：デイリーショップ（仕様書 2.15・「デイリーショップ_仕様（案）」0.5 の §1・§3） =====
-// 版 1.1.0・2026-12-10。数値と一覧だけを書く（動きは release_shop.js）。make_release.py が data/_order.json の順に埋め込む。
+// 版 1.2.0・2026-12-15（1.2.0：陰陽を 7.1.0 の yinyang_710 に置き換えた。リリース版 0.21.1）。数値と一覧だけを書く（動きは release_shop.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // 値段・重み・クラスの分布は「一度作ってみる」値。遊んでここを直す。
-RDR_DATA_FILE('shop', { version: '1.1.0', date: '2026-12-10' }, {
+RDR_DATA_FILE('shop', { version: '1.2.0', date: '2026-12-15' }, {
   slots: 6,                    // 枠の数。どの枠も同じ表から独立に抽選する（同じ品物が並んでもよい）
   strongSlots: [5],            // w6（強い品物の重み）を使う枠（0から数える。6枠目＝5）
   times: [0, 12],              // 品ぞろえが入れ替わる時刻（端末の時計の時）
@@ -14754,21 +14771,21 @@ RDR_DATA_FILE('shop', { version: '1.1.0', date: '2026-12-10' }, {
   },
   // 王の遺産（火力系）・王妃の遺産（補助・支援系）。系統の中から同じ確率（押し上げなし・まだプールにない伝説は出ない）。出せるものがなければ伝説のプール全体から
   legacy: {
-    king:  { name: '王の遺産',  ids: ['sun', 'combo_672', 'scope', 'yinyang', 'atom_650', 'typhoon', 'assassin', 'lightsword', 'earthquake', 'charge', 'overheat', 'hell', 'nuke', 'ix10', 'flow_672'] },
+    king:  { name: '王の遺産',  ids: ['sun', 'combo_672', 'scope', 'yinyang_710', 'atom_650', 'typhoon', 'assassin', 'lightsword', 'earthquake', 'charge', 'overheat', 'hell', 'nuke', 'ix10', 'flow_672'] },
     queen: { name: '王妃の遺産', ids: ['moon', 'blizzard', 'growth', 'joker', 'nutrient', 'summon', 'royal', 'silence', 'transfer_650', 'bubble', 'shield', 'sand', 'time', 'guardian'] },
   },
 });
 // ---- data/catch.js ----
 // ===== リリース版のデータ：ダイスのキャッチフレーズ（0.14.0〜。プロジェクトの「ダイスのキャッチフレーズ」） =====
-// 版 1.0.0・2026-12-11。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
+// 版 1.1.0・2026-12-15（1.1.0：陰陽を 7.1.0 の yinyang_710 に置き換えた。リリース版 0.21.1）。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // いまはピックアップガチャに出す。{ ダイスのID: 'ひとこと' } か { text, note }（note は小さい注記）。ひとこと説明は下の desc（同じ資料から）。ノーマル・レア・英雄はまだない
-RDR_DATA_FILE('catch', { version: '1.0.0', date: '2026-12-11' }, {
+RDR_DATA_FILE('catch', { version: '1.1.0', date: '2026-12-15' }, {
   dice: {
     // 伝説：火力
     sun: '撃つほどに、燃え上がる。',
     combo_672: '合成のたびに、伝説は加速する。',
-    yinyang: 'そろえた者だけが見る、極の調和。',
+    yinyang_710: 'そろえた者だけが見る、極の調和。',
     atom_650: 'どんな巨体も、削り取る。',
     typhoon: '静寂のあとに、嵐が来る。',
     lightsword: '天から降る、裁きの刃。',
@@ -14816,7 +14833,7 @@ RDR_DATA_FILE('catch', { version: '1.0.0', date: '2026-12-11' }, {
   desc: {
     sun: '同じ敵を撃ち続けるほど火力が上がる。そろえれば灼熱のスプラッシュ。',
     combo_672: '合成するたびにコンボが積み上がり、一撃が際限なく重くなる。',
-    yinyang: '縦で攻撃力、横で攻撃速度。十字にそろえば桁違いの一撃。',
+    yinyang_710: '縦で攻撃力、横で攻撃速度。十字にそろえば桁違いの一撃。',
     atom_650: '周囲の敵の今のHPを割合で削る。硬いボスほど真価を発揮。',
     typhoon: 'ためて、連射して、会心確定。3拍子のリズムで畳みかける。',
     lightsword: '敵の今のHPを半分持っていく一閃。まれに天上の剣となり、空から剣を降らせる。',
@@ -14861,7 +14878,7 @@ RDR_DATA_FILE('catch', { version: '1.0.0', date: '2026-12-11' }, {
 });
 // ---- data/dice_info.js ----
 // ===== リリース版のデータ：ダイスの詳しい情報（カバンでタップしたときの窓） =====
-// 版 0.4.0・2026-12-15（0.21.0：暗殺・ix10 の説明をエンジン AnotherRD 1.2.2＝本筋 8.12.0 に合わせた。0.3.0 は 0.19.13：協力の懸賞金・バブル・沈黙）。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
+// 版 0.4.1・2026-12-15（0.4.1＝0.21.1：陰陽の項目を 7.1.0 の yinyang_710 に。説明の文は同じ〔極の調和の計算は 6.0.5 と 7.1.0 で同じ。攻撃力の数値はエンジンから〕。0.4.0＝0.21.0：暗殺・ix10 の説明をエンジン AnotherRD 1.2.2＝本筋 8.12.0 に合わせた。0.3.0 は 0.19.13：協力の懸賞金・バブル・沈黙）。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 //
 // dice：{ ダイスのID: { desc, st, detail, merge, pu, battle, coop } }
@@ -14879,7 +14896,7 @@ RDR_DATA_FILE('catch', { version: '1.0.0', date: '2026-12-11' }, {
 //   pu：POWER UP で上がるもの。書いていなければ、st の中で PUごと の値があるものを「名前 +値」で並べる（なければ defaults.puNone）
 //   battle・coop：対戦・協力での違い。どちらも書いていなければ defaults.same
 //   特性：エンジンのダイスの traits（名前・desc）をそのまま出す（ここには書かない）
-RDR_DATA_FILE('dice_info', { version: '0.4.0', date: '2026-12-15' }, {
+RDR_DATA_FILE('dice_info', { version: '0.4.1', date: '2026-12-15' }, {
   defaults: {
     merge: '同じ種類・同じ出目のダイスどうしで合成でき、出目が1つ上のランダムなダイスになる。',
     puNone: 'POWER UPで上がる性能はない。',
@@ -15000,7 +15017,7 @@ RDR_DATA_FILE('dice_info', { version: '0.4.0', date: '2026-12-15' }, {
       st: [['atk', '基本攻撃力', 'atk', ''], ['spd', '攻撃速度', 'spd', 's'], ['tgt', '攻撃対象', '=前方'], ['slow', '吹雪の減速効果（出目1つあたり）', [0.05, 0.005, 0.01], '%'], ['time', '吹雪のクールタイム', '=7s'], ['slow', '減速の上限', '=50%'], ['tgt', '吹雪の範囲', '=通路の敵すべて']],
       detail: ['吹雪の減速＝減速効果×出目。PUの分（+1%ずつ）は出目によらず足される。', '吹雪は重なり、1体の敵への減速は合計50%まで。'],
       coop: '協力では、共有の通路の敵すべてに効く。' },
-    yinyang: { desc: '縦一列が陰陽でそろうと攻撃力が、横一列がそろうと攻撃速度が上がる。両方そろった[極の調和]では、攻撃力がさらに出目×10倍。',
+    yinyang_710: { desc: '縦一列が陰陽でそろうと攻撃力が、横一列がそろうと攻撃速度が上がる。両方そろった[極の調和]では、攻撃力がさらに出目×10倍。',
       st: [['atk', '基本攻撃力', 'atk', ''], ['spd', '攻撃速度', 'spd', 's'], ['tgt', '攻撃対象', '=前方'], ['buff', '縦の攻撃力増加', 'V', '%'], ['spd', '横の攻撃速度増加', 'H', '%'], ['dmg', '極の調和', '=攻撃力×出目×10']],
       detail: ['縦一列（3マス）がすべて陰陽なら、その列の陰陽の攻撃力が上がる。', '横一列（5マス）がすべて陰陽なら、その列の陰陽の攻撃速度が上がる。', '縦横の両方がそろったダイスは極の調和になる。'] },
     moon: { desc: '攻撃しない。上下左右のダイスの攻撃速度を上げる。盤面の月が3・5・7個のとき[活性]し、隣のダイスをもっと強くする。',
@@ -15334,8 +15351,13 @@ RDR_DATA_FILE('bgm', { version: '1.2.0', date: '2026-12-12' }, {
 // 版 1.6.0・2026-12-11。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // versions：新しい版から順に。items は友人に見せる短い文（作業の細かい話は CHANGES_Release に書く）
-RDR_DATA_FILE('changes', { version: '1.30.0', date: '2026-12-15' }, {
+RDR_DATA_FILE('changes', { version: '1.31.0', date: '2026-12-15' }, {
   versions: [
+    { version: '0.21.1', date: '2026-12-15', items: [
+      '☯ 陰陽が新しい仕様（7.1.0）になりました。攻撃力が3倍です（極の調和の計算は同じ）。持っていた陰陽のクラスと個数はそのまま引き継ぎ、デッキの陰陽も入れ替わります。相手・協力の味方の陰陽も新しい陰陽です',
+      '✋ ダイスを持ち上げて動かすときの表示が軽くなり、指の動きに遅れにくくなりました',
+      '⚠ オンラインは2人とも 0.21.1 に更新してください（前の版の人とはつながりません）',
+    ] },
     { version: '0.21.0', date: '2026-12-15', items: [
       '🗡 暗殺：ねらうダイスの選び方が変わりました（前に空きマスが多いダイスほどねらわれやすい）。着弾までの時間がクラスで変わります（対戦は高いクラスほど速く、協力は低いクラスほど速い）',
       '💻 ix10：ハッキングが、暗殺と同じように少したってから着弾するようになりました（それまでにダイスを変えれば外れます）',
@@ -15687,9 +15709,12 @@ const SECRET = 'rdr•another-random-dice•release•save';   // 検査値の�
 
 // ダイスIDの読み替え表（ダイスIDを変えたとき：{ 古いID: 新しいID }）。読み込むたびに当てる。
 // 同じダイスに2つが重なったら、クラスは高い方・所持個数は足し算。
+// 0.21.1〜：持っているダイス（dice）のほか、カバンの期限付き（temp・active・activeUp・useTemp）・ショップの品（slots.ids）・ガチャの履歴（recent.ids）にも当てる。
+//   保存の形は変わらない（FORMAT はそのまま。古い本体で開くと読み替えたIDは「知らないダイス」として残る）
 const ID_MAP = {
-  // 'old_id': 'new_id',
+  yinyang: 'yinyang_710',   // 0.21.1〜：陰陽を 7.1.0 の仕様（AnotherRD 1.3.1 のダイス yinyang_710）に置き換えた
 };
+const mapId = id => (typeof id === 'string' && Object.prototype.hasOwnProperty.call(ID_MAP, id)) ? ID_MAP[id] : id;
 
 // 古い形 → 今の形。MIGRATIONS[n] は 版n → 版n+1。1つずつ順に当てる。
 const MIGRATIONS = {
@@ -15793,7 +15818,7 @@ const str = (v, def, max) => typeof v === 'string' ? v.slice(0, max || 64) : def
 const arr = v => Array.isArray(v) ? v : [];
 function normShop(o) {
   const f = freshShop(); o = isObj(o) ? o : {};
-  f.slots = arr(o.slots).filter(isObj).slice(0, 12).map(x => ({ item: str(x.item, ''), ids: arr(x.ids).filter(t => typeof t === 'string').slice(0, 10), n: int(x.n, 1, 0), price: int(x.price, 0, 0), cls: x.cls == null ? undefined : int(x.cls, 0, 0, 99) }));
+  f.slots = arr(o.slots).filter(isObj).slice(0, 12).map(x => ({ item: str(x.item, ''), ids: arr(x.ids).filter(t => typeof t === 'string').slice(0, 10).map(mapId), n: int(x.n, 1, 0), price: int(x.price, 0, 0), cls: x.cls == null ? undefined : int(x.cls, 0, 0, 99) }));
   f.period = str(o.period, ''); f.bought = arr(o.bought).map(x => int(x, -1, -1)).filter(x => x >= 0).slice(0, 12);
   const rr = isObj(o.rerolls) ? o.rerolls : {}; f.rerolls = { day: str(rr.day, ''), n: int(rr.n, 0, 0) };
   f.lastSeen = int(o.lastSeen, 0, 0);
@@ -15802,11 +15827,11 @@ function normShop(o) {
 function normBag(o) {
   const f = freshBag(); o = isObj(o) ? o : {};
   const st = isObj(o.stones) ? o.stones : {}; for (const r of RARS4) f.stones[r] = int(st[r], 0, 0);
-  f.temp = arr(o.temp).filter(x => isObj(x) && typeof x.id === 'string').map(x => ({ id: x.id, cls: int(x.cls, 1, 1, 99) }));
+  f.temp = arr(o.temp).filter(x => isObj(x) && typeof x.id === 'string').map(x => ({ id: mapId(x.id), cls: int(x.cls, 1, 1, 99) }));
   f.classUp = int(o.classUp, 0, 0);
-  f.active = arr(o.active).filter(x => isObj(x) && typeof x.id === 'string').map(x => ({ id: x.id, cls: int(x.cls, 1, 1, 99), until: int(x.until, 0, 0) }));
-  f.activeUp = arr(o.activeUp).filter(x => isObj(x) && typeof x.id === 'string').map(x => ({ id: x.id, until: int(x.until, 0, 0) }));
-  f.useTemp = [...new Set(arr(o.useTemp).filter(x => typeof x === 'string'))].slice(0, 64);
+  f.active = arr(o.active).filter(x => isObj(x) && typeof x.id === 'string').map(x => ({ id: mapId(x.id), cls: int(x.cls, 1, 1, 99), until: int(x.until, 0, 0) }));
+  f.activeUp = arr(o.activeUp).filter(x => isObj(x) && typeof x.id === 'string').map(x => ({ id: mapId(x.id), until: int(x.until, 0, 0) }));
+  f.useTemp = [...new Set(arr(o.useTemp).filter(x => typeof x === 'string').map(mapId))].slice(0, 64);
   return f;
 }
 function normRank(o) { const f = freshRank(); o = isObj(o) ? o : {}; return { band: str(o.band, ''), points: int(o.points, 0), best: int(o.best, 0, 0), resets: int(o.resets, 0, 0), season: str(o.season, '') }; }
@@ -15815,7 +15840,7 @@ function normGachaLog(o) {
   const c = isObj(o.counts) ? o.counts : {}; for (const k of [1, 10, 100]) f.counts[k] = int(c[k], 0, 0);
   f.total = int(o.total, 0, 0);
   const b = isObj(o.byRar) ? o.byRar : {}; for (const r of RARS4) f.byRar[r] = int(b[r], 0, 0);
-  f.recent = arr(o.recent).filter(isObj).slice(0, RECENT_N).map(x => ({ t: int(x.t, 0, 0), kind: int(x.kind, 1, 1), ids: arr(x.ids).filter(t => typeof t === 'string').slice(0, 200) }));
+  f.recent = arr(o.recent).filter(isObj).slice(0, RECENT_N).map(x => ({ t: int(x.t, 0, 0), kind: int(x.kind, 1, 1), ids: arr(x.ids).filter(t => typeof t === 'string').slice(0, 200).map(mapId) }));
   return f;
 }
 function fresh() {
@@ -15854,7 +15879,7 @@ function normalize(d) {
   const src = isObj(o.dice) ? o.dice : f.dice;
   for (const id0 of Object.keys(src)) {
     const x = src[id0]; if (!isObj(x)) continue;
-    const id = Object.prototype.hasOwnProperty.call(ID_MAP, id0) ? ID_MAP[id0] : id0;
+    const id = mapId(id0);
     const y = { cls: int(x.cls, 1, 1, 99), n: int(x.n, 0, 0) };
     const z = r.dice[id];
     r.dice[id] = z ? { cls: Math.max(z.cls, y.cls), n: z.n + y.n } : y;
@@ -16418,7 +16443,8 @@ function fixDeck(D) {
   if (!D || !Array.isArray(D.t)) return false;
   const R = E(), fam = t => R.aiType(t), mine = allIds().filter(id => owned(id)).sort((a, b) => cls(b) - cls(a));
   let changed = false; const used = new Set(D.t.filter(t => canUse(t)).map(fam));   // 0.13.0〜：使っている期限付きダイスもデッキに残す（期限が切れたら入れ替える）
-  D.t = D.t.map(t => { if (canUse(t)) return t; const alt = mine.find(x => !used.has(fam(x))); if (!alt) return t; used.add(fam(alt)); changed = true; return alt; });
+  // 0.21.1〜：使えないダイスは、まず同じダイスの別の版（系統が同じ。陰陽 → 陰陽 7.1.0 など）に入れ替える。なければほかの持っているダイス
+  D.t = D.t.map(t => { if (canUse(t)) return t; const alt = mine.find(x => fam(x) === fam(t) && !used.has(fam(x))) || mine.find(x => !used.has(fam(x))); if (!alt) return t; used.add(fam(alt)); changed = true; return alt; });
   return changed;
 }
 const deckOk = D => !!D && Array.isArray(D.t) && D.t.length === 5 && D.t.every(t => canUse(t)) && new Set(D.t.map(t => E().aiType(t))).size === 5;
@@ -19642,8 +19668,8 @@ if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/
 }
 </script>
 <script>
-// ダイス・マスを描く大きさ（マスの間隔 0.8 に対して。8.12.1〜 0.7→0.78。本家のようにダイスどうしの隙間を詰める。見た目だけ）
-var RD_CELL_K = 0.75; // アナザー 1.2.2〜 0.75（ユーザー指定。本筋 8.12.1 は 0.78）
+// ダイス・マスを描く大きさ（マスの間隔 0.8 に対して。8.12.1〜 0.7→0.78、8.12.3〜 0.75。本家のようにダイスどうしの隙間を詰める。見た目だけ）
+var RD_CELL_K = 0.75; // アナザー 1.2.2〜 0.75（ユーザー指定。本筋も 8.12.3〜 0.75）
 // ===== 見た目（スキン）：組み込みの登録物の描き方 =====
 // エンジン（1つ目の <script>）は見た目を知らない。ここで RD.defineView(kind, id, view) を使って、登録物に view を足す。
 // 新しいダイス・フィールドなどを足すときは、定義の中に view を書いてもよいし（プラグイン向き）、ここに足してもよい。
@@ -20692,6 +20718,7 @@ V('dice', 'yinyang', { c2: '#ffffff', rimSplit: ['#2f5fe0', '#d8443c'], dragon2:
     ctx.restore(); } });
 const YY_HARM = new WeakMap(); // 極の調和の演出：盤面ごとに、極の調和になったマスと始まった時刻（6.0.0κ〜）
 V('dice', 'yinyang_650', RD.DICE.yinyang.view); // 陰陽（6.5.0）も同じ見た目（3.3.0〜）
+V('dice', 'yinyang_710', RD.DICE.yinyang.view); // 陰陽（7.1.0）も同じ見た目（8.12.4〜）
 // オメガ（AnotherRD 0.10.0〜）：陰陽と同じ形で、色相を150°回した色（陰陽の赤→緑、青→橙）。中に小さく Ω。
 //   極の調和の中央には、オメガ指数を下に書く（Ω12 のように）
 // 0.12.1〜：通常の陰陽の色の、赤→金、青→紫に変えた見た目（白い面はそのまま）
@@ -23342,19 +23369,22 @@ function drawBoard(g, main, agent){
   if(hd){
     const [cx,cy]=g.cellXY(hd.cell); const hx=X(cx), hy=Y(cy);
     let px=hd.px, py=hd.py;
+    if(hd.holding){ const P=dragPredict(hd); px=P[0]; py=P[1]; } // 先読み（8.12.6〜）：画面に出るまでの遅れの分だけ、指の進む向きに先へ描く
     if(!hd.holding){
       const k=Math.min(1,(performance.now()-hd.relT)/180), e=1-Math.pow(1-k,3);
       px=hd.rx+(hx-hd.rx)*e; py=hd.ry+(hy-hd.ry)*e;
       if(k>=1) drag=null;
     }
+    // 8.12.5〜：持ち上げたダイスは、絵を1枚作っておいて貼るだけ（毎フレームいちから描かない）。影・ぼかしは付けない
+    const spr=dragSprite(g,hd.die,hd.cell);
     // ごく軽いモーションブラー（8.12.1〜）：直前（約70ミリ秒）の位置に、薄い残像を2〜3枚。止まっていれば出ない
     { const now=performance.now(), T=hd.trail||(hd.trail=[]); T.push({x:px,y:py,t:now}); while(T.length && now-T[0].t>70) T.shift();
       const last=T.length>1?T[0]:null;
       if(last && Math.hypot(px-last.x,py-last.y)>0.06*S){ ctx.save();
         for(let k=0;k<T.length-1;k+=Math.max(1,Math.floor((T.length-1)/3))){ const p=T[k], a=(1-(now-p.t)/70); if(a<=0) continue;
-          ctx.globalAlpha=0.16*a; drawDie(g,hd.die,p.x,p.y,hd.cell); }
+          ctx.globalAlpha=0.16*a; blitSprite(spr,p.x,p.y); }
         ctx.restore(); } }
-    ctx.save(); ctx.shadowColor='rgba(0,0,0,.5)'; ctx.shadowBlur=12; drawDie(g,hd.die,px,py,hd.cell); ctx.restore();
+    blitSprite(spr,px,py);
   }
   // AIのドラッグ：元のマスから相手のマスへ、ドラッグ時間をかけて動かす（離した時点で合成などが起きる）
   if(adr){
@@ -23363,7 +23393,7 @@ function drawBoard(g, main, agent){
     const k=Math.max(0,Math.min(1,(g.t-adr.start)/Math.max(1e-6,adr.end-adr.start))), e=k<0.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
     const px=X(fx)+(X(tx)-X(fx))*e, py=Y(fy)+(Y(ty)-Y(fy))*e;
     ctx.save(); ctx.strokeStyle='rgba(123,216,143,.9)'; ctx.lineWidth=2; const s=RD_CELL_K*S; roundRect(X(tx)-s/2+1,Y(ty)-s/2+1,s-2,s-2,0.1*S); ctx.stroke();
-    ctx.shadowColor='rgba(0,0,0,.5)'; ctx.shadowBlur=12; drawDie(g,g.board[adr.from],px,py,adr.from); ctx.restore();
+    drawDie(g,g.board[adr.from],px,py,adr.from); ctx.restore(); // 8.12.5〜 影・ぼかしなし
   }
   // スキルの予告（ハッキング・メテオ・相手の暗殺）
   for(const p of g.pending){ const left=Math.max(0,p.at-g.t);
@@ -23915,6 +23945,32 @@ function tileBlit(M,i,D,V,C,px,py,x,y,w,fh,rr,dep,rw,face){
   ctx.fillStyle=e.gr; ctx.strokeStyle='rgba(255,255,255,.85)'; ctx.lineWidth=1; // 直接描いたときと同じ状態にしておく
   return true;
 }
+// 持ち上げたダイスの絵（8.12.5〜）：1枚のキャンバスに描いておき、貼るだけにする。ダイスの中身（種類・出目・封印など）が変わったときと、
+//   0.12秒ごと（面の動き・光り方を追うため）だけ描き直す。描き直しは今の盤面の拡大率（画面の画素）で
+const DSPR={ c:null, key:'', t:0, a:1, d:1, h:0 };
+function dragSprite(g,d,cell){
+  const m=ctx.getTransform(), a=m.a, dd=m.d, h=0.95*S, now=performance.now();
+  const key=[d.id,d.type,d.pips,!!d.sealed,!!d.hacked,!!d.ixHack,!!d.bubble,cell,Math.round(S*100),a,dd].join('|');
+  if(DSPR.c && DSPR.key===key && now-DSPR.t<120) return DSPR;
+  const c=DSPR.c||(DSPR.c=document.createElement('canvas')); c.width=Math.max(1,Math.ceil(2*h*Math.abs(a))); c.height=Math.max(1,Math.ceil(2*h*Math.abs(dd)));
+  const main=ctx, tl=TILES;
+  try{ ctx=c.getContext('2d'); ctx.setTransform(a,0,0,dd,a<0?c.width:0,dd<0?c.height:0); ctx.clearRect(-1e4,-1e4,2e4,2e4); TILES=null; drawDie(g,d,h,h,cell); }
+  catch(e){} finally{ ctx=main; TILES=tl; }
+  Object.assign(DSPR,{ key, t:now, a, d:dd, h }); return DSPR;
+}
+// 指の先読み（8.12.6〜）：直近約50ミリ秒の動きから速さを出し、最後の点から「経過＋1フレーム」（最大40ミリ秒）先の位置を返す。
+//   止まりかけ（20ミリ秒より長く点が来ない）ときは先読みを0.03秒で0へ減らし、60ミリ秒動きがなければ先読みしない。先へ出すのは最大 0.45 マス分（はね返りを抑える）
+const DRAG_LEAD={ ahead:10, maxMs:30, still:60, win:50, maxDist:0.35 }; // 8.12.7〜 先読みを少し控えめに（ahead 16→10・maxMs 40→30・maxDist 0.45→0.35）
+function dragPredict(hd){
+  const L=hd.mv; if(!L||L.length<2) return [hd.px,hd.py];
+  const now=performance.now(), b=L[L.length-1], age=now-b.t; if(age>DRAG_LEAD.still) return [hd.px,hd.py];
+  let a=L[0]; for(let k=L.length-2;k>=0;k--){ a=L[k]; if(b.t-L[k].t>=DRAG_LEAD.win) break; }
+  const dt=b.t-a.t; if(dt<4) return [hd.px,hd.py];
+  const vx=(b.x-a.x)/dt, vy=(b.y-a.y)/dt, ag=Math.max(0,age), lead=ag<=20 ? Math.min(DRAG_LEAD.maxMs, ag+DRAG_LEAD.ahead) : Math.min(DRAG_LEAD.maxMs, DRAG_LEAD.ahead+20)*Math.max(0,1-(ag-20)/30); // 20ミリ秒より長く点が来なければ（止まりかけ）、先読みを0.03秒で0へ
+  let dx=vx*lead, dy=vy*lead; const m=Math.hypot(dx,dy), cap=DRAG_LEAD.maxDist*S; if(m>cap){ dx*=cap/m; dy*=cap/m; }
+  return [hd.px+dx, hd.py+dy];
+}
+function blitSprite(sp,px,py){ if(!sp.c) return; ctx.drawImage(sp.c, px-sp.h, py-sp.h, 2*sp.h, 2*sp.h); }
 function drawDie(g,d,px,py,i){
   if(!d) return;
   const now=performance.now(); if(!seen.has(d)){ seen.set(d,now); if(i>=0) bornAt.set(d,now); }
@@ -24396,6 +24452,10 @@ cv.addEventListener('pointerdown',ev=>{const [px,py]=ptr(ev);const i=cellAt(px,p
   if(d&&!d.sealed){ downCell=i; sel=i; drag={cell:i,die:d,px,py,holding:true}; window.__rdDragging=true; window.__rdDragGame=game; try{cv.setPointerCapture(ev.pointerId);}catch(e){} } // sel はドラッグ中だけ（重ねられる相手を緑枠で示す）
 });
 cv.addEventListener('pointermove',ev=>{ if(drag&&drag.holding){const [px,py]=ptr(ev);drag.px=px;drag.py=py;
+  { // 指の動きの記録（8.12.6〜。先読みで描くため）：まとめて届いた途中の点（getCoalescedEvents）も時刻つきで残す。直近 0.1 秒だけ
+    const r=cv.getBoundingClientRect(), L=drag.mv||(drag.mv=[]), es=ev.getCoalescedEvents?ev.getCoalescedEvents():null;
+    for(const e of (es&&es.length?es:[ev])) L.push({ x:e.clientX-r.left, y:e.clientY-r.top, t:e.timeStamp||performance.now() });
+    const tl=L[L.length-1].t; while(L.length>2 && tl-L[0].t>100) L.shift(); }
   // かざす操作（炎の再点火）：別のマスに入った時点で1回。離れてまた入ればもう1回
   const i=cellAt(px,py);
   if(i!==drag.over){ drag.over=i;
