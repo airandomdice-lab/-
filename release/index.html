@@ -120,6 +120,16 @@ button.sumbtn{flex:none;width:92px;height:92px;border-radius:50%;padding:0;displ
 button.sumbtn svg{width:44px;height:36px}
 button.sumbtn .sc{font-size:13px;font-weight:900;font-variant-numeric:tabular-nums}
 .own .ctl{display:flex;gap:6px;justify-content:flex-end}
+/* 練習：ダイスを置く（8.12.8〜） */
+.epanel{margin:6px 0;padding:8px;border-radius:12px;background:rgba(20,24,40,.92);color:#eef;border:1px solid rgba(255,255,255,.15)}
+.epanel .erow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.epanel .esub{font-size:11px;opacity:.75;flex:1}
+.epanel .epips button{min-width:34px;padding:6px 0;border-radius:8px;font-weight:700}
+.epanel .epips button.on,.epanel .egrid button.on{outline:3px solid #ffd64a;outline-offset:1px}
+.epanel .egrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;max-height:190px;overflow:auto}
+.epanel .egrid button{padding:3px;border-radius:8px;display:flex;flex-direction:column;align-items:center;font-size:10px;line-height:1.1}
+.epanel .egrid canvas{width:40px;height:40px}
+.epanel .eall{font-size:12px;display:flex;gap:6px;align-items:center}
 .band{display:none;align-items:center;justify-content:space-between;background:#20232b;border-top:1px solid #3a3f4c;border-bottom:1px solid #3a3f4c;margin:2px -8px var(--gap);padding:0 12px;height:28px;color:#fff;overflow:hidden} /* 高さは 3.10.0 の半分（3.10.1〜） */
 .band .bw{font-size:11px;font-weight:900;letter-spacing:.06em}
 .band .bw b{font-size:18px;margin-left:6px;vertical-align:-2px}
@@ -527,6 +537,8 @@ body.coopv .hearts{display:none!important}
           <div class="n-fcards" id="nFldCards"></div>
         </div>
       </section>
+      <!-- イベント（リリース版 0.22.0〜） -->
+      <section class="n-scr" id="nEvent"></section>
       <!-- デイリーショップ（リリース版 0.13.0〜） -->
       <section class="n-scr" id="nShop"></section>
       <!-- ガチャ（リリース版 0.3.0〜） -->
@@ -552,6 +564,7 @@ body.coopv .hearts{display:none!important}
       <button data-s="bag"><i>🎒</i>カバン</button>
       <button data-s="home"><i>🎲</i>バトル</button>
       <button data-s="gacha"><i>💎</i>ガチャ</button>
+      <button data-s="event"><i>🎉</i>イベント</button>
       <button data-s="shop"><i>🛒</i>ショップ</button>
     </div>
   </div>
@@ -617,7 +630,7 @@ body.coopv .hearts{display:none!important}
     <div class="n-win">
       <div class="n-wh blue">メニュー<button class="n-x" data-close>✕</button></div>
       <div class="n-wb">
-        <div class="n-row">速度<div class="n-chips" id="nSpdChips"></div></div>
+        <style>.rdr-nospd{display:none!important}</style><div class="n-row rdr-nospd">速度<div class="n-chips" id="nSpdChips"></div></div>
         <div class="n-list" style="margin-top:8px">
           <button data-close>再開</button>
           <button id="nMenuRestart">最初から</button>
@@ -664,7 +677,7 @@ body.coopv .hearts{display:none!important}
       <div class="n-wb">
         <div class="n-sub">一般</div>
         <div class="n-row">相手の盤面<div class="n-chips" id="nOppBig"><button data-v="1">大きく</button><button data-v="0">小さく</button></div></div>
-        <div class="n-row">再生速度の初期値<div class="n-chips" id="nSpd0"></div></div>
+        <div class="n-row rdr-nospd">再生速度の初期値<div class="n-chips" id="nSpd0"></div></div>
         <label class="n-row">PU は最初の召喚のあとから<input type="checkbox" id="nPuLock"></label>
         <label class="n-row">名前（オンライン対戦で相手に表示）<input type="text" id="nName" maxlength="16" placeholder="プレイヤー" style="width:140px"></label>
         <div class="n-list" style="margin-top:10px">
@@ -824,10 +837,17 @@ body.coopv .hearts{display:none!important}
     <div class="row own">
       <div class="ostat"><div class="hearts" id="hHearts"></div><div class="sppill"><i>SP</i><span id="hSP2">0</span></div></div>
       <button class="main sumbtn" id="bSum" title="召喚"><svg viewBox="0 0 44 36"><rect x="3" y="9" width="22" height="22" rx="5" fill="#fff" stroke="#5b6478" stroke-width="2.2" transform="rotate(-12 14 20)"/><rect x="18" y="4" width="22" height="22" rx="5" fill="#fff" stroke="#5b6478" stroke-width="2.2" transform="rotate(10 29 15)"/><circle cx="10" cy="17" r="2.2" fill="#5b6478"/><circle cx="18" cy="24" r="2.2" fill="#5b6478"/><circle cx="25" cy="10" r="2.2" fill="#5b6478"/><circle cx="29" cy="15" r="2.2" fill="#5b6478"/><circle cx="33" cy="20" r="2.2" fill="#5b6478"/></svg><span class="sc" id="bSumC">SP 10</span></button>
-      <div class="ctl"><button id="nMenu" class="nonly" title="メニュー">⏸</button><button id="bFull" class="adm" title="全画面（もう一度押すと戻る）">⛶</button><button id="bPause" class="adm" title="一時停止">⏸</button>
+      <div class="ctl"><button id="bEdit" title="ダイスを置く（練習）" style="display:none">🛠</button><button id="nMenu" class="nonly" title="メニュー">⏸</button><button id="bFull" class="adm" title="全画面（もう一度押すと戻る）">⛶</button><button id="bPause" class="adm" title="一時停止">⏸</button>
       <select id="spd" class="adm" title="再生速度"><option value="0.5">×0.5</option><option value="1" selected>×1</option><option value="2">×2</option><option value="4">×4</option><option value="8">×8</option></select></div>
     </div>
     <div class="pu" id="pu"></div>
+    <!-- 練習：好きなダイスを好きな出目で置く（8.12.8〜） -->
+    <div id="ePanel" class="epanel" style="display:none">
+      <div class="erow"><b>ダイスを置く</b><span class="esub">マスをタップすると置く（あれば置き換え）。止まっています</span><button id="eClose">閉じる</button></div>
+      <div class="erow epips" id="ePips"></div>
+      <div class="egrid" id="eDice"></div>
+      <label class="eall"><input type="checkbox" id="eAll"> デッキ以外のダイスも出す</label>
+    </div>
     <div class="row fill adm">
       <button id="bAutoS">自動召喚</button>
       <button id="bAutoM">自動合成</button>
@@ -1143,8 +1163,8 @@ const INIT_CLASS = { N: 1, R: 3, H: 5, L: 7, D: 15 }; // D：デーモン（ア�
 const PU_COST = [0, 100, 200, 400, 700]; // Lv1→2:100 …
 const TRACK_LEN = 12.0;
 const AI_API_VERSION = 1; // 自動操作AIの観測・操作の形式の版（互換が崩れる変更で上げる）
-const SIM_NAME = 'AnotherRD';       // アナザーランダムダイス（AIRandomDicesim 6.0.0τ から分岐。0.1.0〜 名前を分けた。0.8.2〜 本筋 7.1.7、0.13.0〜 本筋 8.1.1 を取り込み。0.14.0〜 限界突破。0.14.1〜 本筋 8.1.4 の見た目。0.15.0〜 本筋 8.2.2、0.16.0〜 本筋 8.3.1 を取り込み。0.16.1〜 全体のHPの倍率 hpScale。0.17.0〜 本筋 8.5.2 を取り込み。0.17.1〜 EXダイスの数値を性能値の表に。0.18.0〜 本筋 8.6.0、0.18.1〜 本筋 8.6.1 を取り込み。0.19.0〜 パープルクラブEX。0.19.1〜 本筋 8.6.2、0.20.0〜 本筋 8.7.0（オンライン協力）、0.20.1〜 本筋 8.7.1、0.21.0〜 本筋 8.8.0、0.22.0〜 本筋 8.9.0、0.22.1〜 本筋 8.9.1、0.22.2〜 本筋 8.9.2、0.23.0〜 本筋 8.10.1 を取り込み。1.1.0〜 本筋 8.11.0（音・PU は最初の召喚のあとから）。1.2.0〜 本筋 8.12.1、1.2.1〜 本筋 8.12.2（伝説の枠の飾り。EXにも）。1.2.2〜 ダイスの描画サイズ 0.75。1.3.0〜 本筋 8.12.7（陰陽 7.1.0・ドラッグの描画）。1.3.1〜 本筋 8.12.7 の差し替え（ドラッグの先読みを控えめに）
-const SIM_VERSION = '1.3.1';      // シミュレータ本体の版。エンジン・仕様を変えたら必ず上げる（REPLAY_GUIDE §6）
+const SIM_NAME = 'AnotherRD';       // アナザーランダムダイス（AIRandomDicesim 6.0.0τ から分岐。0.1.0〜 名前を分けた。0.8.2〜 本筋 7.1.7、0.13.0〜 本筋 8.1.1 を取り込み。0.14.0〜 限界突破。0.14.1〜 本筋 8.1.4 の見た目。0.15.0〜 本筋 8.2.2、0.16.0〜 本筋 8.3.1 を取り込み。0.16.1〜 全体のHPの倍率 hpScale。0.17.0〜 本筋 8.5.2 を取り込み。0.17.1〜 EXダイスの数値を性能値の表に。0.18.0〜 本筋 8.6.0、0.18.1〜 本筋 8.6.1 を取り込み。0.19.0〜 パープルクラブEX。0.19.1〜 本筋 8.6.2、0.20.0〜 本筋 8.7.0（オンライン協力）、0.20.1〜 本筋 8.7.1、0.21.0〜 本筋 8.8.0、0.22.0〜 本筋 8.9.0、0.22.1〜 本筋 8.9.1、0.22.2〜 本筋 8.9.2、0.23.0〜 本筋 8.10.1 を取り込み。1.1.0〜 本筋 8.11.0（音・PU は最初の召喚のあとから）。1.2.0〜 本筋 8.12.1、1.2.1〜 本筋 8.12.2（伝説の枠の飾り。EXにも）。1.2.2〜 ダイスの描画サイズ 0.75。1.3.0〜 本筋 8.12.7（陰陽 7.1.0・ドラッグの描画）。1.3.1〜 本筋 8.12.7 の差し替え（ドラッグの先読みを控えめに）。1.4.0〜 本筋 9.0.6（プロイベントは入れない）。1.5.0〜 本筋 9.1.3 のプロイベントをエンジンに内蔵（画面からは選べない）
+const SIM_VERSION = '1.5.0';      // シミュレータ本体の版。エンジン・仕様を変えたら必ず上げる（REPLAY_GUIDE §6）
 const REPLAY_FORMAT_VERSION = 1;  // リプレイ（記録ファイル）の形式の版（練習 rd-replay）
 const BATTLE_REPLAY_FORMAT_VERSION = 1; // 対戦リプレイ（rd-replay-battle）の形式の版
 const COOP_REPLAY_FORMAT_VERSION = 1;   // 協力リプレイ（rd-replay-coop）の形式の版（8.0.0〜）
@@ -7661,6 +7681,120 @@ function replayMatch(data, opt) {
 
 function actionLabel(result) { const r = ACTION_RULES.find(x => x.result === result); return r ? (r.hint || r.label) : result === 'blessHole' ? '祝福ホール（ダイスを消去）' : AX_ACT_LABELS[result] || result; }
 
+// =====================================================================
+// プロイベント（エンジン内蔵。アナザー 1.5.0〜。本筋 9.0.0〜9.1.3 の画面側のものを、エンジンの公開の仕組みだけで作り直した）
+//   アナザーの画面（新しいUI・管理者モード）からは選べない。リリース版・道具（Node）から使うためのもの。
+//   試合の本体（Game・Match・CoopMatch）は何も変えない：設定を作る・試合の値を書く・on／addFilter・placeDie だけを使う。
+//   ここは指紋に入れていない（使わないときの試合・リプレイは前の版とまったく同じ）。プロイベントの試合はリプレイに残らない。
+//   種類（PRO_KINDS）：
+//     assassin 暗殺のプロ（協力）：相方の盤面は始まってすぐ（試合の時間 0.0〜1.4 秒に 0.1 秒ごと）陰陽 15 個（出目3が8個・2が7個）で埋まり、相方は何もしない。
+//              自分のクラスは本家の版の上限まで・開始SP 2500・11ウェーブから（11ウェーブは帯の予告スネーク・撃破SP 10）。相方の出目★の陰陽が 11 個になるまでの時間（短いほど良い）
+//     rta      陰陽RTA（1人）：条件は固定（PRO_FIXES.rta）。開始SP 100万。楽園の会心マスに出目★の陰陽があり、そのマスで極の調和（行5マス・列3マスがすべて陰陽）になるまでの時間（短いほど良い）。負けたら記録なし
+//     recover  陰陽復帰のプロ（1人）：条件は固定（PRO_FIXES.recover）。ライフ9・開始SP 100。通常ウェーブは30秒（ふつうのモンスターだけ）・撃破SP 150。
+//              ボスは毎ウェーブ改造ナイト（1回目のスキルまで無敵・倒すと SP 1000）。通常ウェーブを耐えた時間の合計（負けた瞬間が記録。長いほど良い）
+//     combo    コンボのプロ：準備中（soon）
+//   使い方：const P = RD.proCreate('rta', cfg);  // cfg は seed（と assassin ではデッキなど）を使う
+//           while (!P.step(1/60) && !P.game.over) {}   // 1ステップ進めて、終わったら true
+//           P.result()  // { kind, done, t, better:'less'|'more', n7?, w? }
+// =====================================================================
+const PRO_KINDS = [
+  { id: 'assassin', name: '暗殺のプロ', coop: true, better: 'less' },
+  { id: 'combo', name: 'コンボのプロ', soon: true },
+  { id: 'rta', name: '陰陽RTA', better: 'less' },
+  { id: 'recover', name: '陰陽復帰のプロ', better: 'more' },
+];
+const PRO_RULES = { n: 15, goal: 11, gap: 0.1, sp: 2500, wave: 11, recoverWave: 30, recoverSP: 150, recoverBossSP: 1000 };
+const PRO_FIXES = {
+  rta: { deck: ['yinyang_710', 'switch', 'royal', 'joker', 'nutrient'], field: 'paradise_710', fieldLv: 20, cd: 2500, hp: '6.0.5', info: '神々の楽園（7.1.0）・陰陽は7.1.0・HPは6.0.5の式' },
+  recover: { deck: ['yinyang_650', 'switch', 'royal', 'joker', 'nutrient'], field: 'paradise', fieldLv: 20, cd: 2500, hp: '6.5.0', info: '神々の楽園（通常版）・陰陽は6.5.0・HPは6.5.0の式' },
+};
+function proKindOf(kind) { const k = PRO_KINDS.find(x => x.id === kind); if (!k || k.soon) throw new Error('プロイベントの種類がない（または準備中）：' + kind); return k; }
+function proFixCls(kind) { const c = {}; for (const t of PRO_FIXES[kind].deck) c[t] = DICE[t].rar === 'L' ? 11 : 15; return c; } // 伝説はクラス11・ほかは15
+function proYinFor(v) { const y = diceFor('yinyang', v); return y && DICE[y] && availableIn(DICE[y], v) ? y : null; }
+// 試合の設定を作る。assassin：{ cfg, partner }（cfg は自分の設定の写し。クラスを上限までに・開始SP・開始ウェーブ）。rta・recover：{ cfg }（固定。シードだけ引き継ぐ）
+function proConfig(kind, c) {
+  proKindOf(kind); c = c || {};
+  if (kind === 'assassin') {
+    const cfg = JSON.parse(JSON.stringify(Object.assign(defaultConfig(), c)));
+    if (cfg.cls) for (const t of cfg.deck) if (cfg.cls[t] > classMaxIn(t, cfg.version)) cfg.cls[t] = classMaxIn(t, cfg.version); // 限界突破なし
+    cfg.startSp = PRO_RULES.sp; cfg.startWave = PRO_RULES.wave;
+    const y = proYinFor(cfg.version) || 'yinyang';
+    return { cfg, partner: { deck: [y], cls: { [y]: classMaxIn(y, cfg.version) }, startLv: { [y]: 1 }, traits: {}, cd: cfg.cd, field: cfg.field, fieldLv: cfg.fieldLv } };
+  }
+  const base = defaultConfig(), F = PRO_FIXES[kind], rec = kind === 'recover';
+  return { cfg: Object.assign(base, { seed: c.seed != null ? c.seed : base.seed, version: MIX, hpSpec: F.hp, season: [], deck: F.deck.slice(), cls: proFixCls(kind), startLv: {}, traits: {},
+    cd: F.cd, field: F.field, fieldLv: F.fieldLv, bossMode: rec ? 'knight' : 'random', dwRandom: 0, startWave: 1,
+    deathWave: rec ? 99999 : base.deathWave, // 陰陽復帰はデスウェーブが来ない
+    startSp: rec ? 100 : 1000000, startLife: rec ? 9 : base.startLife }) };
+}
+// 陰陽RTA：楽園の会心マスに出目★の陰陽があり、そのマスの行（5マス）と列（3マス）がすべて陰陽なら真
+function proRtaHit(g) {
+  const P = g.vars.paradise || {}, yy = i => { const d = g.board[i]; return !!d && aiType(d.type) === 'yinyang'; };
+  for (const k of Object.keys(P)) { const i = +k, d = g.board[i]; if (!d || d.pips < 7 || !yy(i)) continue;
+    const r = Math.floor(i / 5), cc = i % 5; let ok = true;
+    for (let j = 0; j < 5 && ok; j++) if (!yy(r * 5 + j)) ok = false;
+    for (let j = 0; j < 3 && ok; j++) if (!yy(j * 5 + cc)) ok = false;
+    if (ok) return true; }
+  return false;
+}
+function proYinStars(g) { let n = 0; if (g) for (const d of g.board) if (d && d.pips >= 7 && aiType(d.type) === 'yinyang') n++; return n; }
+// 試合（Game か CoopMatch）にプロイベントをかける。返すのは進め方（step）と結果
+function proStart(kind, target) {
+  const K = proKindOf(kind), R = PRO_RULES;
+  const match = target && target.games ? target : null, game = match ? match.games[0] : target, partner = match ? match.games[1] : null;
+  if (K.coop && !partner) throw new Error('暗殺のプロは協力の試合（CoopMatch）で使う');
+  const S = { kind, done: false, t: 0, k: 0, order: null, rng: null, y: null };
+  if (kind === 'assassin') {
+    S.rng = makeRng(((match.seed ^ 0x5eed9a17) >>> 0) || 1);
+    const a = []; for (let i = 0; i < 8; i++) a.push(3); for (let i = 0; i < 7; i++) a.push(2);
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(S.rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    S.order = a; S.y = partner.cfg.deck[0];
+    if (match.wave === R.wave) { for (const G of match.games) G.bossType = 'snake'; match.spUnit = 10; } // 11ウェーブ：帯の予告スネーク・撃破SP 10
+    game.on('waveStart', p => { if (p && p.wave > R.wave) match.spUnit = 10 + 10 * match.bossWavesDone; }); // 12ウェーブから元どおり
+  } else if (kind === 'recover') {
+    const g = game, fix = () => { if (g.phase !== 'wave') return; // 通常ウェーブ：30秒。湧きは30秒ぶんだけ、ふつうのモンスターだけ
+      g.T = R.recoverWave; g.bossAt = g.waveStart + R.recoverWave;
+      g.spawnPlan = g.spawnPlan.filter(p => p.at < g.bossAt - 1e-9 && p.kind !== 'fast').map(p => p.kind === 'normal' ? p : Object.assign({}, p, { kind: 'normal' })); };
+    fix(); g.on('waveStart', fix);
+    g.addFilter('killSP', v => v > 0 ? R.recoverSP : v);
+    g.addFilter('bossSP', () => R.recoverBossSP);
+    g.addFilter('damage', (v, c) => c && c.enemy && c.enemy.kind === 'boss' && !c.enemy.cast ? 0 : v); // 改造ナイト：1回目のスキルまで無敵
+  }
+  const place = () => { // 暗殺のプロ：相方のダイスを、時間が来た分だけ置く
+    if (kind !== 'assassin' || S.k >= R.n) return;
+    while (S.k < R.n && match.t >= S.k * R.gap - 1e-9) {
+      const em = []; for (let i = 0; i < 15; i++) if (!partner.board[i]) em.push(i);
+      if (!em.length) { S.k = R.n; break; }
+      partner.placeDie(em[Math.floor(S.rng() * em.length)], S.y, S.order[S.k]); S.k++;
+    }
+  };
+  const time = () => kind === 'recover' ? R.recoverWave * (game.wave - 1) + (game.phase === 'wave' ? Math.max(0, Math.min(R.recoverWave, game.t - game.waveStart)) : R.recoverWave)
+    : (match ? match.t : game.t);
+  const check = () => {
+    if (S.done) return true;
+    const hit = kind === 'assassin' ? proYinStars(partner) >= R.goal : kind === 'rta' ? !game.over && proRtaHit(game) : game.over;
+    if (hit) { S.done = true; S.t = time(); }
+    return hit;
+  };
+  return {
+    kind, name: K.name, better: K.better, match, game, partner,
+    // 1ステップ進める（暗殺のプロは前後で相方のダイスを置く）。終わったら true。人の操作・AIの操作はこの外で（ふつうの試合と同じく）
+    step(h) { if (S.done) return true; place(); (match || game).step(h); place(); return check(); },
+    place, check,
+    get done() { return S.done; },
+    time() { return S.done ? S.t : time(); },
+    invincible(e) { return kind === 'recover' && !!e && e.kind === 'boss' && !e.cast; }, // 画面用：改造ナイトが無敵か
+    result() { const r = { kind, done: S.done, t: S.done ? S.t : null, better: K.better, cleared: S.done && !(kind === 'rta' && game.over) };
+      if (kind === 'assassin') r.n7 = proYinStars(partner); if (kind === 'recover') r.w = game.wave; return r; },
+  };
+}
+// 試合を作ってプロイベントをかける（opts.host：協力のホスト。既定 0）
+function proCreate(kind, c, opts) {
+  const P = proConfig(kind, c); opts = opts || {};
+  if (kind === 'assassin') return proStart(kind, new CoopMatch({ cfg: P.cfg, sides: [{}, P.partner], seed: P.cfg.seed, host: opts.host != null ? opts.host : 0 }));
+  return proStart(kind, new Game(P.cfg));
+}
+
 // #####################################################################
 // 【6 公開物】
 // #####################################################################
@@ -7674,7 +7808,8 @@ return { Game, Match, CoopMatch, COOP_DEFAULTS, COOP_LEN, COOP_MERGE, coopBossOr
   AGENTS, defineAgent, AgentController, agentInfo, AI_API_VERSION, MEMORY_LIMIT, aiType, diceFor,
   LIBS, LIB_MISSING, defineLib, lib, hasLib,
   POOLS, POOL_FORMAT, POOL_FORMAT_VERSION, definePool, normalizePool, poolEntryUsable, pickPoolEntry, poolSide, poolControl, poolEntryFor,
-  Recorder, MatchRecorder, replayMatch, engineFingerprint, stateDigest, hash64, SIM_NAME, SIM_VERSION, REPLAY_FORMAT_VERSION, BATTLE_REPLAY_FORMAT_VERSION, COOP_REPLAY_FORMAT_VERSION };
+  Recorder, MatchRecorder, replayMatch, engineFingerprint, stateDigest, hash64, SIM_NAME, SIM_VERSION, REPLAY_FORMAT_VERSION, BATTLE_REPLAY_FORMAT_VERSION, COOP_REPLAY_FORMAT_VERSION,
+  PRO_KINDS, PRO_RULES, PRO_FIXES, proConfig, proStart, proCreate, proRtaHit, proYinStars };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = RD; // node での検証用
 </script><script>
@@ -14329,9 +14464,9 @@ for (const id of Object.keys(DECKS)) {
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.21.2';
+RD.RELEASE_VERSION = '0.22.2';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
-RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '1.3.1', fp: 'b6e7175ca8beed0a', hash: 'f035bf5702fb20ef' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
+RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '1.5.0', fp: 'b6e7175ca8beed0a', hash: '700db93f1c6c5a0a' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
 </script>
 <script>
 var RDR_DATA = (typeof RDR_DATA !== 'undefined' && RDR_DATA) || {};
@@ -14774,6 +14909,55 @@ RDR_DATA_FILE('shop', { version: '1.2.0', date: '2026-12-15' }, {
     king:  { name: '王の遺産',  ids: ['sun', 'combo_672', 'scope', 'yinyang_710', 'atom_650', 'typhoon', 'assassin', 'lightsword', 'earthquake', 'charge', 'overheat', 'hell', 'nuke', 'ix10', 'flow_672'] },
     queen: { name: '王妃の遺産', ids: ['moon', 'blizzard', 'growth', 'joker', 'nutrient', 'summon', 'royal', 'silence', 'transfer_650', 'bubble', 'shield', 'sand', 'time', 'guardian'] },
   },
+});
+// ---- data/events.js ----
+// ===== リリース版のデータ：イベント（0.22.0〜。「プロイベント_仕様（案）」0.2） =====
+// 版 1.1.0・2026-12-16（1.0.0 は 0.22.0。1.1.0〔0.22.1〕でイベントのカバン bag を足した）。数値と一覧だけを書く（動きは release_event.js）。make_release.py が data/_order.json の順に埋め込む。
+// 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
+//
+// events：イベントの一覧（上から順にイベントの画面に並べる）。1件の形：
+//   id      イベントの id（セーブの記録はこの id ごと。一度決めたら変えない・使い回さない。同じ種類をもう一度開くときは別の id）
+//   kind    エンジンのプロイベントの種類（RD.PRO_KINDS の id。いまは協力の 'assassin' だけ使える）
+//   name    名前。desc：説明（イベントの画面に出す）
+//   start・end  開始・終了の日時（'2027-01-04T00:00:00+09:00' の形）。null なら「日にち未定」：ふつうは出さず、#rdrtest で開いたときだけ遊べる（テスト）
+//   time    記録の決まり：better 'less'（短いほどよい）。goal：画面に出す目標の説明
+//   deck    デッキごとの報酬（デッキ＝入れたダイスの組み合わせ。順番・スキンは無視。組み合わせごとに各段1回。「〇秒以内」で判定。1回で何段も越えたらまとめて）
+//     tiers：[{ s：秒, gems, items }]（items は報酬のアイテム：stone〔rar〕・chest など。トロフィー報酬と同じ形）
+//     below：{ from：秒, step：秒, gems }＝from 秒より下は step 秒ごとに gems（どこまでも）
+//   common  共通の報酬（全デッキのベストで判定。受け取りボタンで1回だけ。イベントが終わったら、受け取っていない分は消える）
+//     [{ s：秒, items }]。items の die：{ kind: 'die', id, n }＝そのダイスを n 個（クラスアップの個数に足す。最大クラスなら捨てる）
+//
+// bag：イベントのカバン（0.22.1〜。全イベント共通）。ホームのカバン・デッキとは別：
+//   ダイスは獲得できるダイス（ガチャのプール。RDR.bagList）が全部解放されている。EX は使えない。持っている個数・期限付き・特性・スキンは関係ない
+//   cls：レア度ごとのクラス（L 伝説・other それ以外）。crit：クリティカルダメージ＝リリース版の式（基礎＋クラス合計×1クラスあたり）をこのカバンで出す
+//   field・fieldLv：試合のフィールド（'none'＝スキンなし）。deckDefault：はじめのデッキ（セーブの evDeck が空・使えないとき）
+RDR_DATA_FILE('events', { version: '1.1.0', date: '2026-12-16' }, {
+  bag: { cls: { L: 10, other: 15 }, field: 'none', fieldLv: 0, deckDefault: ['assassin', 'joker', 'growth', 'sun', 'moon'] },
+  events: [
+    {
+      id: 'pro_assassin_1', kind: 'assassin', name: '暗殺のプロ',
+      desc: '自分のデッキで協力。相方の盤面は陰陽で埋まり、相方は何もしません。暗殺などで相方の陰陽を出目★（7）にして、★の陰陽が 11 個になるまでの時間をきそいます。短いほどよい記録です。',
+      start: null, end: null,   // 開催日は未定（決まったら日時を入れる）
+      time: { better: 'less', goal: '相方の陰陽が出目★で 11 個になるまでの時間' },
+      deck: {
+        tiers: [
+          { s: 1800, gems: 3000 }, { s: 1200, gems: 3000 }, { s: 900, gems: 3000 },
+          { s: 600, gems: 3000, items: [{ kind: 'stone', rar: 'L', n: 1 }] },
+          { s: 540, gems: 300 }, { s: 480, gems: 300 }, { s: 420, gems: 300 }, { s: 360, gems: 300 }, { s: 300, gems: 300 },
+          { s: 270, gems: 300 }, { s: 240, gems: 300 }, { s: 210, gems: 300 }, { s: 180, gems: 300 }, { s: 150, gems: 300 }, { s: 120, gems: 300 },
+        ],
+        below: { from: 120, step: 10, gems: 100 },
+      },
+      common: [
+        { s: 1800, items: [{ kind: 'die', id: 'assassin', n: 1 }] },
+        { s: 1500, items: [{ kind: 'chest', n: 1 }] },
+        { s: 1200, items: [{ kind: 'die', id: 'assassin', n: 2 }] },
+        { s: 900, items: [{ kind: 'chest', n: 2 }] },
+        { s: 600, items: [{ kind: 'die', id: 'assassin', n: 3 }] },
+        { s: 420, items: [{ kind: 'chest', n: 3 }, { kind: 'stone', rar: 'L', n: 1 }] },
+      ],
+    },
+  ],
 });
 // ---- data/catch.js ----
 // ===== リリース版のデータ：ダイスのキャッチフレーズ（0.14.0〜。プロジェクトの「ダイスのキャッチフレーズ」） =====
@@ -15351,8 +15535,18 @@ RDR_DATA_FILE('bgm', { version: '1.2.0', date: '2026-12-12' }, {
 // 版 1.6.0・2026-12-11。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // versions：新しい版から順に。items は友人に見せる短い文（作業の細かい話は CHANGES_Release に書く）
-RDR_DATA_FILE('changes', { version: '1.32.0', date: '2026-12-16' }, {
+RDR_DATA_FILE('changes', { version: '1.34.0', date: '2026-12-16' }, {
   versions: [
+    { version: '0.22.1', date: '2026-12-16', items: [
+      '🎉 イベントは、イベントの画面で組む「イベントのデッキ」で遊びます（ホームのデッキとは別）。全部のダイスが使えて、伝説はクラス10・ほかはクラス15です（EX は使えません）',
+      '🔮 光のプリズムのフィールドの見た目が新しくなりました（オーロラの空と水晶）',
+    ] },
+    { version: '0.22.0', date: '2026-12-16', items: [
+      '🎉 下のナビに「イベント」ができました。イベントの開催中は、ここから挑戦して記録と報酬をねらえます（いまは開催中のイベントはありません）',
+      '🗡 最初のイベントは「暗殺のプロ」（協力）：相方の陰陽を★11個にするまでの時間をきそいます。デッキごとに記録と報酬があります（開催日はあとでお知らせします）',
+      '🛠 練習で、好きなダイスを好きな出目で盤面に置けるようになりました（練習の画面の🛠ボタン）',
+      '🤝 オンラインは 0.21.x の人ともつながります',
+    ] },
     { version: '0.21.2', date: '2026-12-16', items: [
       '🔊 オンライン協力：ゲストでも、ボスのスキル（ナイトの変換・バジリスクの召喚など）とスライムの分裂の音が鳴るようになりました',
     ] },
@@ -15705,7 +15899,7 @@ RDR_DATA_FILE('ai_files', { version: '1.2.0', date: '2026-12-12' }, { list:
 const SAVE = (function () {
 'use strict';
 const KEY = 'rdr_save', KEY_BROKEN = 'rdr_save_broken', KEY_PREV = 'rdr_save_prev';
-const FORMAT = 11;                // 保存の形の版（中身の形を変えたら上げて、MIGRATIONS に直し方を足す。tools/fixtures に見本を足す）。2：連勝数 streak（0.7.0）。3：フィールドスキン skins（0.9.0）。4：shop・bag・rank・gachaLog・seenVersion（0.12.0）。5：bag.useTemp（0.13.0）。6：traits（0.14.0）。7：楽園・パープルクラブのスキンを新しい版のIDに読み替え（0.15.0）。8：chaos・rewards・exBag、楽園の受け取りの記録を skin_t9500 にも（0.16.0）。9：settings（効果音の入り切り・音量。0.19.0）。10：settings.bgm（音楽の入り切り・音量・ホームの曲。0.19.1）。11：paidCoop（報酬を払ったオンライン協力の試合 start.id。0.19.4）
+const FORMAT = 13;                // 保存の形の版（中身の形を変えたら上げて、MIGRATIONS に直し方を足す。tools/fixtures に見本を足す）。2：連勝数 streak（0.7.0）。3：フィールドスキン skins（0.9.0）。4：shop・bag・rank・gachaLog・seenVersion（0.12.0）。5：bag.useTemp（0.13.0）。6：traits（0.14.0）。7：楽園・パープルクラブのスキンを新しい版のIDに読み替え（0.15.0）。8：chaos・rewards・exBag、楽園の受け取りの記録を skin_t9500 にも（0.16.0）。9：settings（効果音の入り切り・音量。0.19.0）。10：settings.bgm（音楽の入り切り・音量・ホームの曲。0.19.1）。11：paidCoop（報酬を払ったオンライン協力の試合 start.id。0.19.4）。12：events（イベントの記録・共通の報酬の受け取り。0.22.0）。13：evDeck（イベントのデッキ。ホームのデッキとは別。0.22.1）
 const CODE_FORMAT = 1;            // セーブコードの形式の版
 const CODE_PREFIX = 'RDR-';
 const SECRET = 'rdr•another-random-dice•release•save';   // 検査値の鍵（変えると今までのコードが読めなくなる）
@@ -15748,6 +15942,10 @@ const MIGRATIONS = {
   9: d => { if (!isObj(d.settings)) d.settings = { se: freshSettings().se }; if (!isObj(d.settings.bgm)) d.settings.bgm = freshSettings().bgm; return d; },
   // 版10 → 版11（0.19.4）：報酬を払ったオンライン協力の試合（start.id）の一覧 paidCoop（つなぎ直し・再同期・開き直しで作り直した試合でも、同じ試合の報酬は1回だけ）
   10: d => { d.paidCoop = []; return d; },
+  // 版11 → 版12（0.22.0）：イベント（プロイベント）の記録 events（イベントの id ごと。中身は release_event.js が使う）
+  11: d => { d.events = {}; return d; },
+  // 版12 → 版13（0.22.1）：イベントのデッキ evDeck（イベントのカバンで組む。ホームのデッキとは別。空なら data/events.js の最初のデッキ）
+  12: d => { d.evDeck = []; return d; },
 };
 
 const now = () => Date.now();
@@ -15774,6 +15972,21 @@ function freshSettings() { const RD0 = (typeof RDR_DATA !== 'undefined' && RDR_D
 function normSettings(o) { const f = freshSettings(); o = isObj(o) ? o : {}; const one = (s, d) => { s = isObj(s) ? s : {}; return { on: typeof s.on === 'boolean' ? s.on : d.on, vol: int(s.vol, d.vol, 0, 100) }; };
   const b = one(o.bgm, f.bgm), h = isObj(o.bgm) && typeof o.bgm.home === 'string' && o.bgm.home ? o.bgm.home.slice(0, 40) : f.bgm.home;
   return { se: one(o.se, f.se), bgm: Object.assign(b, { home: h }) }; }
+// イベントの記録（版12〜。0.22.0）：{ イベントの id: { best（全デッキのベストの秒。なければ null）, bestDeck（そのデッキの組み合わせのキー）, plays（記録が出た試合の数）,
+//   decks: { デッキのキー（ダイスの ID を並べ替えて「,」でつないだもの）: { best, plays, gems（このデッキの報酬で受け取った石の合計）, at（最後に記録が出た時刻） } },
+//   common: { 共通の報酬の段（秒）: 受け取った時刻 } } }
+//   デッキごとの報酬は「best が満たす段は払った」とみなす（各段1回。best は良くなるだけ）。知らないイベントの id も消さない
+const EV_MAX_DECKS = 500;
+function normEvents(o) { o = isObj(o) ? o : {}; const r = {};
+  const sec = v => { v = +v; return isFinite(v) && v >= 0 ? Math.round(v * 1000) / 1000 : null; };
+  for (const id of Object.keys(o).slice(0, 100)) { if (!isObj(o[id])) continue; const x = o[id], E = { best: sec(x.best), bestDeck: str(x.bestDeck, '', 400), plays: int(x.plays, 0, 0), decks: {}, common: {} };
+    if (x.best == null) E.best = null;
+    const D = isObj(x.decks) ? x.decks : {};
+    for (const k of Object.keys(D).slice(0, EV_MAX_DECKS)) { const y = isObj(D[k]) ? D[k] : {}; const b = y.best == null ? null : sec(y.best); if (b == null) continue;
+      E.decks[String(k).slice(0, 400)] = { best: b, plays: int(y.plays, 1, 0), gems: int(y.gems, 0, 0), at: int(y.at, 0, 0) }; }
+    const C = isObj(x.common) ? x.common : {}; for (const k of Object.keys(C).slice(0, 100)) E.common[String(k).slice(0, 32)] = int(C[k], 0, 0);
+    r[String(id).slice(0, 64)] = E; }
+  return r; }
 // 報酬を払ったオンライン協力の試合（0.19.4〜）：文字の id（40文字まで）を新しい順に PAID_MAX まで
 const PAID_MAX = 50;
 function normPaid(a) { if (!Array.isArray(a)) return []; const out = []; for (const x of a) if (typeof x === 'string' && x && x.length <= 40 && !out.includes(x)) out.push(x); return out.slice(0, PAID_MAX); }
@@ -15871,6 +16084,8 @@ function fresh() {
     exBag: freshExBag(),          // ずっと持てるEXの持ち物（0.16.0〜。枠だけ）
     settings: freshSettings(),    // 好みの設定（0.19.0〜。効果音 se。0.19.1〜 音楽 bgm）
     paidCoop: [],                 // 報酬を払ったオンライン協力の試合の start.id（0.19.4〜。新しい順に PAID_MAX まで）
+    events: {},                   // イベントの記録（0.22.0〜）
+    evDeck: [],                   // イベントのデッキ（0.22.1〜。ダイスID 5つ。ホームのデッキとは別。空なら data/events.js の最初のデッキ）
     seenVersion: '',              // 最後に見た本体の版（0.12.0〜。変更点を1回だけ出す。空なら初めて遊ぶ人）
   };
 }
@@ -15901,7 +16116,8 @@ function normalize(d) {
   r.skins = normSkins(o.skins);
   r.shop = normShop(o.shop); r.bag = normBag(o.bag); r.rank = normRank(o.rank); r.gachaLog = normGachaLog(o.gachaLog);
   r.seenVersion = str(o.seenVersion, '', 32);
-  r.chaos = normChaos(o.chaos); r.rewards = normRewards(o.rewards); r.exBag = normExBag(o.exBag); r.settings = normSettings(o.settings); r.paidCoop = normPaid(o.paidCoop);
+  r.chaos = normChaos(o.chaos); r.rewards = normRewards(o.rewards); r.exBag = normExBag(o.exBag); r.settings = normSettings(o.settings); r.paidCoop = normPaid(o.paidCoop); r.events = normEvents(o.events);
+  r.evDeck = Array.isArray(o.evDeck) ? [...new Set(o.evDeck.filter(x => typeof x === 'string' && x && x.length <= 64))].slice(0, 5) : [];   // 中身（カバンにあるか・系統の重なり）は release_event.js が見る
   r.traits = {}; const tr = isObj(o.traits) ? o.traits : {};
   for (const k of Object.keys(tr)) { const L = arr(tr[k]).filter(x => typeof x === 'string').slice(0, 8); if (L.length) r.traits[String(k).slice(0, 64)] = [...new Set(L)]; }
   return r;
@@ -18132,6 +18348,7 @@ battle(match, g) {
 battleQuit(match, g) { if (RUN && RUN.env.noCount) { if (match) match._rdrPaid = true; return null; } return RDR.payBattle(match, g, true); }, // 途中で降参してホームへ：負けとして数える
 coop(match, g, opt) {
   fxReset();
+  if (match && match._rdrEvent && window.RDR_EVENT_UI) return window.RDR_EVENT_UI.resultHtml(match);   // 0.22.0〜：イベント（プロイベント）の試合は、イベントの報酬だけ（協力の石・初達成・記録は動かさない）
   const r = RDR.payCoop(match, g, opt); if (!r) return '';
   if (r.noReward && r.why === 'already') return `<div class="g-rw"><div class="g-up">✅ この試合の報酬は受け取り済みです</div><small>つなぎ直し・再同期・開き直しで試合を作り直しても、同じ試合の報酬は1回だけです</small></div>`;   // 0.19.4〜
   if (r.noReward) return r.why === 'surrender' ? `<div class="g-rw"><div class="g-up" style="color:#b0203a">🏳 降参したので、この試合は報酬なしです</div><small>ガチャ石・ウェーブ初達成・最高記録は動きません（相方はいつもどおりもらえます）</small></div>` : NOREW_HTML(null);
@@ -19708,6 +19925,355 @@ return { render, view, check, valueOf, fmt };
 if (typeof module !== 'undefined' && module.exports && typeof document === 'undefined') module.exports = RDR_INFO;
 </script>
 <script>
+// ===== リリース版：イベント（プロイベント。RDR_EVENT。リリース版 0.22.0〜。「プロイベント_仕様（案）」0.2） =====
+// エンジンには触らない。試合はエンジンのプロイベント（RD.proConfig・RD.proStart。AnotherRD 1.5.0〜）で作る。イベントの一覧と報酬の表は data/events.js。
+// 記録はセーブの events（release_save.js の版12〜）：イベントの id ごと・デッキ（入れたダイスの組み合わせ。順番・スキンは無視）ごと。
+// 前半（芯）は DOM に頼らない（Node でもエンジン＋SAVE＋RDR＋RDR.SHOP の後に読めば動く）。後半は画面（下のナビの「イベント」・イベントの画面・結果の窓の行）。
+//
+// 決まり：
+//   - デッキごとの報酬：記録が出たときに配る。組み合わせごとに各段1回（「best が満たす段は払った」とみなす。best は良くなるだけ）。1回で何段も越えたらまとめて。
+//   - 共通の報酬：全デッキのベストで判定。受け取りボタンで1回だけ。イベントが終わったら、受け取っていない分は受け取れない（消える）。
+//   - 報酬・トロフィー・ウェーブの石・初達成・協力の記録は、通常の協力とは別（イベントの試合ではイベントの報酬だけ）。
+//   - デッキはイベントのカバンで組む（0.22.1〜。ホームのカバン・デッキとは別。data/events.js の bag）：獲得できるダイスが全部解放・伝説クラス10・ほか15・EX なし。
+//     持っている個数・期限付き・特性・スキンは関係ない。クリダメはこのカバンでリリース版の式。だから期限付き・EX の「報酬なし」はイベントでは起きない
+//   - 試合が始まったときにイベントが開いていれば、終わったあとに閉じても記録する。
+//   - 日にち未定（start・end が null）のイベントは、#rdrtest で開いたときだけ出して遊べる（テスト。記録・報酬は本物のセーブに入る）。
+const RDR_EVENT = (function () {
+'use strict';
+const VERSION = '1.1.0';   // 1.1.0（0.22.1）：イベントのカバン・デッキ
+const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
+const E = () => (typeof RD !== 'undefined' ? RD : null);
+const S = () => SAVE.get();
+let testOn = () => typeof location !== 'undefined' && /rdrtest/.test(location.hash || '');
+const now = () => (typeof RDR !== 'undefined' && RDR.now ? RDR.now() : Date.now());
+const events = () => ((typeof RDR !== 'undefined' && RDR.DATA && RDR.DATA.events) || {}).events || [];
+const byId = id => events().find(e => e.id === id) || null;
+const kindOf = ev => (E() && E().PRO_KINDS || []).find(k => k.id === ev.kind) || null;
+const tOf = s => { if (s == null || s === '') return null; const t = Date.parse(s); return isFinite(t) ? t : null; };
+
+// ---------- イベントの状態 ----------
+// 'undated'（日にち未定：テストだけ）・'soon'（これから）・'open'（開催中）・'ended'（終わった）
+function status(ev, t) { const a = tOf(ev.start), b = tOf(ev.end); if (a == null || b == null) return 'undated'; t = t == null ? now() : t; return t < a ? 'soon' : t < b ? 'open' : 'ended'; }
+const playable = (ev, t) => { const st = status(ev, t); return (st === 'open' || (st === 'undated' && testOn())) && !!kindOf(ev) && !(kindOf(ev) || {}).soon; };
+const visible = (ev, t) => status(ev, t) !== 'undated' || testOn();
+// 共通の報酬を受け取れるか（開催中。日にち未定はテストのときだけ）
+const claimOpen = (ev, t) => { const st = status(ev, t); return st === 'open' || (st === 'undated' && testOn()); };
+
+// ---------- デッキ・タイム ----------
+const deckKey = deck => (deck || []).slice().sort().join(',');
+const fmtT = sec => { if (sec == null || !isFinite(sec)) return '—'; const m = Math.floor(sec / 60), s = sec - m * 60; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(1)}`; };
+// 段の名前：600 → 10分、270 → 4.5分、110 → 1分50秒
+const fmtS = s => s >= 60 && (s % 30) === 0 ? `${s / 60}分` : s >= 60 ? `${Math.floor(s / 60)}分${s % 60}秒` : `${s}秒`;
+const better = (ev, a, b) => b == null || (a != null && a < b);   // いまは 'less'（短いほどよい）だけ
+// タイム t が満たすデッキの段：{ tiers：[{ s, gems, items }], below：段の数（from 秒より下の step 秒ごと） }。t が null なら何もなし
+function deckTiers(ev, t) {
+  const D = ev.deck || {}, out = { tiers: [], below: 0 };
+  if (t == null || !isFinite(t)) return out;
+  for (const x of D.tiers || []) if (t <= x.s + 1e-9) out.tiers.push(x);
+  const B = D.below; if (B && B.step > 0 && t < B.from) out.below = Math.floor((B.from - t) / B.step + 1e-9);
+  return out;
+}
+// 新しいタイム tNew で、前のタイム tOld では満たしていなかった段（まとめて配る分）：{ tiers, below, gems, items }
+function deckPay(ev, tNew, tOld) {
+  const a = deckTiers(ev, tNew), b = deckTiers(ev, tOld), had = new Set(b.tiers.map(x => x.s)), B = (ev.deck || {}).below || {};
+  const tiers = a.tiers.filter(x => !had.has(x.s)), below = Math.max(0, a.below - b.below), items = [];
+  let gems = 0; for (const x of tiers) { gems += x.gems | 0; for (const it of x.items || []) items.push(it); }
+  gems += below * (B.gems | 0);
+  return { tiers, below, gems, items };
+}
+// 次の段（このタイムの次に目指す段）：{ s, gems } か null（どこまでも 10 秒ごとがある）
+function nextTier(ev, t) {
+  const D = ev.deck || {}, B = D.below;
+  const list = (D.tiers || []).map(x => x.s).sort((a, b) => b - a);
+  for (const s of list) if (t == null || t > s + 1e-9) return { s, gems: (D.tiers.find(x => x.s === s) || {}).gems };
+  if (B && B.step > 0) { const k = t == null ? 1 : Math.floor((B.from - t) / B.step + 1e-9) + 1; const s = B.from - k * B.step; if (s > 0) return { s, gems: B.gems }; }
+  return null;
+}
+
+// ---------- イベントのカバン・デッキ（0.22.1〜。ホームのカバン・デッキとは別） ----------
+const BAG = () => ((typeof RDR !== 'undefined' && RDR.DATA && RDR.DATA.events) || {}).bag || {};
+// カバンのダイス：獲得できるダイス（ガチャのプール。ノーマル → 伝説の順）。EX・隠しは出さない
+function bagIds() { const P = RDR.pools(), R = E(); return ['N', 'R', 'H', 'L'].flatMap(r => P[r] || []).filter(t => R.DICE[t] && !R.DICE[t].ex && !R.DICE[t].hidden); }
+const inBag = t => bagIds().includes(t);
+// クラス：伝説は bag.cls.L（10）・ほかは bag.cls.other（15）。版の上限より上にはしない
+function clsOf(t) { const C = BAG().cls || {}, c = RDR.rarityOf(t) === 'L' ? (C.L || 10) : (C.other || 15); return Math.min(c, E().classMaxIn(t, E().MIX)); }
+// クリティカルダメージ：リリース版の式（基礎＋クラス合計×1クラスあたり）を、このカバン（全部解放）で
+function critOf() { const C = RDR.CONFIG.crit; let sum = 0; for (const t of bagIds()) sum += clsOf(t); return C.base + C.perClass * sum; }
+const fam = t => E().aiType(t);
+const deckOk = a => Array.isArray(a) && a.length === 5 && a.every(inBag) && new Set(a.map(fam)).size === 5;
+// いまのイベントのデッキ（セーブの evDeck。使えないダイスは外して、はじめのデッキ → カバンの順で埋める）
+function deck(d) {
+  d = d || S(); const out = [], add = t => { if (out.length < 5 && inBag(t) && !out.some(x => fam(x) === fam(t))) out.push(t); };
+  for (const t of d.evDeck || []) add(t); for (const t of BAG().deckDefault || []) add(t); for (const t of bagIds()) add(t);
+  return out;
+}
+function setDeck(a) { if (!deckOk(a)) return false; SAVE.update(d => { d.evDeck = a.slice(); }); return true; }
+// k 番目の枠にダイス t を入れる。同じ系統がほかの枠にあれば入れ替える
+function place(k, t) { const a = deck(); if (!inBag(t) || k < 0 || k > 4) return false; const j = a.findIndex(x => fam(x) === fam(t));
+  if (j === k) return true; if (j >= 0) a[j] = a[k]; a[k] = t; return setDeck(a); }
+
+// ---------- 記録（セーブ） ----------
+function evRec(d, id) { const ev = d.events || (d.events = {}); return ev[id] || (ev[id] = { best: null, bestDeck: '', plays: 0, decks: {}, common: {} }); }
+function recOf(id, d) { d = d || S(); return (d.events && d.events[id]) || { best: null, bestDeck: '', plays: 0, decks: {}, common: {} }; }
+// 記録を入れる（d を直接書き換える）。返す：{ key, t, prev（このデッキの前のベスト）, prevAll（全デッキの前のベスト）, deckBest, allBest, pay（deckPay）, got（もらったもの） }
+function recordInto(d, ev, deck, t, rnd) {
+  const R = evRec(d, ev.id), key = deckKey(deck), D = R.decks[key] || null, prev = D ? D.best : null, prevAll = R.best;
+  const pay = better(ev, t, prev) ? deckPay(ev, t, prev) : { tiers: [], below: 0, gems: 0, items: [] };
+  const got = [];
+  if (pay.gems) { d.gems += pay.gems; got.push({ kind: 'gems', n: pay.gems }); }
+  for (const it of pay.items) got.push(...grant(d, it, rnd));
+  const X = R.decks[key] = D || { best: null, plays: 0, gems: 0, at: 0 };
+  X.plays++; X.at = Date.now(); X.gems += pay.gems; if (better(ev, t, X.best)) X.best = t;
+  R.plays++; if (better(ev, t, R.best)) { R.best = t; R.bestDeck = key; }
+  return { key, t, prev, prevAll, deckBest: better(ev, t, prev), allBest: better(ev, t, prevAll), pay, got };
+}
+function record(id, deck, t, rnd) { const ev = byId(id); if (!ev) return null; let r = null; SAVE.update(d => { r = recordInto(d, ev, deck, t, rnd); }); return r; }
+// 報酬のアイテムを入れる（d を直接書き換える）。die：そのダイスを n 個（RDR.give：持っていなければ解放、最大クラスなら捨てる）。ほかはトロフィー報酬と同じ（RDR.SHOP.grantItem）
+function grant(d, it, rnd) {
+  if (it.kind === 'die') { const out = []; for (let k = 0; k < Math.max(1, it.n | 0 || 1); k++) out.push(Object.assign({ kind: 'dice', from: 'event' }, RDR.give(d, it.id))); return out; }
+  return RDR.SHOP && RDR.SHOP.grantItem ? RDR.SHOP.grantItem(d, it, rnd) : [];
+}
+// 共通の報酬の状態：got（受け取った）・ready（受け取れる）・wait（まだ）・gone（終わって受け取れない）
+function commonList(id, d, t) {
+  const ev = byId(id); if (!ev) return []; d = d || S(); const R = recOf(id, d), open = claimOpen(ev, t);
+  return (ev.common || []).map(x => { const k = String(x.s), got = !!R.common[k], ok = R.best != null && R.best <= x.s + 1e-9;
+    return { s: x.s, items: x.items || [], state: got ? 'got' : !open ? 'gone' : ok ? 'ready' : 'wait', at: R.common[k] || 0 }; });
+}
+function claimCommon(id, s, rnd) {
+  const ev = byId(id); if (!ev) return { ok: false, why: 'そのイベントはありません' };
+  const c = commonList(id).find(x => x.s === s); if (!c) return { ok: false, why: 'その報酬はありません' };
+  if (c.state === 'got') return { ok: false, why: 'もう受け取りました' };
+  if (c.state === 'gone') return { ok: false, why: 'イベントが終わったので受け取れません' };
+  if (c.state !== 'ready') return { ok: false, why: `${fmtS(s)}以内の記録で受け取れます` };
+  const got = []; SAVE.update(d => { evRec(d, id).common[String(s)] = Date.now(); for (const it of c.items) got.push(...grant(d, it, rnd)); });
+  return { ok: true, s, got };
+}
+function claimAll(id, rnd) { const out = []; for (const c of commonList(id)) if (c.state === 'ready') { const r = claimCommon(id, c.s, rnd); if (r.ok) out.push(r); } return out; }
+
+// ---------- 試合 ----------
+let cur = null;   // いま遊んでいるイベントの id（イベントの画面の「挑戦する」で決める）
+// 画面の newGame から：イベントの試合にするか（「挑戦する」で始めた協力（cpvai）のときだけ）
+const active = m => !!cur && m === 'cpvai' && !!byId(cur);
+// 試合を作る：エンジンのプロイベント（proConfig で設定・相方。proStart で相方の陰陽を置き、終わりを見る）。
+//   画面の協力の試合と同じ CoopMatch。step を包んで、相方のダイスを置く・終わったら finish（結果の窓が出る）
+function make(cfg, id) {
+  const ev = byId(id || cur), R = E(), B = BAG(), dk = deck();
+  // 0.22.1〜：デッキ・クラス・クリダメ・フィールドはイベントのカバンから（ホームのデッキ・持ち物・特性・スキン・期限付きは使わない）
+  cfg = Object.assign({}, cfg, { deck: dk.slice(), cls: Object.fromEntries(dk.map(t => [t, clsOf(t)])), startLv: Object.fromEntries(dk.map(t => [t, 1])), traits: {},
+    cd: critOf(), field: B.field || 'none', fieldLv: B.fieldLv | 0 });
+  delete cfg._rdrNoReward;
+  const P = R.proConfig(ev.kind, cfg), M = new R.CoopMatch({ cfg: P.cfg, sides: [{}, P.partner], seed: P.cfg.seed, host: 0 });
+  const PS = R.proStart(ev.kind, M), step0 = M.step.bind(M);
+  M.step = h => { if (M.over) return; PS.place(); step0(h); if (M.over) return; PS.place(); if (PS.check() && !M.over) M.finish(false); };
+  M._rdrEvent = { id: ev.id, kind: ev.kind, P: PS, deck: dk.slice(), startedAt: now(), noReward: false, result: null };   // noReward：イベントのカバンには期限付き・EX がないので、いつも false
+  return M;
+}
+// 試合が終わったら1回だけ：記録・デッキの報酬。返す：{ done, t, n7, noReward, rec（recordInto の結果）, closed }
+function finish(M, rnd) {
+  const X = M && M._rdrEvent; if (!X) return null; if (X.result) return X.result;
+  const ev = byId(X.id), r = X.P.result(), out = { id: X.id, done: !!r.done, t: r.done ? Math.round(r.t * 1000) / 1000 : null,   /* タイムはミリ秒まで（セーブと同じ） */ n7: r.n7, noReward: X.noReward, rec: null, closed: false };
+  if (out.done && !out.noReward && ev) {
+    const st = status(ev, X.startedAt);
+    if (st === 'open' || (st === 'undated' && testOn())) out.rec = record(X.id, X.deck, out.t, rnd);
+    else out.closed = true;
+  }
+  X.result = out; return out;
+}
+
+// ---------- データの検査 ----------
+function check() {
+  const err = [], ids = new Set(), R = E(), B = BAG();
+  if (R) { const dd = B.deckDefault || []; if (!(dd.length === 5 && dd.every(t => R.DICE[t] && !R.DICE[t].ex) && new Set(dd.map(t => R.aiType(t))).size === 5)) err.push('イベントのカバン：はじめのデッキ（bag.deckDefault）は EX でないダイス 5 つ・系統の重なりなし');
+    if (B.field && B.field !== 'none' && !R.FIELDS[B.field]) err.push(`イベントのカバン：フィールド「${B.field}」がない`); }
+  for (const ev of events()) {
+    if (!ev.id || ids.has(ev.id)) err.push(`イベント：id「${ev.id}」がない・重なっている`); ids.add(ev.id);
+    if (!R || !(R.PRO_KINDS || []).some(k => k.id === ev.kind)) err.push(`イベント ${ev.id}：種類「${ev.kind}」はエンジンのプロイベントにない`);
+    else if (ev.kind !== 'assassin') err.push(`イベント ${ev.id}：種類「${ev.kind}」はまだリリース版で遊べない（いまは協力の assassin だけ）`);
+    if ((ev.start == null) !== (ev.end == null) || (ev.start != null && !(tOf(ev.start) < tOf(ev.end)))) err.push(`イベント ${ev.id}：開始・終了の日時がおかしい`);
+    if ((ev.time || {}).better !== 'less') err.push(`イベント ${ev.id}：time.better は 'less' だけ`);
+    for (const x of (ev.deck || {}).tiers || []) if (!(x.s > 0) || !(x.gems >= 0)) err.push(`イベント ${ev.id}：デッキの段がおかしい ${JSON.stringify(x)}`);
+    for (const x of ev.common || []) { if (!(x.s > 0)) err.push(`イベント ${ev.id}：共通の段がおかしい`);
+      for (const it of x.items || []) if (!['die', 'chest', 'stone', 'gems', 'classUp', 'legacy'].includes(it.kind) || (it.kind === 'die' && !(R && R.DICE[it.id]))) err.push(`イベント ${ev.id}：知らない報酬 ${JSON.stringify(it)}`); }
+  }
+  return err;
+}
+const ERRORS = check();
+
+return { VERSION, ERRORS, check, events, byId, bagIds, inBag, clsOf, critOf, deck, setDeck, place, deckOk, status, playable, visible, claimOpen, deckKey, fmtT, fmtS, deckTiers, deckPay, nextTier, recOf, record, recordInto, grant,
+  commonList, claimCommon, claimAll, active, make, finish, get cur() { return cur; }, set cur(v) { cur = v; }, _setTest(f) { testOn = f; } };
+})();
+if (typeof module !== 'undefined' && module.exports && typeof document === 'undefined') module.exports = RDR_EVENT;
+if (typeof window !== 'undefined') window.RDR_EVENT = RDR_EVENT;   // 画面の書き換え（R180）は window.RDR_EVENT を見る（const は window に載らない）
+if (typeof RD !== 'undefined') {
+  RD.RDR_EVENT = RDR_EVENT;
+  // イベントの相方（プロイベントの相方は何もしない。エンジンの proStart が陰陽を置く）
+  if (RD.defineAgent && !(RD.AGENTS || {}).rdr_idle) RD.defineAgent('rdr_idle', { name: 'イベントの相方（操作しない）', create() { return { decide() { return []; } }; } });
+}
+
+// ===== 画面：下のナビの「イベント」・イベントの画面・結果の窓の行 =====
+(function () {
+if (typeof document === 'undefined') return;
+const EV = RDR_EVENT, $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const DN = id => ((RD.DICE[id] || {}).name) || id;
+const f = n => (n | 0).toLocaleString('en-US');
+const icon = (c, id) => { try { if (window.RDUI) window.RDUI.iconDie(c, id); } catch (e) {} };
+const toast = m => { const t = $('nToast'); if (!t) return; t.textContent = m; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => { t.style.display = 'none'; }, 2600); };
+const CSS = `
+#nEvent{padding-bottom:96px;color:#e8ebff}
+.ev-h{font-size:20px;font-weight:900;margin:6px 2px 10px;display:flex;align-items:center;gap:8px}
+.ev-none{background:rgba(8,10,34,.55);border:2px dashed #4a58c8;border-radius:16px;padding:22px 14px;text-align:center;color:#c9d0ff;line-height:1.7}
+.ev-none b{display:block;font-size:17px;color:#fff;margin-bottom:4px}
+.ev-card{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:0 0 10px;padding:10px 12px;border-radius:16px;border:2px solid #ff6b85;background:linear-gradient(110deg,#4a1030,#26308f);color:#fff}
+.ev-card.ended{border-color:#6a7090;background:linear-gradient(110deg,#2a2e48,#1c2050);opacity:.85}.ev-card.soon{border-color:#5fd3ff}
+.ev-card .em{font-size:38px;flex:none}.ev-card .tx{flex:1;min-width:0}.ev-card b{display:block;font-size:17px}.ev-card small{display:block;font-size:12px;color:#ffd0dc}
+.ev-card .ar{font-size:24px;font-weight:900;color:#ffd66b}
+.ev-badge{display:inline-block;font-size:11px;font-weight:900;border-radius:8px;padding:1px 7px;margin-left:6px;vertical-align:2px;background:#e0475b;color:#fff}
+.ev-badge.soon{background:#1f8fd8}.ev-badge.ended{background:#6a7090}.ev-badge.test{background:#ff8a65}
+.ev-back{border:none;background:#2a3290;color:#fff;border-radius:10px;padding:6px 12px;font-weight:900}
+.ev-top{position:relative;border-radius:18px;padding:12px;background:radial-gradient(120% 90% at 50% 0%,#c0306e 0%,#5a1040 55%,#1c1050 100%);border:2px solid #ffd66b;margin-bottom:10px}
+.ev-top .nm{font-size:22px;font-weight:900;text-shadow:0 2px 0 #0006}.ev-top .pd{font-size:12px;color:#ffe9f4;margin-top:2px}
+.ev-top .ds{font-size:12.5px;line-height:1.6;color:#ffe9f4;margin-top:6px}
+.ev-best{display:flex;gap:6px;margin-top:8px}.ev-best div{flex:1;background:rgba(0,0,0,.3);border-radius:10px;padding:5px;text-align:center}
+.ev-best small{display:block;font-size:10.5px;color:#ffd0dc}.ev-best b{font-size:19px}
+.ev-me{background:rgba(8,10,34,.55);border-radius:14px;padding:8px 10px;margin-bottom:10px}
+.ev-slots{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.ev-slot{border:2px solid #3a46b0;border-radius:12px;background:rgba(255,255,255,.08);padding:4px 2px;color:#fff}.ev-slot.on{border-color:#ffd66b;box-shadow:0 0 10px #ffd66b88}
+.ev-slot canvas{width:100%;aspect-ratio:1;background:none;display:block}.ev-slot small{font-size:10.5px;font-weight:900}
+.ev-pick{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:6px;max-height:46vh;overflow:auto;padding:2px}
+.ev-pick button{border:none;border-bottom:3px solid #8f98b5;border-radius:9px;background:linear-gradient(#f3f5fa,#c9cfdf);color:#2a3566;padding:3px 1px;min-width:0}
+.ev-pick button.rR{border-bottom-color:#3d8fe0}.ev-pick button.rH{border-bottom-color:#9b59d0}.ev-pick button.rL{border-bottom-color:#c9992e;background:linear-gradient(#fff6d8,#e8cf86)}
+.ev-pick button.in{outline:3px solid #ff7ab8;outline-offset:-3px}
+.ev-pick canvas{width:72%;aspect-ratio:1;background:none;display:block;margin:0 auto}.ev-pick b{display:block;font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ev-pick small{font-size:9px}
+.ev-dk{display:flex;gap:3px;align-items:center}.ev-dk canvas{width:30px;height:30px;background:none}
+.ev-go{display:block;width:100%;margin-top:8px;border:none;border-radius:14px;padding:12px;font-size:19px;font-weight:900;color:#fff;background:linear-gradient(#ff7ab8,#c0306e);border-bottom:5px solid #7a1040;text-shadow:0 2px 0 #7a1040}
+.ev-go:disabled{background:#6b7194;border-bottom-color:#454a68;text-shadow:none}
+.ev-sec{font-weight:900;color:#ffd66b;margin:12px 2px 6px;display:flex;justify-content:space-between;align-items:center}
+.ev-sec button{font-size:12px;padding:4px 10px;border-radius:9px;border:none;background:#3fb36a;color:#fff;font-weight:900}
+.ev-cm{display:flex;align-items:center;gap:8px;background:rgba(8,10,34,.55);border:2px solid #3a46b0;border-radius:12px;padding:6px 8px;margin-bottom:6px}
+.ev-cm .t{width:54px;flex:none;font-weight:900;text-align:center}.ev-cm .it{flex:1;font-size:12.5px;line-height:1.4}
+.ev-cm button{flex:none;border:none;border-radius:9px;padding:6px 10px;font-weight:900;font-size:13px}
+.ev-cm.ready{border-color:#ffd66b;box-shadow:0 0 10px #ffd66b88}.ev-cm.ready button{background:#e0475b;color:#fff}
+.ev-cm.got{border-color:#3fd46a;opacity:.75}.ev-cm.gone{opacity:.45}.ev-cm .st{font-size:12px;font-weight:900;color:#9fb0ff}
+.ev-row{background:rgba(8,10,34,.55);border-radius:12px;padding:6px 8px;margin-bottom:6px}
+.ev-row .hd{display:flex;align-items:center;gap:6px}.ev-row .bt{margin-left:auto;text-align:right;font-size:12px}.ev-row .bt b{font-size:17px;color:#fff}
+.ev-row.cur{border:2px solid #ff7ab8}
+.ev-chips{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px}
+.ev-chips span{font-size:10.5px;font-weight:900;border-radius:7px;padding:1px 5px;background:#2d356e;color:#7f8bc8}
+.ev-chips span.on{background:#3fb36a;color:#fff}.ev-chips span.nx{background:#ffd66b;color:#5a3a00}
+.ev-tab{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px}.ev-tab td{padding:2px 4px;border-bottom:1px solid #2d356e}.ev-tab td:last-child{text-align:right}
+.ev-note{font-size:11.5px;color:#aab2e8;line-height:1.5;margin-top:6px}
+.ev-res{margin-top:8px;padding:8px;border-radius:12px;background:#fff1f6;color:#5a1040}
+.ev-res .tm{font-size:30px;font-weight:900;color:#c0306e}.ev-res .nb{display:inline-block;background:#e0475b;color:#fff;border-radius:8px;padding:0 6px;font-size:12px;margin-left:4px}
+.ev-res table{margin:4px auto;font-size:13px}.ev-res td{padding:1px 6px}
+`;
+let view = { id: null, slot: null };
+function navSync() {   // 下のナビ：見えているボタンの数で列を決める（バトルだけ少し広く）
+  const nav = $('nNav'); if (!nav) return; const bs = [...nav.children].filter(b => b.style.display !== 'none');
+  nav.style.setProperty('grid-template-columns', bs.map(b => b.dataset.s === 'home' ? '1.15fr' : '1fr').join(' '), 'important');
+}
+const k1 = k => k + 1;
+const itemLabel = it => it.kind === 'die' ? `${DN(it.id)}×${it.n || 1}` : it.kind === 'chest' ? `伝説の宝箱${(it.n || 1) > 1 ? '×' + it.n : ''}` : it.kind === 'stone' ? `${({ N: 'ノーマル', R: 'レア', H: '英雄', L: '伝説' })[it.rar]}の原石${(it.n || 1) > 1 ? '×' + it.n : ''}` : it.kind === 'gems' ? `💎${f(it.n)}` : it.kind;
+const period = ev => { const st = EV.status(ev), d = s => new Date(s).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  if (st === 'undated') return '日にち未定（テスト）';
+  const left = Date.parse(ev.end) - RDR.now(), dd = Math.floor(left / 864e5), hh = Math.floor(left % 864e5 / 36e5);
+  return `${d(ev.start)} 〜 ${d(ev.end)}` + (st === 'open' ? `（のこり ${dd ? dd + '日' : ''}${hh}時間）` : st === 'soon' ? '（これから）' : '（終わりました）'); };
+const badge = ev => { const st = EV.status(ev); return `<span class="ev-badge ${st === 'undated' ? 'test' : st}">${({ open: '開催中', soon: 'まもなく', ended: '終了', undated: 'テスト' })[st]}</span>`; };
+function render() {
+  const box = $('nEvent'); if (!box) return;
+  if (!render.css) { render.css = true; const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }
+  navSync();
+  const ev = view.id ? EV.byId(view.id) : null;
+  if (ev && EV.visible(ev)) return renderEvent(box, ev);
+  view.id = null;
+  const list = EV.events().filter(x => EV.visible(x)), d = SAVE.get();
+  const open = list.filter(x => ['open', 'undated'].includes(EV.status(x))), soon = list.filter(x => EV.status(x) === 'soon'), past = list.filter(x => EV.status(x) === 'ended');
+  const card = x => { const R = EV.recOf(x.id, d), st = EV.status(x), rdy = EV.commonList(x.id).filter(c => c.state === 'ready').length;
+    return `<button class="ev-card ${st}" data-id="${esc(x.id)}"><span class="em">🗡</span><span class="tx"><b>${esc(x.name)}${badge(x)}</b><small>${esc(period(x))}</small><small>ベスト ${EV.fmtT(R.best)}・挑戦 ${R.plays} 回${rdy ? `・🎁 受け取れる報酬 ${rdy}` : ''}</small></span><span class="ar">›</span></button>`; };
+  box.innerHTML = `<div class="ev-h">🎉 イベント</div>`
+    + (open.length ? open.map(card).join('') : `<div class="ev-none"><b>いま開催中のイベントはありません</b>次のイベントをお楽しみに。${soon.length ? '' : ''}</div>`)
+    + (soon.length ? `<div class="ev-sec">これからのイベント</div>` + soon.map(card).join('') : '')
+    + (past.length ? `<div class="ev-sec">終わったイベント（記録を見る）</div>` + past.map(card).join('') : '');
+  box.querySelectorAll('.ev-card').forEach(b => b.onclick = () => { view.id = b.dataset.id; render(); window.scrollTo(0, 0); });
+}
+function chips(ev, best, nextS) {
+  const D = ev.deck || {}, B = D.below, got = EV.deckTiers(ev, best), on = new Set(got.tiers.map(x => x.s));
+  let h = (D.tiers || []).map(x => `<span class="${on.has(x.s) ? 'on' : x.s === nextS ? 'nx' : ''}">${EV.fmtS(x.s)}</span>`).join('');
+  if (B) h += `<span class="${got.below ? 'on' : nextS != null && nextS < B.from ? 'nx' : ''}">${EV.fmtS(B.from)}より下 ${got.below ? '×' + got.below : ''}</span>`;
+  return `<div class="ev-chips">${h}</div>`;
+}
+function renderEvent(box, ev) {
+  const d = SAVE.get(), R = EV.recOf(ev.id, d), st = EV.status(ev), dk = EV.deck(), key = EV.deckKey(dk), mine = R.decks[key], cm = EV.commonList(ev.id), rdy = cm.filter(c => c.state === 'ready').length;
+  const nx = EV.nextTier(ev, mine ? mine.best : null), can = EV.playable(ev), sl = view.slot == null ? -1 : view.slot;
+  const decks = Object.keys(R.decks).map(k => Object.assign({ key: k }, R.decks[k])).sort((a, b) => a.best - b.best);
+  const dkIcons = ids => `<span class="ev-dk">${ids.map(t => `<canvas data-t="${esc(t)}"></canvas>`).join('')}</span>`;
+  const D = ev.deck || {}, B = D.below;
+  box.innerHTML = `<div class="ev-h"><button class="ev-back" id="evBack">‹ 一覧</button></div>`
+    + `<div class="ev-top"><div class="nm">🗡 ${esc(ev.name)}${badge(ev)}</div><div class="pd">${esc(period(ev))}</div><div class="ds">${esc(ev.desc || '')}</div>`
+    + `<div class="ev-best"><div><small>ベスト（全デッキ）</small><b>${EV.fmtT(R.best)}</b></div><div><small>記録したデッキ</small><b>${decks.length}</b></div><div><small>挑戦</small><b>${R.plays}</b></div></div></div>`
+    + `<div class="ev-me"><div style="font-weight:900;margin-bottom:4px">イベントのデッキ <small style="font-weight:700;color:#aab2e8">（ホームのデッキとは別）</small></div>`
+    + `<div class="ev-slots">${dk.map((t, k) => `<button class="ev-slot${k === sl ? ' on' : ''}" data-k="${k}"><canvas data-t="${esc(t)}"></canvas><small>クラス ${EV.clsOf(t)}</small></button>`).join('')}</div>`
+    + (sl >= 0 ? `<div class="ev-note">${k1(sl)}番目に入れるダイスをタップ（デッキにあるダイスなら入れ替え）</div><div class="ev-pick">${EV.bagIds().map(t => `<button class="r${RDR.rarityOf(t)}${dk.includes(t) ? ' in' : ''}" data-t="${esc(t)}"><canvas data-t="${esc(t)}"></canvas><b>${esc(DN(t))}</b><small>クラス ${EV.clsOf(t)}</small></button>`).join('')}</div>` : '')
+    + `<div class="ev-note">このデッキのベスト <b style="color:#fff">${EV.fmtT(mine ? mine.best : null)}</b>${nx ? `・次の報酬は <b style="color:#ffd66b">${EV.fmtS(nx.s)}以内</b>（💎${f(nx.gems)}）` : ''}</div>`
+    + `<button class="ev-go" id="evGo"${can ? '' : ' disabled'}>${can ? '挑戦する' : st === 'ended' ? '終わりました' : st === 'soon' ? 'まもなく開催' : '遊べません'}</button>`
+    + `<div class="ev-note">イベントのカバンは全部のダイスが解放されています（伝説はクラス10・ほかはクラス15・EX は使えません）。クリティカルダメージ ${f(EV.critOf())}%・フィールドスキンなし・特性なし。枠をタップしてダイスを選びます。デッキ（入れたダイスの組み合わせ。順番は関係なし）ごとに記録と報酬があります。</div></div>`
+    + `<div class="ev-sec"><span>🎁 共通の報酬（全デッキのベスト）</span>${rdy > 1 ? `<button id="evAll">全部受け取る（${rdy}）</button>` : ''}</div>`
+    + cm.map(c => `<div class="ev-cm ${c.state}"><span class="t">${EV.fmtS(c.s)}<br><small>以内</small></span><span class="it">${c.items.map(itemLabel).map(esc).join('・')}</span>`
+      + (c.state === 'ready' ? `<button data-s="${c.s}">受け取る</button>` : `<span class="st">${({ got: '✔ 受け取り済み', wait: 'まだ', gone: '受け取れません（終了）' })[c.state]}</span>`) + `</div>`).join('')
+    + (st === 'ended' ? '' : `<div class="ev-note">イベントが終わると、受け取っていない共通の報酬は消えます。</div>`)
+    + `<div class="ev-sec"><span>🗂 デッキごとの記録と報酬</span></div>`
+    + (decks.length ? decks.map(x => `<div class="ev-row${x.key === key ? ' cur' : ''}"><div class="hd">${dkIcons(x.key.split(','))}<span class="bt"><b>${EV.fmtT(x.best)}</b><br>挑戦 ${x.plays}・💎${f(x.gems)}</span></div>${chips(ev, x.best, (EV.nextTier(ev, x.best) || {}).s)}</div>`).join('')
+      : `<div class="ev-none" style="padding:12px">まだ記録がありません。挑戦するとここにデッキごとの記録が出ます。</div>`)
+    + `<details class="ev-note"><summary>デッキごとの報酬の表</summary><table class="ev-tab">${(D.tiers || []).map(x => `<tr><td>${EV.fmtS(x.s)}以内</td><td>💎${f(x.gems)}${(x.items || []).map(it => '・' + esc(itemLabel(it))).join('')}</td></tr>`).join('')}`
+    + (B ? `<tr><td>${EV.fmtS(B.from)}より下</td><td>${B.step}秒ごとに 💎${f(B.gems)}（どこまでも）</td></tr>` : '') + `</table>デッキ（組み合わせ）ごとに各段1回。1回で何段も越えたらまとめてもらえます。</details>`;
+  box.querySelectorAll('canvas[data-t]').forEach(c => icon(c, c.dataset.t));
+  $('evBack').onclick = () => { view.id = null; render(); };
+  $('evGo').onclick = () => play(ev.id);
+  box.querySelectorAll('.ev-slot').forEach(b => b.onclick = () => { view.slot = +b.dataset.k === sl ? null : +b.dataset.k; render(); });
+  box.querySelectorAll('.ev-pick button').forEach(b => b.onclick = () => { if (EV.place(sl, b.dataset.t)) view.slot = null; else toast('入れられません'); render(); });
+  box.querySelectorAll('.ev-cm button[data-s]').forEach(b => b.onclick = () => claim(ev.id, [+b.dataset.s]));
+  if ($('evAll')) $('evAll').onclick = () => claim(ev.id, cm.filter(c => c.state === 'ready').map(c => c.s));
+}
+function claim(id, list) {
+  const got = []; for (const s of list) { const r = EV.claimCommon(id, s); if (r.ok) got.push(...r.got); else toast(r.why); }
+  render(); if (window.RDR_HOME) window.RDR_HOME.render();
+  if (got.length && window.RDR_SHOP && window.RDR_SHOP.showGot) window.RDR_SHOP.showGot(got, 'イベントの報酬', { z: 99985 });
+}
+// 挑戦する：協力（cpvai）で、相方は何もしない AI。エンジンのプロイベントの試合は newGame の中で作る（RDR_EVENT.make）
+function play(id) {
+  const ev = EV.byId(id); if (!ev || !EV.playable(ev)) { toast('いまは遊べません'); return; }
+  const UI = window.RDR_UI; if (!UI || !UI.start) return;
+  EV.cur = id;
+  const sel = $('oAiSel'); if (sel) { if (![...sel.options].some(o => o.value === 'rdr_idle')) { const o = document.createElement('option'); o.value = 'rdr_idle'; o.textContent = 'イベントの相方'; sel.appendChild(o); } sel.value = 'rdr_idle'; }
+  if ($('oAiOpt')) $('oAiOpt').value = '{}';
+  UI.start('cpvai');
+}
+// 結果の窓（RDR_REWARD.coop から。イベントの試合のときだけ）：タイム・ベスト・デッキの報酬
+function resultHtml(M) {
+  const r = EV.finish(M); if (!r) return '';
+  const t = $('nResTitle'); if (t) { t.textContent = r.done ? 'イベント クリア' : 'イベント 終了'; t.className = r.done ? '' : 'lose'; }
+  const ev = EV.byId(r.id) || { name: '' }, R = EV.recOf(r.id), X = r.rec;
+  let h = `<div class="ev-res"><div>🗡 ${esc(ev.name)}</div>`;
+  if (!r.done) h += `<div class="tm" style="font-size:20px">記録なし</div><div>相方の★の陰陽 ${r.n7 | 0} / 11 個（${(RD.PRO_RULES || {}).goal || 11} 個で記録）</div>`;
+  else {
+    h += `<div class="tm">${EV.fmtT(r.t)}</div>`;
+    if (r.noReward) h += `<div style="color:#b0203a;font-weight:900">⏳ 期限付きダイス・EX を使ったので、記録・報酬なしです</div>`;
+    else if (r.closed) h += `<div style="color:#b0203a;font-weight:900">イベントが終わっていたので、記録していません</div>`;
+    else if (X) {
+      h += `<table><tr><td>このデッキのベスト</td><td><b>${EV.fmtT(R.decks[X.key] ? R.decks[X.key].best : r.t)}</b>${X.deckBest ? '<span class="nb">更新</span>' : ''}</td></tr><tr><td>全デッキのベスト</td><td><b>${EV.fmtT(R.best)}</b>${X.allBest ? '<span class="nb">更新</span>' : ''}</td></tr></table>`;
+      const P = X.pay; if (P.gems || P.items.length) h += `<div style="font-weight:900">🎁 デッキの報酬 💎${f(P.gems)}${P.items.map(it => '・' + esc(itemLabel(it))).join('')}<br><small>${P.tiers.map(x => EV.fmtS(x.s)).join('・')}${P.below ? `${P.tiers.length ? '・' : ''}${EV.fmtS(((ev.deck || {}).below || {}).from || 120)}より下 ×${P.below}` : ''}</small></div>`;
+      else h += `<div><small>このデッキの新しい報酬はありません${EV.nextTier(ev, R.decks[X.key] && R.decks[X.key].best) ? `（次は ${EV.fmtS(EV.nextTier(ev, R.decks[X.key].best).s)}以内）` : ''}</small></div>`;
+      const rdy = EV.commonList(r.id).filter(c => c.state === 'ready').length; if (rdy) h += `<div style="margin-top:4px;font-weight:900;color:#c0306e">🎁 共通の報酬が ${rdy} つ受け取れます（イベントの画面）</div>`;
+    }
+  }
+  return h + '</div>';
+}
+window.RDR_EVENT_UI = { render, play, resultHtml, navSync, view };
+function init() { navSync(); setTimeout(navSync, 500); }
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+<script>
 // サービスワーカー（0.12.0〜：新しい版を見つけたら画面に知らせる。画面は release_game.js が「更新があります → 再読み込み」を出す）
 if ('serviceWorker' in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/.test(location.href)) {
   const hadCtl = !!navigator.serviceWorker.controller;   // 初めて入れたときは知らせない
@@ -20210,17 +20776,68 @@ function prismGem(p, x, y, R, glow) {
   ctx.beginPath(); ctx.moveTo(x - R * 1.9, y - R * 0.35); ctx.lineTo(x - R * 0.42, y - R * 0.05); ctx.stroke();
   ctx.restore();
 }
-V('field', 'prism', { theme: { bg: ['#e3dcfb', '#a9b6ee'], track: '#f6f4ff', panel: 'rgba(160,140,240,.35)', cell: '#eeeaff', stroke: '#a99be6', label: '#5b4fa8', panelBorder: '#8fd0ff' },
-  deco({ ctx, W, H, S }) { // 四隅の虹のかけら（小さな三角）
-    const rb = ['#ff8a8a', '#ffc46b', '#fff07a', '#8ee09a', '#7ab8ff', '#b98cf0'];
-    for (const [fx, fy, k] of [[0.05, 0.08, 0], [0.95, 0.1, 2], [0.06, 0.92, 4], [0.94, 0.9, 1]]) { const x = fx * W, y = fy * H, r = 0.16 * S;
-      for (let j = 0; j < 3; j++) { ctx.fillStyle = rb[(k + j * 2) % 6]; ctx.globalAlpha = 0.75; const ox = (j - 1) * r * 0.9, oy = (j % 2) * r * 0.5;
-        ctx.beginPath(); ctx.moveTo(x + ox, y + oy - r * 0.6); ctx.lineTo(x + ox + r * 0.5, y + oy + r * 0.4); ctx.lineTo(x + ox - r * 0.5, y + oy + r * 0.4); ctx.closePath(); ctx.fill(); } }
-    ctx.globalAlpha = 1; },
+// ===== 光のプリズム（9.0.4〜 作り直し）：ユーザーの絵（オーロラの空・銀のアーチ・吊るした宝石・氷の水晶）を背景に貼る。
+//   絵はアーチの上の結晶が通路の上の辺の中央（X(2.5)・Y(3.5)）に来るように、横幅いっぱいに置く（上下ははみ出た分が切れる）。
+//   通路は細く光る水色のふち（中は背景が透ける）。盤面は氷のふちのすりガラス、マスは六角の水晶。プリズム本体は絵の結晶を切り抜いた絵
+var RD_FIELD_IMG_N = 0; // 絵を読み終えるたびに増える（作り置きの背景を描き直す合図。画面の側が見る）
+const PRISM_IMG = (() => {
+  const mk = src => { const im = new Image(); im.onload = () => { RD_FIELD_IMG_N++; }; im.src = src; return im; };
+  // bg：元の絵（1159×2576）の y 60〜1460 を幅 720 に（結晶の中心は元の (592, 760)）。gem：結晶のまわり 260px を丸くぼかして切り抜いた絵
+  return { bg: mk('data:image/webp;base64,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'), gem: mk('data:image/webp;base64,UklGRsAnAABXRUJQVlA4WAoAAAAQAAAAxwAAxwAAQUxQSHoJAAAFDCJtm96/7+PBiJgAba9DB9iubQVxVBC0//+tFRUwuZx7ruOoTfoUEZIgya7bZgA84H2hohUD9ClnoED86bsRocht2+YXHbbkc/cP2/pjkDjC0XW1P971uXXd0GMT1OJoHNiqPMzXY5Dn5fqB0KslrAj1KPIh6nv9/Id+cANYCCBxpoChFrG/0DYttmkIaN0AFgX02h2VUGsR7V0Mg8S6thKabgiMtISojTaKhNaXyG+xYlcMl4mqkN5Cn58+eOfE3oRSnPg+FtKLUpooWfLyo8N7yRUceGGJjs8FeJQZnEWQxVPDh8GNzmmBHcYFAjoOJkrZS61PjPBODefFzISEdJCgRI9DiZbR8ooWYM5F9ZKPx628ge6QphQLoqg0Ikzyoxb9MHpogCeK06U+RtcqRMlAhrY/Zzvn2WC0GYUJhJigaFUZrOfykN/wo3ej2KUPfhxUsgO9Rag0DKFpEKLTaosBVHbdJVVced+LLOoDTtsR1iMVjhXGzgVJowIGr1yo2MG+l+PmVqkrKLUNz3FoGT4WONXCya2jjtpeb20NXvcT6JsEpA2fiDbUuukGfOTtvsbBh7GhFjamwl58+GuPpdiQVWPfcr1rzXFERgeMFN87r4tSYdwjqNBVczkyZQfKjki7pbGtglcLoqjFIBaPwqkrUTecErWr2AuKLFpVK63AGtS2uN86NF9gYzQgl20tmNIb1zoqyJXOYGd9a67tZsshBC0Q2EGwk0VcgwidzYEtEC22rd4JD0MJNrGCDmx+GBx/hRPfcMii+foqafzlTZQMpkK2YLMS2POdajDGVhwLjEMzEHzDEIN5blUugKyBVneoANV3xm1K9D5SiNoUA0hThfvhAwV6wdOXggrTOWs+bjHG0KTEKUGKu5HDbxIfC36L4OxFV9dia6PJ4xYjBI4+vUh3XuPVHweI4PcILtQlImty0YOcWJxtk/79EUeTwApg0y8N7guiqFcF1ViFzaA5v937EHAeIwNFcLCAAOc8uxGhw0nsYIoqeQU97DaE7AVv1xscWZS1uaAdX/bKjC6AmPTRpeaR3VGdDKdfGIymXxeK9MLuprua9KGlbUpIg+m7zhCECHrA8kQZlTIS/KA7/In/dGslyaiZsCtl14qqv4G6Ctv2xfMqnoRNJEYVhSId8X3i6qAKViVBbD7Lun9vjBFQyRScVEcHFiW+K1xQlf5ZA2cLzEbW/VvdhygyYBQmA1Fy2U3VBfwLQbMP3dWt1pzVXwO2Qm6lLW4FILuFoUtk/sqVdAoghGaKnNE31FIFDzT+yvCqovdMyDtnFXsDxJbqN27WAFjaOpIEcngxRoerLy3KDjZ2ZBkZa1s2A7Jd32WlZMBlMOFvcq77biv8rY2DTdmUTJdXYERzv2DfVFnEFwPsW+lmbrgyLi7gYoxCRDPsw24UBpLV3aFJksHaZrKRWqyCtHJpUAwEWIF9jAi/T/Csryex+wMCvn3FBaDsV8aEycJaBoanWd9PyozNWluk7cqDN8ZrCMp6H+N2BdD2606sGGU5KSZlAvhLkDdq3qNkJq86uqJaJEVqn2BNF5n60KyESPfhW0VHwu4UVVa+F91oJbTponcHPzXiiShz6bt7tmyuOaylfE3FCAqsJk2EfdnNiNe4Wwl2C0KxahIsQFkvKRiACOHERc9hvBnRGvcrAbcgde5aPgDtFxR0yqLSG3YCjjt3lkFR+cRQPs7B3EkUVt5IUOPe3c7Q9VFJmHp8Os9BVlFpLAoS1L5t3L3r3/MrbkF3U1ralvLpPMFMBN2HpMu4fzduQAoiErqOD7eYtHWiRI7rntCK8VuekrQxfbZDP0UNUycL3z2jZYvEdM2aPpnGKYLEKWD4xPeJvn8IR175Rgnjt6R8IPeP3qEnCjnAmg+ZRhlP6XtC0J4wh5I+ebf2cZqRKYArzDQBkPGcnsyMBXaREGRJaz5fBWcAXBhOF6TCMwqwFcSDTwHT+SJuxjrS5hFdtGRj7J7V9nb/oTWRfUm4SOvZs6sPUKehA6xpCv3DOLbEZxIBgH07Nw3TNBGfAQhte5ZJCwN0YTsXHCYmVMEWR6ImsD3NlFQYPjJVkYm0nTt7DdDOz7EwPJC6kXNKPTGTdEb1wMxpGmEC2/NM6mcPS4sFyKf0GdeQhhkTWbKcB6aQNbItiXyGJW1n9JkKHcDKt/mhk6pPSFwsJ1QPsSeZYZ/uqQ02Ws6BcdnW5wmaVmb93WbzwyfNIgpty2brFjptxuhZ5udOCwYvSYVQzqhulmcmUnJhxGlGl8pzD6Ys8NRU3pJW6BK3rEvLK+bhq6YZi6nfNuR+1D+YY2W/FVeIQ7uareQ+zvDj1y7a4LP47sktt+e00i8x+pqAPK66k2jzHIdHU9cFzOfhqp/VU2Odlwnds9tG69Ch4hZedPxpYAhUij+x8YMF3cMpWPG3sf62uEWFNH53/geBmTDF+cQ3u384x4lv8bImwrJV+sfkiQn11VZd6W+gLiQUukYaczicJ53Ln2ScMfvhyctKnxpJTTgV6sHnBbnTTAIm/HfaP54D/x0mErEkSMXnyRx98zSNCZUOjzK8AFt7aDpfC6JtBz19uQm+E0T8iP589ReF/tlTW1sSlMVIh/iZVH2DopBh5SvDYUSC+xRxeAHqaqL8ZqC3BFPmJpvnBRzwqIhiiqwzGfYn0KfWC5xc7KmdQSeGmTy0U/hXIJ+CfIRlU0TNTBWCewUKPjVDYXJlLz2GxfoQwytQiaBSVWKlph/y1E4o02uQTpiJ/E36D+OmsNK7d2gq/6xIVWMK41/oS2D8a7S+2ZQfW9BvxGtAf/q2+FU461tsusJLsBHfOVk0572ijS/BvqTlvJNAvr4nnG/COS/5LASrpiFfA6x4suTHzNMLkZa/jb9E+TtC/pBCf8f5W5yHkvPpcV8w7m/Ifdp43zjem473v+M99ngfN/4rkP+j4z/P+F89/ruP/MGRBzHyOUde6sivHXlCI9955G2P/LORRz/6AUdfw+jPHH2mo19m9P2O/uXRhzX6yUdf3OjvHzwFg29x8EYM/svB4zH4SAevyuCHGTy3g69n8A4P/qTBAzX4rAYv9+AXGzxpg+9t8NYP/r3hIzD8EIavw/CnGD6bwy9k+J4M/5bhQzP8dIYvsPA3Gj5Nw29q+GYL/+/hYy782IavvPDHGz7/Yl9BsXfB2B9R7MEo9nkUe0mK/SrEnphi3w2xt4fYP0TsURr2QQ17rf6A/z/Xv2vrAFZQOCAgHgAAMHUAnQEqyADIAD5tMJJGpCMhoSsU/OCADYlBtw8QBfgBB4YB0aMi+2c5PrR0CH6g12Nv+h64+XL9kfm5/Xz1b/UB6AH6odbZ+2vsAfwv+19ZZ/ZP+Z+3PuTf3L/59YBwxX9r/FX9QPkz5KfufDfyX+/f3D90/XxzD9qmqD8z/IH8Tzo8K/lHqF/mH9S/1/ix73q1/65ewv7wfa/99/beSr7R+wF+s3/N8qrxOvUvYF/mv90/8ns3f5X/0/3Ho2/RP9N+1/wF/zD+w/9fstful7HH6zOFm62ZeBACBU/jMqwLvxMNG+isS8C+VXcmmXOqhtFg0xqLiJfGKzjzzyfhuH/KrftTTHBoGGRLIu7TTl1S2wh9Mo6kG/oy+iCsPD3OQY/CNXPnUe0Dqz6Kr3IgixIbhjZbPnq8DpWwp8uvzCOwcyug1aINuos3rBhWrIGwIJ4G/LN16+zgr32eu+HTW+kgP/KUNdZOqHjQYtq2oio4/0HWuTMEPm8nGXCtObBDPxrpE+MS++L2Y2tPp76/A/+cZ0KrpPQcv/5W9alftTH5Vi7hjGqZ3zZhZul2+tVHB1CpyJvR7/7szPQX//7X7BcZdatKn2psqnstmxBznBND3853NFcpJTu1Mp2Jnn2OV5nSv1bOe56XfxZS4N3YudvJoGHFLbuTVHMLv2kB//uCYr3SAicTN/QVuUydfZzRKIt9+1ap6G13ENkMc5BgWd/q5GJSfIN/KpQWacLlYA9fDyWhT0elcsF0X2U2tP7N8Yi8dWKKC4xDpMWDRUXcfPc6vwUL9jvbqmwFRQDpnhr8cWhXntgMfJj9kzl29j/SdArFU7HRWT9cikRliUA1tVCcYcyW138XXxxmyfRCzHMEJ1ly/sZibbW8OaT0ijpybJp6+KaFsXOPAGkKYQGvwOC+R1yrbfQ4AI5IPTzXESM/auXvs+ipxBwFjLN4q8nYNKrn7yhcCTwuRLYM5JRPDX3qjO0toDJxzwqwlI+m3u4M+ysFt9/h/m67Q/gQfdMKA1k7Ns7yFpKuSeG8KM1QC+nthON9LZx6Lsh1cKCWA31hrSudCvBNJQ9LhLrBnmnQSLZd2VKfDRRiBZIuy+wPiSu0O+C5BMej7lArqp6ZbBEJkxoc0kskx5Hf5LKXBUtm3EwDHtyG3jvgM21NhpqObJobRBL7tChxj8UdGPWmf5pZ6U3oePEGtR7RTXh3Yb5GfU7xIRDG/mk1h3QwEME94USJiB9o2CSkqMBuRFZIWDwAAAD+53cAweGu1bbSPOhGxR4ab+xZYhnzq4ZH2ji+LlJ4N7rGckX9Y4eJQqrg6nHnIWrXx4828sPXvcfSWbRmGhZCam1mgMsvaNidj3tOxvXCalBjnbVQyEAB26yvXXZb8ACh2oBqoxB6MrjoyhnT+ORfQIS59oJ0/3d1GZCauRrq+O255/N71srp0HwOZC8Nvt15RFIqZnDDbq+ndiEtgQ+nA9w29XyWWlYxjcq14uJY9mjbTXAj63BsoodZz+z+HaL8h7LbgUpDN/cy2Q8ISSZ+CZp1f6Ais2XPv0F+ZujTUPLJ2keEBzmZ3DD3pre1yyQUONvHJWHANUqS7mHNqS60F74DRP+YJsDXd60yGV9lHbEk0OUtzIJ/WwBWXBMBzLHiTRZT5zfvwQ0d8/zv0BaR/BKqZeBYSHlAFv+EMVZPC74hOP5Xe62lBKB8iW48Oa7/4+5X5JUDG3Tt5wR25Nyjg4Vp0AySbBD3LmwhxZjZdR9KMiAAwvwqQV/wUd4Ne5uTHDCbnyv9Q3VLaiIVLpOoy1Z/aXS/cxCMDoOklcmzmxTU47XKH4XjrfliWJWJixfrZ9ciOkPnaHXYnvWLE3U57eNMgePW6JoH18nhP1cbtX95Y+6PhwGownamvugWg+56/cpYFRYTCJfIhFtYyKXJx94q3easYHmlRZ14yWDhRTJgEyEV15hAl53N6Yi/m82wPf+P9M/8//FcMgtZJNtIhVWsiqlKrFCIWLkVnWG+Q3hD60myY506MLcFsIjp7/W7BFCGmIOpYozqKtMHMecWHF/t6+S2pCpCoEzLNeXstQ8vxZp4F+aCCjCs090I1TnEtPHw6V/GY3j8eL4GV59N8HVe3L+Yt0CQqVT0f4YOS7c82WQRMUMt5+UvSBH2B0bBLSFRBAr69N4RkZgautUi438tMqUqnHiJWp5cvfkPfzlR1B4EtAgKn6W1Eu5qaCBH+zOuZv34RRWycqcanENPS6w19xGXwRxugIGps6ts7wzm7IexGP8DwWVCWeklhfxoEhatdyLAkWB+QNJJacihmvaJsKTQo26TBdB7glpFDRfXW53rm3xY+2oD3XnYQKJs2/WJDK4SHcyRQJRzTqxjCZ4MRsjqfikJV+xveri7NTTgwA5LWnZG5grGl8PBKq4S+J91csS0c3X/utEUqHgzqCPI+ys2z5rvJriqSgjAPFB8NCw/PRe2NagqKd1HeRTLSZ9bROFEPFl4u08+5fyHjX5mxIfHF7HCaFEGBUK9lSIWOCSSnZ9oTVPbyr5C1I9PocqopAnWOk+7S3/y27cCRMpB9+WcLTvkHJopiKlS1D2s2GsrI130AVDgEwPpyVSz4TyW11rWxRXcf397/Wyw1ZMYDU02mJJejjq0xevT5uQdqXyMD1IHZM2jYfx5KGoQ6C7bN+P8ZewtpPwWfNZcJGOwC6Mu29896Jd1i6gUPWrKIkP3TmAn/OJz1nJnrUprZ0+SZT7H0b7VMqAYgIzA/k81Na4akSq5oiwhNaGTlrsUjVnQfWGoqtfYpgbPy0Su2vGPP1a0NOvluTyLYPn+/wvYhzDXKETN07W6oCCEvyFY2MMX9F9bQ5cW/f+tQkgkwutd1VTse4HLsbsPLMHYB89D6/t2/6YZ0AG6o5NL+YHlDqVMUDeUHpK/izj83RX2Gm5DGXWN4UYsYi8+55N8ChRHcBHX0NB9rzLE66HoCBMrSe9b/PNHmFTBjzdMGqbPdxlt9hH1ctMyTbtclB+GIZ7s4hUcWpXdeYfr4YM7zYfZJDOss/Mh4vphsyxVrWHbDZJXfofecNAvNAhCidvRohsUl8E3dkCAAEPvvP8+rVklym46iv4Umwxsrt9XENWqrEuYUC2xM8n81i8ukkY64DR6tZ2mivNGD/5/RdRhDotM1QB8yBHJSVN4t+yq4OoO4ZChu5QEv3YZDXcnwoLY/ZvFIQO9rLTMi6w8MSAfqkR5xOxsvweY9U8lKdxjwsJlEnTM3RWQCaPOo23kP8NyRu7KyJC+03DC3FWkNBXIxZ7lRl7sF32v+1DBjteInECa8jOr6ugyizmXekYhzul5mHw9hez9mlg5XwyiQOurYUhhblJqOVJfMulhtfaKj25zP1HVC9GwEVVz6B3GI7qLnEaZcXP0Z1t01U/GIgIdIx6xpFC94DTODc+XKJy+s9DFXg3sDcmLEhhy9A5BZ2PA8OaKSYAy7T+BvLuO+ryrEN1MOzVwH2+k9QBqh1Gl0mGlzfqfbBtZihusYVP3bXynKZpSwdyAx/oJF+jAaviGSysbA1iFyIa00Q0RwjUQQAsjbIujVoIBujsMz9b29zpSMnf7T1JEUnAkatVp02UIVCR00ghJpRsMNx+1Dj1fD3wNoVPJrsFD/wjl5P8WRcRXaT+9fwT70uQ+BVaIfejoBM2DVzOaBqvCTFCqFtNGMGG2SHdnc6LWPhnrQse0vj1AQ9zFl5iamx86+EheNHe28dBTwnaSGuu6oVN/3OXOZgXX+YhfOedy1kC2SHzlMB/9S3PiEhsVd6Tn4BPXJbawsiuxAZ3BuSbaWmpK6vCo3itAMVw3TTH5jRFQ/cZUg8v27hKb7w2tvI/lAUh+YBz21BMDPvz9nijHecq+wd9TXjZ+0wKby1f1LPSikgEGOaN/slM5uBShYW/PK+c2AneP4HVE9l0CpNZqxXXNKgpuYIA/pwdCyCVba+hZ6NNxi0qIY6Qgapv1iJcB2WpUnjBhYF2sfo/BCcWekmaksrpZOjd3ogIXeS955obIICf0cde/zpgTYJ3ImbsJZTQd9AfPTru/xLMvAegXYpeq+fHGUs62S6ElB3d1qWwVUHaBZcMVHFP+k2OtlIf7b94kIf3M5UrIUpLZ9wtyqh7v50Ttm44oQ0BynjRdbV070vXnmQukmnR/gkgByBJad7xidhQUQXqX43GcOBVt4DwrmnXY8zTqGyFuvb+AvfNITPM0YR/iILticGq019hYwPstu03DLA95xs9/Xwyg4YblEG6k5lMR+Mx8iKDqsh11e5rvt3h4CshS/1nJoHERFhRCh2UyZb6BdKWajLpnlfKmN5DkHsg7/RlG+aKi5yEE8tM/ZVwx9/zrpvBidsLEEW2kl7JSkrKvLekvrKM4LyKb861Rkz1D/r3BELQEH9NE3HE96ZQsuusD1CjLuQWvmE1BlT14NIrr5n4jDINBUOmRZtTLD+8+qgogwERQipXT+4HDzW5nj+BYje5u5D+W0J9lhnb7IrqQ9ZZVUCDBlq8b2AZ6Txl/lZBB7bUoYSphBlfLiueEOHOoc81FGJyFinMmm2HQJPwP0wyd0geXNZGEiliR+Clm6XbUKoCuD+7YGK8B05piPGCt66OYXm72iDWAOj2yEbWx2pCAGbA6dn9opvZNRe6IMI7k9fT1wwTQR+PSh4WuXHo6xEXfOJYrSc0O2B2mYF47niOSDzjKZgQ4b3cNdHfNhHz/W35fCN4o4QtRn0MXVxLLrP7az2USyKvbvkz53N9T6tO+QnffUG6kiwnKjbx9joo7kQBKiAohg6naT6U9LC0PFpC4GskiPlr/0/2i7z/GRFtp/Nj7E/+50P47IkwZyCBystOPpthAmXzDq/XEea8b/3ByKY+eb55GkO7K3Z2SeiAZgjyGwGsUkxOgobz6h6bh1mZfGyjTYJhcmdYyvrRJRMlT78yn30S2sb3RiG3DgeagmwhCAp6stGvIz+uBppf2H55ftf5yNOXqvr6/GmsCmT/HWifyvDnMnitub6u+iIhLFspgOY3s1uBZ0B8th/+OydCIctQUtlry/UI8hJYas/gHYiuwKVfvtyp7G+YGDpjjYxqkSvEUmXBVS+mSL3aQ9H6G/S29WYmKmmp/HpWia15ANxOgJwz94wHKJ+Vv+wDRZqPkjn9aHz/R047yZ/01Mhspd7bG9hS5y51m91CPSnepXjs7joDIH8nWYP9bSn91/P2EPSM5ry8yqbfIRvwqp4m2JE+3E7PZWbUWgSPAhLfzlVMiFlR8wQFXffhyN4VGL/ZUK20UwsVJXTPXQ5pM68zuiFDVzBUrJ0nJGDx9zq9yGealnfQA23bnKNw+HXyqJJWK9fLHZBiDEN4nJRhXlnzWSTEy8/BtmP8a0N9X0j/Nld35ohdJR9n8LMCT/mDxAYDRBS46kdzJvVYKwtBLRh6pbgo+TM7Lko5BCoNx85sAs26i7/GgEm41kOWG4b4lm/eg9jkYv7hQNcajUO5VrSGf4i0hZMY4zvjVcG3f0YBxptWN9z6kbcIZNdVfPrlxwLPr08zP+I02PvuAIKEJBX6/qhiMCCrISB4tpYCgim7kzy8+EKNDE6WohtevUITZrfELK3muHhZKaCxYWJ7x5e3gYRqDdUVN0m1Azlfx7TgRiqveQKu66XOsJ2IZBu9b6D2iGWuk5jYL9pWqJNopOPITzMpiRdtLTqcDTEmo5roEFJYh0jSVgF1X/ja8pJfVDn8yjz3lc696cYRmaj2sXglwm2nKMpp/BDBi3UH0IqlVBT/+Z4nA1HncSI6AbsORDWbd6dAwjaCIzLwmUrhwjqOQsJw5aCux3EGhYTz0IsBwjDmPdegh3zKbImKTVtVdY54ySBbobUPlfpDwp7/x7crhjf15enAqmA5bqR+zXwNZmf15NO/2R8FARcbThCapFp+6A+HRiStUgJvHcBhF/xvpt06Vfht4z4cea7l0IMa3cl+mTKyaumwNXtuumKcXXEHYVFvClqRgGUB1hyuUwh2I9lJI/STLHCUtj8fuP9SH9W6+/u9oW83JLFduqKUh9nvyYEXGdMs2nzPp4ApUnLEi4JwmBsA2i1dGhTnFAbZfilzKzZxsfBWJk8aTxHMN4hkAj0tD6E77oYAlt/kRJ1Dvn6/JWVhWPqujwP378LuHMt5grXfiu9cCkVr1B37v+vByMffd6CyBvIil+7P+GPHEEP3nouEedACOtHYtlEQnjntuY6hs/tNlUutBHP7kKe81G9JwfrHXGmoCSA4zbB6lkfiZxgBFae6LMntn3krN539FFiUNUTR3GNSDQZR4aYmbWnY7fuknkKU4B9V6RRK+0g0EyRckpeUq8agFudWMRe2pdOs3bGZUfyl3ftzomac5tmSe62Qbrxb0et2x0amnb9L5khu9Lx4cB6DfnMkrVIoXLIxmytzlqyzIQALIJurkJ4c1j5+lMl5038SjiXFg/DPL4/DkBFHEUCuL0fPQSgcv5D1CUDDBivIL9sr6vaj4ouf3mftagGGW5uho3A6ItIA1l4jHgYIRHpE+wRrSKALOVLhc+KHQX8PA0Uprrio9ZAR5Tms4vehjVQLmsrCbIGV3cEps+QvrwXYFZcCiJ7h07eRsfH3isJkygD4Ll67y66in+zKMNqjAGiD7FlWtbOQ/57Ixq0F9e+BdxZZzs4kXP1+3BMU6Nfk+FzrDAT5A/wEm5DvLFInkjNIx4JLRQTVMjMTP4AOWg8jOiSfiq3AiFNnY+lkF33Rl4roZMfHwxrYldX6FauPLFpFa+0gvt6yhDGutVce5Jv0B2yk48/6xwZpukTNh0LMsdvZOSw9pL6JDzpMRCoNdAc4+I4pCyYfonk7gR7/nuoRlFJoVNgxOBY5eOJ1+Hix0yngWoeHEKWoA2OFMucODos436Qs53ZXDcPsQBACBQlp1vAUSJgxmPaGVofgjmyxwMo1wjM/FJYorShZXeY4UDRFE/gd0wuEOcquxp5dZhOhw7H99iGThWvx+JbXf3wJbn5n5W13YPhQWgNL/JOgrs7rpulxD3/vYZd6GPo6t6lwfny0MYYlf3gPeOJcKQmnDIXD3KXZaZJyeDagLijFE2GLY7lGFSO0gQKhLSCZE5nbF50btTdbS+FJwMSwjeEpSxxdpEqb9BjzRCqytMU58oy2imWORXK7mGeGif3/L/rcokQqsbIL0GYsx178dad6Z/trIZI+sl2H2ddDMhHoRgQxfBnk5Cl6vm7nIh0qnM5BqPw6XnKy3c1bFpQJbRtfaxv84USfQr2i30hVPoxZItfd+/y2E6KHuRxqbIQGIRL3kS3Ety7G0h825qLBuui1fDDNSNd4oXC4h0V631QKSUDYauxrv/Copp3fdUAmW15iuI+e0PzwkLNcBGRxXnsbG2M9qSVkFS03kS+FCE8zneCSJHbWVxp3aioThmyOKv56jS6Uq/Ka+WJpRqnGUV1QOkpCCFYDp7m/Edl5kSlAdIOpfP7C4AJNZRL5SMYKmv35ptZ6faQ2CCKHNMcE6fH7uYVk+Xj0jZZbBauzEliRdvt9ezKAg0m+kv8OIKMFxbae+zK7HIECB2gnY1f9UKRhhPcr800z3/ud9N/Bjlh7ij2Qe302eE2JimzOEdkioGyjjmyLABQ6b1LFZD634ZXB8+aIV4iIrxmBj6fZR2soihG44I97R2YlylSGsnANQxpSYuvbgKrk88KEyeok1RiKmvs6nlbotH7BgfmZSIf/mYjFfEvdGMoVtoez/ruxLwmPZx6RZqyzSZLnBQF2UrA/B8bou2DmpaMetXEyBP7WBFjy/11WBS6PeCBe7TVhqA77HWQyWa0bo3lNV1W8PhwsxivgVHyC9R1qgtd1O2/CbffWo0kJ5azutNUlLuUMjov4mAII9IBIHLWAbPr9c///tlDAmwtkfRx9zfI5VqNSeoq26548Ifh2z6Gh7Dh69jRmolf3N9lfTEPjmd2PBo6CG9yPUUKHO9ZMHqRRWpOgprX1oMkUSdy4i2R6vB5JaFVzIjFExtP6A5Ttxh1Q7PIDaKzT8d8jGKLE4hnByyW7PSk96b57l3NEXF7MLjAZ6memrvyEfl77GvuB2+ESPl+CQWv2t1MRGjdXuNm7/xaAZyYlbjH4Fw+wE/dOhvqEEPkT8PP0+KwUktEFDc4hKWEeADG11K7jpnm5LvpcVAXRjKgXqqh79hKZ84oSwVxYK00J94ginf7BrD2Tz8ZCm3ojEVbX6xmhu45mw1RhqIG3TJVKttAVVg1MVIqB50E8Gmcnbwa9EnsMU0sPKM6/3enpIOHu1hHj9UH30+4C7y0Mpa3dnNaZ91mtVnDl1uJKDTswwoGKrpWBcKpKGLUZscJTwLL19g7RN2Eci+m6Dxazd1LYU5y0GlqfOjGD6rKj7QtoVaAoVJXqK9AE5boz08YAENzuoCujaP2t70JskaSgxkvlUfWDdNmAa7ACotqxjGpjrPTLMeoRe1+XEhVagSVk/ZZ7p1arGnfg2ZMpVexSmBbXxCelEmhpRF5NFUXrm/QsTJnZHmRwFpObUPgjby+DTBAaNph9254Hai/U68vCkfbeBpJkpTtYMtDP9L1vVXV2JnJWBuH/y7dIoJiaVoa//RdP4Zd4tje843/+TM2BE58aTo2KnuydkktQRDC0IHx3+GTngVkU7NZFl4S+FtiOyzvv9oK+fnZtkBoAoiOrElidkTLEFiLhKKzRkknSXi8BHQQxAOOuIDV6KSEpEs7GjcypGDuVMtLu56t1nTGAOs/iMmARs7FEQtPGjO/JcCLOSGQUOXEhLS2y3oJddhQGJtT8vTDKzdseGl7OQaWYvIbT8E4TbHB+elL/XaAbxtVWKz550GeT87rMiR3m0qHLKkUrQU4ptTeO6BCNQHCzZVugClQwLDt/jKp/KbubvnYopLbRgHeXksARPYaqa+d7MPVhW4gzNvHIuMYtykhDIbMBH6miMNWSMTXVJaC3BJECDPFRvAavHBE7X7pmi00NTkWj0bKcS0oHk/UuJTakaPMQ6u+Hyy1qnfhelJvMbQdpbp1DCBbud9PIMT/JjYiuQAMZmiwyS38kXQQvGsDU7K+7lN7s1b6g0uDttZZSQbePNoL8PVr3BVuwrfEFeF98MiNL7Zg+Do9YYyVVo95BcFEDO3V3B/P8EXfr3DPsH+/uS1tPjUi75JBQGWvQsmgSxHxAfIVn8Cr0pWpnm+TJtmRpsbtNaVFl17Do0Q40BbiBgcAZaCfFdpexGz5WMQLvpMgLRfUSLxkcZAzJUxBYNIfOjpn/BU0YceYGZ5TjJBWxGQES1n9unDSWm3EqTGwjRX/cgMC3AGgqlsRElmbILRBXK0GJ6HsnAXiusqSW1gS9HjKmxGrtuXrY/thi7RqcGCYh8lvSBJgLYyd6Sn1KELmVh3190WyjgJRAHOaqkKiASDDgWQtlg2S3RqppXh6d9FXIsn8s3H3MAlugbcXFQMoCi1GB93lF5mZPayd9cE/Ud/qtYmxEsH3AimHXOlMAABKhGR1Y9BIm0cIAy8Ag2K21kXV5J1WL4mPQSP4GFuUh5cd4Rr4FvL1fbs6cP0BvdwCdDCa8RZiez6zgIIzWAi8hDAlmhSIPSkYFfcyEX5PignvmAEdK1MkBgL4KwELaWTencSuXi4qQSSSJzEoJhyTO670nkDdmiGfXOH29wHdmtEuR5lWWKS3zkE4hmjx1en3cXgCwg5wQqCH8r4IkWf2FfWzimzPEqkdmjTes2EmPbJn8mNOeS8xVZn0aL1R0ltyNSmQsw7ILwqXw/jcozPNhbSXpO37ubvC2Rc05RvZ28Q2X99BoTVA9iMSoJEi0SYl8Pu1tZTfXRdS+ZepyCKJmTrRj3oSE+UAB2cf+Kq+Q6pZzncdwm8q+0aoUHEyJAGw8cDWdG5fZdEPLBlPu5FHcwXw6evBE2s6GE1OSmoUuSv0bmDkduPSiY3GDlpTuNB2YqBg75MugMobdJh+fAULNBtwYIrSfFx6ED/1u9KExZXe4xdPLyfQ14+1xh9GAks5y4AAABi7/G/q4GmH+NexTg9ehv7nx7Nwn5SzOk9WGmHzcSgWgAA+YgqLOVSzdINEmH7+JyxUloZo547flV5s718c7gneSPGMsTcPRijCvg3gEi+q7wlYGLdOVwEnmbiTEpNnlZjbinaEcuEz4KmOjf+MZQTWT1vv7royqezvLwwDGakAeYZptaVBw4/ZXxb9dF38zTfEZNX0soLhVtnNk48lRnqG+WdDsu8cJjZnJNfzID8C5d1e5+//+3gQjk322kDAgVEAAAAAA='), W0: 1159, top: 60, h0: 1400, cy: 760, gemPx: 260 };
+})();
+const prismReady = im => im && im.complete && im.naturalWidth > 0;
+function prismRR(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+// 背景の絵の置き場所（ユーザーの座標で）。結晶の中心を (X(2.5), Y(3.5)) に合わせる
+function prismPlace(p) { const { W, Y } = p, k = W / PRISM_IMG.W0; return { x: 0, y: Y(3.5) - (PRISM_IMG.cy - PRISM_IMG.top) * k, w: W, h: PRISM_IMG.h0 * k, k }; }
+function prismHex(ctx, x, y, R) { // 六角の水晶のマス（上・左・右の3面）
+  const pt = a => [x + Math.cos(a) * R, y + Math.sin(a) * R], A = k => -Math.PI / 2 + k * Math.PI / 3, v = [0, 1, 2, 3, 4, 5].map(k => pt(A(k)));
+  const face = (pts, col) => { ctx.fillStyle = col; ctx.beginPath(); pts.forEach(([a, b], j) => j ? ctx.lineTo(a, b) : ctx.moveTo(a, b)); ctx.closePath(); ctx.fill(); };
+  face([[x, y], v[5], v[0], v[1]], 'rgba(236,240,255,.26)'); face([[x, y], v[3], v[4], v[5]], 'rgba(176,184,246,.26)'); face([[x, y], v[1], v[2], v[3]], 'rgba(150,160,236,.28)');
+  ctx.strokeStyle = 'rgba(240,244,255,.6)'; ctx.lineWidth = Math.max(1, R * 0.05); ctx.beginPath(); v.forEach(([a, b], j) => j ? ctx.lineTo(a, b) : ctx.moveTo(a, b)); ctx.closePath(); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(...v[1]); ctx.moveTo(x, y); ctx.lineTo(...v[3]); ctx.moveTo(x, y); ctx.lineTo(...v[5]); ctx.stroke();
+}
+V('field', 'prism', { theme: { bg: ['#9fb4e6', '#7f8fd2'], track: 'rgba(0,0,0,0)', panel: 'rgba(0,0,0,0)', cell: 'rgba(0,0,0,0)', stroke: 'rgba(0,0,0,0)', label: '#ffffff' },
+  deco(p) { const { ctx, W, H } = p;
+    if (prismReady(PRISM_IMG.bg)) { const q = prismPlace(p); ctx.drawImage(PRISM_IMG.bg, q.x, q.y, q.w, q.h); }
+    else { const gr = ctx.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#8fd8e8'); gr.addColorStop(1, '#8a86d6'); ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H); } },
+  // 通路：水色に光る細いふち。中は背景の絵をもう一度貼る（ふちの線だけが見える）
+  track(p, path) { const { ctx, S } = p;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.save(); ctx.shadowColor = 'rgba(140,210,255,.95)'; ctx.shadowBlur = 0.12 * S; path(); ctx.strokeStyle = 'rgba(200,232,255,.95)'; ctx.lineWidth = 1.0 * S; ctx.stroke(); ctx.restore();
+    if (prismReady(PRISM_IMG.bg) && ctx.createPattern) { const q = prismPlace(p), pat = ctx.createPattern(PRISM_IMG.bg, 'no-repeat');
+      if (pat && pat.setTransform && typeof DOMMatrix !== 'undefined') { pat.setTransform(new DOMMatrix([q.w / PRISM_IMG.bg.naturalWidth, 0, 0, q.h / PRISM_IMG.bg.naturalHeight, q.x, q.y])); path(); ctx.strokeStyle = pat; ctx.lineWidth = 0.92 * S; ctx.stroke(); } }
+    path(); ctx.strokeStyle = 'rgba(225,238,255,.16)'; ctx.lineWidth = 0.92 * S; ctx.stroke(); },
+  // 盤面：すりガラスに、氷のぎざぎざのふち
+  panel({ ctx, S }, b) {
+    const jag = k => (fieldHash(k + 260) - 0.25) * 0.1 * S;
+    ctx.save(); ctx.shadowColor = 'rgba(150,215,255,.9)'; ctx.shadowBlur = 0.15 * S;
+    fieldOutline(ctx, b, 0.16 * S, jag, 12); ctx.fillStyle = 'rgba(196,230,255,.78)'; ctx.fill(); ctx.restore();
+    fieldOutline(ctx, b, 0.16 * S, jag, 12); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = Math.max(1, 0.03 * S); ctx.stroke();
+    const gr = ctx.createLinearGradient(b.x, b.y, b.x + b.w, b.y + b.h); gr.addColorStop(0, 'rgba(170,192,240,.66)'); gr.addColorStop(0.5, 'rgba(150,160,226,.62)'); gr.addColorStop(1, 'rgba(140,182,226,.66)');
+    ctx.fillStyle = gr; prismRR(ctx, b.x - 0.02 * S, b.y - 0.02 * S, b.w + 0.04 * S, b.h + 0.04 * S, 0.12 * S); ctx.fill();
+    ctx.save(); prismRR(ctx, b.x, b.y, b.w, b.h, 0.12 * S); ctx.clip(); // 虹のすじ（うすく）
+    ['255,120,120', '255,210,110', '140,230,160', '120,180,255', '190,140,255'].forEach((c, k) => { ctx.strokeStyle = `rgba(${c},.16)`; ctx.lineWidth = 0.06 * S; ctx.beginPath(); ctx.moveTo(b.x + b.w * (0.1 + 0.03 * k), b.y + b.h); ctx.lineTo(b.x + b.w * (0.45 + 0.03 * k), b.y); ctx.stroke(); });
+    ctx.restore();
+    for (let k = 0; k < 16; k++) { const t = fieldHash(k + 520), side = k % 4, L = side < 2 ? b.w : b.h; // 氷のかけら（ふちに）
+      const x = side === 0 ? b.x + t * L : side === 1 ? b.x + t * L : side === 2 ? b.x - 0.1 * S : b.x + b.w + 0.1 * S, y = side === 0 ? b.y - 0.1 * S : side === 1 ? b.y + b.h + 0.1 * S : b.y + t * L, r = (0.06 + 0.08 * fieldHash(k + 600)) * S;
+      ctx.fillStyle = 'rgba(235,248,255,.8)'; ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r * 0.7, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r * 0.7, y); ctx.closePath(); ctx.fill(); } },
+  cell(p, g, i, { px, py, s }) { prismHex(p.ctx, px, py, s * 0.46); },
   // 通路の上の辺の中央にプリズム（敵の下）。2回目が出た直後は光る
-  under(p, g) { const { X, Y, S } = p; let glow = 0;
+  under(p, g) { const { ctx, X, Y, S } = p; let glow = 0;
     for (const f of g.fx) if (f.k === 'prismFlash') { const a = 1 - (g.t - f.t) / f.life; if (a > glow) glow = a; }
-    prismGem(p, X(2.5), Y(3.5), 0.34 * S, Math.max(0, glow)); } });
+    glow = Math.max(0, glow);
+    if (!prismReady(PRISM_IMG.gem)) { prismGem(p, X(2.5), Y(3.5), 0.34 * S, glow); return; }
+    const x = X(2.5), y = Y(3.5), D = PRISM_IMG.gemPx * (p.W / PRISM_IMG.W0); // 背景の絵と同じ大きさ
+    { // 盤面へ広がる虹の帯（前の三角のプリズムと同じ。ふだんはうすく、2回目が出た直後は長く濃く。9.0.5〜）
+      const R = 0.34 * S, rb = ['#ff6b6b', '#ffb44a', '#ffe95a', '#6fdc8c', '#5aa8ff', '#a678f0'], dir = p.flip ? -1 : 1;
+      ctx.save(); ctx.globalAlpha = 0.28 + 0.5 * glow;
+      rb.forEach((c, k) => { const a0 = Math.PI * (0.32 + 0.06 * k), a1 = a0 + 0.06 * Math.PI, L = R * (2.6 + 1.6 * glow), y0 = y + dir * R * 0.2;
+        ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x + Math.cos(a0) * L, y0 + dir * Math.sin(a0) * L); ctx.lineTo(x + Math.cos(a1) * L, y0 + dir * Math.sin(a1) * L); ctx.closePath(); ctx.fill(); });
+      ctx.restore(); }
+    if (glow > 0) { const R = D * (0.6 + 0.6 * glow), gr = ctx.createRadialGradient(x, y, 0, x, y, R); gr.addColorStop(0, `rgba(255,255,255,${0.9 * glow})`); gr.addColorStop(0.5, `rgba(210,190,255,${0.5 * glow})`); gr.addColorStop(1, 'rgba(160,210,255,0)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill(); }
+    ctx.drawImage(PRISM_IMG.gem, x - D / 2, y - D / 2, D, D);
+    if (glow > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.7 * glow; ctx.drawImage(PRISM_IMG.gem, x - D / 2, y - D / 2, D, D); ctx.restore(); } } }); // 2回目の直後は結晶も白く光る。ひっくり返した盤面でも、絵は向きを変えない
 // プリズムの2回目（7.1.1〜）：盤面全体に虹の光が一瞬かかる（プリズム本体の光り方は field の under）
 V('fx', 'prismFlash', { top: true, draw({ ctx, X, Y, S }, g, f, a) {
   const x = X(2.5), y = Y(3.5), R = (0.5 + 1.4 * (1 - a)) * S, // 最大範囲は 7.1.1 の約半分（7.1.2〜）
@@ -23012,7 +23629,7 @@ function newGame(){
       side1 = drawOpponent(cfg, isCoop(m)?'coop':'battle');
       if (!side1) $('plMsg').innerHTML = `<span class="tri">${lastDrawMsg}</span>`;
     }
-    match = isCoop(m) ? new RD.CoopMatch({ cfg, sides: [{}, side1 || readOppCfg()], seed: cfg.seed, host: hv==='random'?'random':+hv }) // 協力（8.0.0〜）。味方プールなら抽選した相方（8.1.0〜）
+    match = (window.RDR_EVENT && RDR_EVENT.active(m)) ? RDR_EVENT.make(cfg) /* リリース版 0.22.0〜：イベント（プロイベント）の試合 */ : isCoop(m) ? new RD.CoopMatch({ cfg, sides: [{}, side1 || readOppCfg()], seed: cfg.seed, host: hv==='random'?'random':+hv }) // 協力（8.0.0〜）。味方プールなら抽選した相方（8.1.0〜）
       : new RD.Match({ cfg, sides: [side0 || {}, side1 || readOppCfg()], seed: cfg.seed, host: hv==='random'?'random':+hv });
     game = match.games[0]; oppGame = match.games[1];
     rec = saveRec ? new RD.MatchRecorder(match, opponentMeta()) : null;
@@ -23039,12 +23656,47 @@ function buildPU(){
 }
 // PU は最初の召喚のあとから（8.11.0〜。リリース版から）：自分の盤面でまだ1回も召喚していないあいだは、自分の PU のボタン（充電の切り替えも）を押せない。
 //   止めるのは人が押すこのボタンだけ（AI・相手・協力の味方は game を直接動かすので掛からない）。新しいUIのときだけ。設定（リリース版は rdr_pulock）で入り切り、既定は入
+// 練習：好きなダイスを好きな出目で置く（8.12.8〜）。練習モードだけ（対戦・協力・オンラインでは出さない）。開いている間は止める。
+//   置くのは盤面を直接書き換える（Game.placeDie。置き換えるときは前のダイスの onRemoved）。召喚の回数には数えない。記録（リプレイ）には残らない
+const ED={ on:false, type:null, pips:1, erase:false, wasPaused:false };
+function edAvail(){ try{ return mode()==='practice' && !!game && !game.match && !onl.sess; }catch(e){ return false; } }
+function edSync(){ const ok=edAvail(), b=$('bEdit'); if((b.style.display!=='none')!==ok) b.style.display=ok?'':'none'; if(!ok && ED.on) edClose(); }
+function edTypes(){
+  const deck=game.cfg.deck.slice();
+  if(!$('eAll').checked) return deck;
+  const all=Object.keys(RD.DICE).filter(t=>!RD.DICE[t].hidden && RD.availableIn(RD.DICE[t],game.cfg.version) && !deck.includes(t)); // 今の本家バージョンで使えるダイス
+  return deck.concat(all.sort((a,b)=>(RD.DICE[a].name||a).localeCompare(RD.DICE[b].name||b,'ja')));
+}
+function edRender(){
+  const P=$('ePips'); P.innerHTML='';
+  for(let n=1;n<=7;n++){ const b=document.createElement('button'); b.textContent=n; b.className=(!ED.erase&&ED.pips===n)?'on':''; b.onclick=()=>{ ED.pips=n; ED.erase=false; edRender(); }; P.appendChild(b); }
+  { const b=document.createElement('button'); b.textContent='🗑 消す'; b.style.minWidth='64px'; b.className=ED.erase?'on':''; b.onclick=()=>{ ED.erase=!ED.erase; edRender(); }; P.appendChild(b); }
+  const G=$('eDice'); G.innerHTML='';
+  const ts=edTypes(); if(!ts.includes(ED.type)) ED.type=ts[0];
+  const nm=t=>RD.DICE[t].name||t, dup=n=>ts.filter(u=>nm(u)===n).length>1; // 同じ名前の版違い（複合）は、入った本家バージョンを付ける
+  for(const t of ts){ const b=document.createElement('button'), c=document.createElement('canvas'); b.className=(!ED.erase&&ED.type===t)?'on':'';
+    b.appendChild(c); b.insertAdjacentHTML('beforeend',`<span>${nm(t)}${dup(nm(t))?`<br><small>v${RD.DICE[t].since||'6.0.5'}</small>`:''}</span>`);
+    b.onclick=()=>{ ED.type=t; ED.erase=false; edRender(); }; G.appendChild(b); try{ iconDie(c,game,t,ED.pips); }catch(e){} }
+}
+function edOpen(){ if(!edAvail()) return; ED.on=true; ED.wasPaused=paused; paused=true; $('ePanel').style.display=''; edRender(); }
+function edClose(){ ED.on=false; paused=ED.wasPaused; $('ePanel').style.display='none'; }
+function edPlace(i){
+  const g=game, old=g.board[i];
+  if(ED.erase){ if(!old) return; g.onRemoved(old,'info'); g.board[i]=null; g.note(`配置：${g.cellName(i)}のダイスを消した`); return; }
+  if(!ED.type) return;
+  if(old) g.onRemoved(old,'info');
+  g.placeDie(i, ED.type, ED.pips);
+  g.note(`配置：${g.cellName(i)}に${RD.DICE[ED.type].name||ED.type}（出目${ED.pips}）`);
+}
+$('bEdit').onclick=()=>{ ED.on ? edClose() : edOpen(); };
+$('eClose').onclick=()=>edClose();
+$('eAll').onchange=()=>edRender();
 const PULOCK_KEY='rdr_pulock'; // アナザーの保存の名前（本筋は rd_pulock）
 function puLockOn(){ if(typeof RDR_UI_CFG!=='undefined' && RDR_UI_CFG.puLockUntilSummon===false) return false; /* リリース版 0.21.0〜 */ try{ return localStorage.getItem(PULOCK_KEY)!=='0'; }catch(e){ return true; } }
 function puLocked(){ return puLockOn() && document.body.classList.contains('nui-on') && !!game && !game.over && !(game.summonCount>0); }
 function puHint(){ nToast('まずダイスを召喚しよう', 1400); }
 function refreshPU(){
-  refreshSpecial(); refreshPanel();
+  edSync(); refreshSpecial(); refreshPanel();
   { const lk=puLocked(); for(const b of $('pu').children) if(b.classList.contains('pu-lock')!==lk) b.classList.toggle('pu-lock', lk); }
   for(const b of $('pu').children){const t=b.dataset.t, l=game.lv(t), c=game.puCost(t), D=DICE[t], mx=game.puMax(t);
     const lv=b._lv||(b._lv=b.querySelector('.plv')), co=b._co||(b._co=b.querySelector('.pcost')); if(!lv) continue;
@@ -23261,7 +23913,7 @@ const layerMemo=new WeakMap(); // 描画先の ctx → { key, bg, cells, cx, cy,
 function staticLayers(g, TH, FV, flowOn){
   const cvs=ctx.canvas, T=ctx.getTransform ? ctx.getTransform() : null;
   if(!T || !cvs.width || !cvs.height || !(W>0) || T.b || T.c || T.e || T.f || !(T.a>0) || !(T.d>0)) return null;
-  const key=[cvs.width,cvs.height,T.a,T.d,S,W,H,FLIP?1:0,g.cfg.field,flowOn?1:0,VFLIP?1:0,BG_COOP?1:0].join('|');
+  const key=[cvs.width,cvs.height,T.a,T.d,S,W,H,FLIP?1:0,g.cfg.field,flowOn?1:0,VFLIP?1:0,BG_COOP?1:0,typeof RD_FIELD_IMG_N!=='undefined'?RD_FIELD_IMG_N:0].join('|'); // 9.0.4〜：フィールドの絵を読み終えたら作り直す
   let m=layerMemo.get(ctx);
   if(m && m.key===key) return m;
   if(!m){ m={ bg:document.createElement('canvas'), cells:document.createElement('canvas') }; layerMemo.set(ctx,m); }
@@ -23341,6 +23993,7 @@ function drawBoard(g, main, agent){
       for(const t of g.cfg.deck){ const DV=DICE[t].view; if(DV&&DV.enemyMark) DV.enemyMark(P,g,e,X(x),Y(y),sr); } // 敵に付くしるし（ロック・亀裂。7.0.0〜）
       continue;
     }
+    if(e.kind==='spmon' && g.coop){ drawSpMon(X(x),Y(y),r,e); continue; } // 協力の転移モンスター：青（転移）・紫（ボス転移）のしずく形（9.0.0〜）
     ctx.globalAlpha = e.marked?0.6:EV.alpha!=null?EV.alpha:1;
     // 黒い四角に白い縁（重なっても1体ずつ見分けられるように）。状態は内側の線で示す
     const rr=Math.min(r*0.25,0.06*S), bw=Math.max(1.5,0.035*S);
@@ -23369,6 +24022,9 @@ function drawBoard(g, main, agent){
       const fs=fitFont(txt, 0.24*S*NUM_FS, 1.2*S, '900');
       hpText(txt, X(x), ty, fs, e.kind==='boss'?'#ffe08a':'#ffffff', 'rgba(10,12,18,.9)', Math.max(2,0.05*S)); continue;
     }
+    if(e.kind==='spmon' && g.coop){ // 協力の転移モンスター：HP は体の下（9.0.0〜）
+      const txt=numFull(e.hp), fs=fitFont(txt, 0.3*S*NUM_FS*1.5, 1.1*S, '900'), ty=Y(y)+(FLIP?-1:1)*(e.d/2*S*ENEMY_VIS*0.75)+fs*(FLIP?-0.15:0.85);
+      hpText(txt, X(x), ty, fs, '#ffffff', 'rgba(10,12,18,.95)', Math.max(1.5,fs*0.22)); continue; }
     { const txt=e.kind==='boss'?BOSSES[e.bossType].name.slice(0,3):(e.kind==='mini'&&e.bossType)?BOSSES[e.bossType].name.slice(0,3)+'小':numFull(e.hp);
       const fs=fitFont(txt, 0.3*S*NUM_FS, 0.94*S, '900'); // でっかい数字（隣の敵と重ならない幅に縮める。縁取りつき）（3.10.1〜）
       hpText(txt, X(x), Y(y)+fs*0.36, fs, EV.text||'#ffffff', 'rgba(10,12,18,.95)', Math.max(1.5,fs*0.22)); }
@@ -23874,6 +24530,34 @@ function numFull(n){ return String(Math.max(0,Math.round(n))); }
 function fitFont(txt, fs, maxW, weight){ ctx.font=`${weight||'bold'} ${fs}px sans-serif`; const w=ctx.measureText(txt).width; if(w>maxW){ fs*=maxW/w; ctx.font=`${weight||'bold'} ${fs}px sans-serif`; } return fs; }
 // 文字の中心 x を、キャンバスからはみ出さない位置に寄せる（いまのフォントで）
 function inCanvasX(txt, x){ const h=ctx.measureText(txt).width/2+2; return Math.max(h, Math.min(W-h, x)); }
+// 協力の転移モンスター（9.0.0〜）：上がとがったしずく形の体に渦の模様と「Sp」。青＝転移、紫＝ボス転移（e.bossMeta）。見た目だけ
+const SPMON_COL={ n:{ hi:'#7fdcff', mid:'#2f9fe8', lo:'#1d5fc4', rim:'#0f3f8a', sw:'rgba(190,240,255,.85)' },
+                  b:{ hi:'#e59bff', mid:'#a647e8', lo:'#6a1fbf', rim:'#3d0d78', sw:'rgba(250,200,255,.85)' } };
+function drawSpMon(cx, cy, r, e){
+  const C=SPMON_COL[e.bossMeta?'b':'n'], R=r*0.92, t=performance.now()/1000; // 面積は 9.0.0 の最初の案の半分（ユーザー指定）
+  const top=cy-R*1.25, bot=cy+R*0.78;
+  const body=()=>{ ctx.beginPath(); ctx.moveTo(cx, top);
+    ctx.bezierCurveTo(cx+R*0.25, cy-R*0.75, cx+R*1.05, cy-R*0.45, cx+R*1.0, cy+R*0.1);
+    ctx.bezierCurveTo(cx+R*0.98, cy+R*0.62, cx+R*0.55, bot, cx, bot);
+    ctx.bezierCurveTo(cx-R*0.55, bot, cx-R*0.98, cy+R*0.62, cx-R*1.0, cy+R*0.1);
+    ctx.bezierCurveTo(cx-R*1.05, cy-R*0.45, cx-R*0.25, cy-R*0.75, cx, top); ctx.closePath(); };
+  ctx.save();
+  const gr=ctx.createLinearGradient(cx-R, top, cx+R, bot); gr.addColorStop(0,C.hi); gr.addColorStop(0.45,C.mid); gr.addColorStop(1,C.lo);
+  body(); ctx.fillStyle=gr; ctx.fill();
+  ctx.lineWidth=Math.max(1.5,0.035*S); ctx.strokeStyle=C.rim; ctx.stroke();
+  // 渦の模様（ゆっくり回る）
+  body(); ctx.clip();
+  ctx.strokeStyle=C.sw; ctx.lineCap='round';
+  for(let k=0;k<3;k++){ const a0=t*1.2+k*2.09; ctx.lineWidth=Math.max(1,R*(0.14-0.03*k)); ctx.beginPath();
+    ctx.ellipse(cx, cy-R*0.05, R*(0.82-0.18*k), R*(0.5-0.1*k), 0, a0, a0+2.2); ctx.stroke(); }
+  ctx.globalAlpha=0.45; ctx.fillStyle='#ffffff'; ctx.beginPath(); ctx.ellipse(cx-R*0.38, cy-R*0.45, R*0.16, R*0.3, -0.5, 0, 7); ctx.fill(); // つや
+  ctx.restore();
+  // 「Sp」
+  const fs=R*0.78; ctx.save(); ctx.font=`900 ${fs}px sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.lineJoin='round'; ctx.lineWidth=Math.max(1.5,fs*0.16); ctx.strokeStyle=C.rim; ctx.strokeText('Sp', cx, cy+R*0.05);
+  ctx.fillStyle='#ffffff'; ctx.fillText('Sp', cx, cy+R*0.05); ctx.restore();
+  ctx.textBaseline='alphabetic';
+}
 // HPの数字を描く（3.12.0〜）：盤面（ダイスの台）に被るときは、被る分の桁を次の行へ送る。y は1行目のベースライン
 function hpText(txt, cx, y, fs, fill, stroke, lw){
   const xa=Math.min(X(0.45),X(4.55)), xb=xa+4.1*S, ya=Math.min(Y(0.42),Y(2.82)), yb=ya+2.4*S;
@@ -24501,6 +25185,7 @@ $('dPanel').addEventListener('click',ev=>{ const b=ev.target&&ev.target.closest&
     refreshPanel(); return; }
   panelType=null; refreshPanel(); });
 cv.addEventListener('pointerdown',ev=>{const [px,py]=ptr(ev);const i=cellAt(px,py);
+  if(ED.on){ if(i>=0) edPlace(i); return; } // 練習：ダイスを置く（8.12.8〜）
   sel=-1; downCell=-1;
   if(i<0){ if(holeAt(px,py)&&RD.holeTypes(game).length>=2){ panelType='__holes'; refreshPanel(); return; } const t=spotAt(px,py); if(t){ panelType=RD.statueTypes(game).length>=2?'__statues':t; refreshPanel(); } return; }
   const d=game.board[i];
@@ -25183,7 +25868,7 @@ function nRenderTop(){
   { const d=SAVE.get(); $('nSub').textContent=`🏆 ${d.trophy}（クラス ${RDR.trophyClassOf(d.trophy)}）・クリダメ ${RDR.crit()}%・💎 ${d.gems}`; }
   if(window.RDR_HOME) window.RDR_HOME.render(); // リリース版 0.9.2〜：ホームのトロフィークラス
   [...$('nNav').children].forEach(b=>b.classList.toggle('act', b.dataset.s===nScr));
-  for(const [id,s] of [['nHome','home'],['nBag','bag'],['nGacha','gacha'],['nShop','shop']]) $(id).classList.toggle('act', s===nScr);
+  for(const [id,s] of [['nHome','home'],['nBag','bag'],['nGacha','gacha'],['nShop','shop'],['nEvent','event']]) $(id).classList.toggle('act', s===nScr); /* nEvent：リリース版 0.22.0〜 */
 }
 function nCritPct(){ const v=curVer(), ss=RD.seasonOf({version:v, season:v===RD.MIX?readSeason():[]}); return 5+5*nDeck().t.filter(t=>nAvail(t)&&ss.includes(RD.aiType(nShown(t)))).length; }
 function nRenderHome(){
@@ -25274,7 +25959,7 @@ function nClose(id){ if(id){ $(id).classList.remove('act'); } else document.quer
 function nRender(){
   if(!nOn) return;
   nRenderTop();
-  if(nScr==='home') nRenderHome(); else if(nScr==='bag') nRenderBag(); else if(nScr==='gacha' && window.RDR_GACHA) window.RDR_GACHA.render(); else if(nScr==='shop' && window.RDR_SHOP) window.RDR_SHOP.render();
+  if(nScr==='home') nRenderHome(); else if(nScr==='bag') nRenderBag(); else if(nScr==='gacha' && window.RDR_GACHA) window.RDR_GACHA.render(); else if(nScr==='shop' && window.RDR_SHOP) window.RDR_SHOP.render(); else if(nScr==='event' && window.RDR_EVENT_UI) window.RDR_EVENT_UI.render(); /* リリース版 0.22.0〜 */
   if($('mBattle').classList.contains('act')) nRenderVs();
   if($('mCoop').classList.contains('act')) nRenderCo();
   if($('mDice').classList.contains('act')) nRenderDice();
@@ -25291,7 +25976,7 @@ function nStart(m){
   $('cMode').value=m; syncModeUI();
   if(!aiVsAi(m)){ aiOn=false; ai=null; }
   autoS=autoM=false; $('bAutoS').classList.remove('on'); $('bAutoM').classList.remove('on');
-  $('spd').value=NS.spd; paused=false; $('bPause').textContent='⏸'; nResultFor=null;
+  $('spd').value='1'; /* リリース版 0.22.2〜：倍速なし */ paused=false; $('bPause').textContent='⏸'; nResultFor=null;
   nClose(); nShow('battle');
   newGame(); resize();
   if(isRandom(m) && !curEntry) nToast(lastDrawMsg||(isCoop(m)?'味方プールから相方を選べませんでした':'プールから相手を選べませんでした'), 5000);
@@ -25392,7 +26077,7 @@ function nInit(){
   $('nVerInfo').textContent=`ランダムダイス リリース版 v${RD.RELEASE_VERSION}（もと：${RD.BASE_VERSION}）`;
   // 最初の画面：前に選んだ方。URL に #admin・#mode=…・#demo があれば、その回だけ管理者モード
   nSetMode(true, {import:false, save:false}); // リリース版：いつも新しいUI（管理者モードはない）
-  window.RDR_UI = { refresh: ()=>{ for(const D of NS.decks) RDR.fixDeck(D); nSave(); nRender(); }, state: ()=>({ mode: mode(), curEntry, match, game, oppGame, oppAi }), /* game：自分の盤面（リリース版 0.19.0〜。効果音） */ thumb: (c,f)=>nFieldThumb(c,f), trait: (t,v)=>{ if(v!==undefined){ if(v) NS.traits[t]=v; else delete NS.traits[t]; nSave(); } return NS.traits[t]||''; } /* 0.14.0〜：選んでいる特性 */, deck: ()=>nDeck().t.slice(), setField: f=>{ nDeck().field=f; nSave(); nRender(); } }; // ガチャ・テスト用のボタンから、上の帯・カバンを描き直す
+  window.RDR_UI = { start: m=>nStart(m) /* リリース版 0.22.0〜：イベントの挑戦 */, refresh: ()=>{ for(const D of NS.decks) RDR.fixDeck(D); nSave(); nRender(); }, state: ()=>({ mode: mode(), curEntry, match, game, oppGame, oppAi }), /* game：自分の盤面（リリース版 0.19.0〜。効果音） */ thumb: (c,f)=>nFieldThumb(c,f), trait: (t,v)=>{ if(v!==undefined){ if(v) NS.traits[t]=v; else delete NS.traits[t]; nSave(); } return NS.traits[t]||''; } /* 0.14.0〜：選んでいる特性 */, deck: ()=>nDeck().t.slice(), setField: f=>{ nDeck().field=f; nSave(); nRender(); } }; // ガチャ・テスト用のボタンから、上の帯・カバンを描き直す
   window.addEventListener('resize',()=>{ if(nOn&&nHold) nRender(); });
 }
 function nRenderSet(){
