@@ -14329,7 +14329,7 @@ for (const id of Object.keys(DECKS)) {
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.21.1';
+RD.RELEASE_VERSION = '0.21.2';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
 RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '1.3.1', fp: 'b6e7175ca8beed0a', hash: 'f035bf5702fb20ef' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
 </script>
@@ -15351,8 +15351,11 @@ RDR_DATA_FILE('bgm', { version: '1.2.0', date: '2026-12-12' }, {
 // 版 1.6.0・2026-12-11。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // versions：新しい版から順に。items は友人に見せる短い文（作業の細かい話は CHANGES_Release に書く）
-RDR_DATA_FILE('changes', { version: '1.31.0', date: '2026-12-15' }, {
+RDR_DATA_FILE('changes', { version: '1.32.0', date: '2026-12-16' }, {
   versions: [
+    { version: '0.21.2', date: '2026-12-16', items: [
+      '🔊 オンライン協力：ゲストでも、ボスのスキル（ナイトの変換・バジリスクの召喚など）とスライムの分裂の音が鳴るようになりました',
+    ] },
     { version: '0.21.1', date: '2026-12-15', items: [
       '☯ 陰陽が新しい仕様（7.1.0）になりました。攻撃力が3倍です（極の調和の計算は同じ）。持っていた陰陽のクラスと個数はそのまま引き継ぎ、デッキの陰陽も入れ替わります。相手・協力の味方の陰陽も新しい陰陽です',
       '✋ ダイスを持ち上げて動かすときの表示が軽くなり、指の動きに遅れにくくなりました',
@@ -18779,7 +18782,7 @@ init();
 })();
 </script>
 <script>
-// ===== rdx_audio 1.1.1：ランダムダイスの効果音と BGM の部品（2026-12-13。リリース版 0.19.14 で release_se.js・release_bgm.js の芯を切り出した。1.0.1 は 2026-12-14・1.1.1 は 2026-12-15） =====
+// ===== rdx_audio 1.2.0：ランダムダイスの効果音と BGM の部品（2026-12-13。リリース版 0.19.14 で release_se.js・release_bgm.js の芯を切り出した。1.0.1 は 2026-12-14・1.1.1 は 2026-12-15・1.2.0 は 2026-12-16） =====
 // 本筋・アナザー・リリース版で同じものを使うための部品。エンジン（RD）の盤面の合図を g.on(合図) で聞いて鳴らすだけ（エンジンの状態は読むだけで、書き換えない）。
 //   この部品は、リリース版のもの（RDR・SAVE・release_*）を一切使わない。外に出すのは window.RDX_AUDIO の1つだけ。
 //   データ（どの場面でどの音・どのボスでどの曲）と、設定の置き場所・音源の置き場所・自分の盤面は、使う側が attach で渡す。
@@ -18816,11 +18819,18 @@ init();
 //     release_bgm.js（data/bgm.js 1.2.0：ホームの曲・デスウェーブの速さ）の芯をそのまま移した。聞こえる音は 0.19.13 と同じ。
 //     1.1.0（2026-12-15・本筋 8.12.0）：聞く合図に skillFired（妨害を飛ばした瞬間。エンジンが撃った盤面と受ける盤面の両方に出す）を足し、場面の skill を skillFired でも使えるように
 //     1.1.1（2026-12-15・リリース版 0.21.0）：本筋の 1.1.0 に、リリース版の 1.0.1（下）を足した版（本筋の 1.1.0 には 1.0.1 が入っていない。本筋に返す）
+//     1.2.0（2026-12-16・リリース版 0.21.2）：効果音：合図が出ない盤面（オンライン協力のゲスト。game.match.role 'guest'）の見張り（guestWatch）。
+//       ゲストの盤面には bossSkill・enemySpawn・matchEnd が出ない（ボスのスキル・分裂・試合の終わりはホストが決め、効き目だけが届く）。届く盤面を読んで、同じ場面を同じ決まりで鳴らす：
+//       ・ボスのスキル：届く敵の一覧（game.enemies）のボス（kind boss・mini）の cast が増えたら、その bossType で bossSkill（中身 { boss, type }）
+//       ・スライムの分裂：届く敵の一覧に新しい id の kind slime が出たら enemySpawn（中身 { enemy }）
+//       ・試合の終わり：game.over が立ったら matchEnd（中身はホストと同じ { winner: null, coop: true, wave }。場面の when もホストと同じに見る）
+//       ゲストのときだけ動く。見張りを始めた時点の盤面は鳴らさない（覚えるだけ）。その合図が本当に出たら、その合図の見張りはやめる（二重にしない）。
+//       postStep と、画面の seFollow（150 ミリ秒ごと。終わった試合は postStep が出ないため）から見る。ホスト・対戦・練習の鳴り方は 1.1.1 と同じ
 // 版：1.0.1（2026-12-14。リリース版 0.20.1）BGM：waveStart が出ない盤面（オンライン協力のゲスト）でも、ウェーブ・ボスが変わったら曲を合わせる（postStep で 0.25 秒おき。why 'poll'）。
 //     waveStart が出る盤面（ホスト・対戦・練習）は今までと同じ切り替え（二重にしない）。試合が終わった盤面で鳴っていたら止める（overCheck。matchEnd が出ない盤面のため）。
 var RDX_AUDIO = (typeof window !== 'undefined' && window.RDX_AUDIO) || (function () {
 'use strict';
-const VERSION = '1.1.1';
+const VERSION = '1.2.0';
 const HAS_DOM = typeof document !== 'undefined';
 let O = null;                       // attach の opt（付いていなければ null）
 let D = {}, SC = {}, SO = {};       // 効果音のデータ（data/se.js）・場面・音
@@ -18897,7 +18907,7 @@ const last = {}, win = {}, blockUntil = {};
 let gWin = { t: -1e9, n: 0 };
 const pending = {};   // group → { id, prio, rate }
 let flushQueued = false;
-const stats = { played: {}, dropped: {}, total: 0, perSec: [], curSec: null };
+const stats = { played: {}, dropped: {}, total: 0, perSec: [], curSec: null, guest: { bossSkill: {}, enemySpawn: 0, matchEnd: 0 } };   // guest：ゲストの見張りが拾った合図の数（1.2.0〜。bossSkill はボスの種類ごと）
 function countSec(now) { const s = Math.floor(now / 1000); if (stats.curSec !== s) { if (stats.curSec != null) stats.perSec.push(stats.cur || 0); stats.curSec = s; stats.cur = 0; } stats.cur++; }
 // 場面 id を鳴らす候補にする（同じ瞬間の同じ group は、prio の大きい1つだけ）。opt：{ pips }
 function trigger(id, opt) {
@@ -18959,6 +18969,7 @@ function listen(game, side, opt) {
   };
   const ok2 = (s, p) => match(s, p) && ok(s, p);
   const pipsOf = (ev, p) => !p ? 0 : ev === 'merge' ? (p.pips | 0) + 1 : p.die ? p.die.pips | 0 : 0;
+  const real = {}, fire = (ev, p) => { for (const id of evs[ev] || []) if (ok2(SC[id], p)) trigger(id, { pips: pipsOf(ev, p) }); };
   for (const ev of Object.keys(evs)) {
     const ids = evs[ev];
     if (ev === 'charging') {   // 充電中：0.5 秒（ゲームの時間）ごとに、充電のダイスが充電モードかを見る（状態は読むだけ）
@@ -18985,7 +18996,7 @@ function listen(game, side, opt) {
       continue;
     }
     if (ev === 'fx' || ev === 'note') continue;   // 下でまとめて見る
-    offs.push(game.on(ev, p => { for (const id of ids) if (ok2(SC[id], p)) trigger(id, { pips: pipsOf(ev, p) }); }));   // 何も返さない
+    offs.push(game.on(ev, p => { real[ev] = true; fire(ev, p); }));   // 何も返さない。real：本当に出た合図（ゲストの見張りはその合図をやめる。1.2.0〜）
   }
   // 演出の一覧（game.fx）・記録（game.events）に足されたものを、1歩ごとに読む（エンジンの状態は変えない）
   const fxIds = evs.fx || [], noteIds = evs.note || [];
@@ -18998,20 +19009,64 @@ function listen(game, side, opt) {
         if (Ev.length) seq = Math.max(seq, Ev[Ev.length - 1].seq || 0); }
     }));
   }
-  return () => { for (const f of offs) try { f(); } catch (e) {} };
+  // 合図が出ない盤面（オンライン協力のゲスト）の見張り（1.2.0〜）。相手の盤面（other）には付けない
+  let poll = null;
+  if (!other && (evs.bossSkill || evs.enemySpawn || evs.matchEnd)) {
+    // ボスのスキル：盤面の ws.skills（エンジンは bossSkill のたびに、スキルを受ける盤面の ws.skills を +1。ゲストにはホストから届く）が増えた数だけ鳴らす。
+    //   ボスの種類は、自分の入口（lane）のボスで cast が増えたもの。倒れる瞬間に使ったスキル（cast の変化が届かない）は、いま消えた自分の入口のボス、なければ最後に見た自分の入口のボス
+    // スライムの分裂：新しい id の kind slime が出て、同じときにこの盤面の ws.kills が増えていたら（分裂の合図は倒した盤面に出る）、出た数だけ鳴らす
+    let base = false, wasOver = false, lastSk = 0, lastK = 0, credit = 0, lastType = null, killT = -1e9; const wait = []; const casts = new Map(), slimes = new Set(), present = new Map();
+    const wsv = k => (game.ws && game.ws[k]) | 0;
+    poll = () => {
+      if (!isGuest(game)) return;
+      const es = Array.isArray(game.enemies) ? game.enemies : [], over = !!game.over, gs = game.match && game.match.games, me = Array.isArray(gs) ? Math.max(0, gs.indexOf(game)) : 0;
+      const mine = e => (e.lane == null ? 0 : e.lane) === me;   // 自分の入口の敵（エンジンはボスのスキルを games[e.lane] の盤面にかける。ボスラッシュでは相方の入口のボスも一覧に来る）
+      const sk = wsv('skills'), kl = wsv('kills'), dSk = sk >= lastSk ? sk - lastSk : sk, dK = kl >= lastK ? kl - lastK : kl; lastSk = sk; lastK = kl;   // ws はウェーブごとに 0 から
+      const now = new Map(); for (const e of es) if (e && e.id != null) now.set(e.id, e);
+      if (!base) { base = true; wasOver = over; for (const e of es) { if (!e) continue; if (e.bossType && mine(e)) { casts.set(e.id, e.cast | 0); lastType = e.bossType; } if (e.kind === 'slime') slimes.add(e.id); } present.clear(); for (const [k, e] of now) present.set(k, e); return; }   // 始めた時点は覚えるだけ
+      const boss = (type, e) => { stats.guest.bossSkill[type] = (stats.guest.bossSkill[type] || 0) + 1; fire('bossSkill', { boss: e, type, guest: true }); };
+      if (!real.bossSkill) {
+        credit += dSk;
+        for (const e of es) {
+          if (!e || !e.bossType || !mine(e) || (e.kind !== 'boss' && e.kind !== 'mini')) continue;
+          const c = e.cast | 0, c0 = casts.has(e.id) ? casts.get(e.id) : 0; casts.set(e.id, Math.max(c, c0)); lastType = e.bossType;
+          for (let k = c0; k < c; k++) { credit--; if (!over) boss(e.bossType, e); }
+        }
+        if (credit > 0) {   // cast の変化が届かなかった分：いま消えた自分の入口のボス（倒れる瞬間のスキル）
+          for (const [id, e] of present) { if (credit <= 0) break; if (now.has(id) || !e.bossType || !mine(e) || (e.kind !== 'boss' && e.kind !== 'mini')) continue; credit--; if (!over) boss(e.bossType, e); }
+          if (credit > 0 && !now.size && lastType) { while (credit > 0) { credit--; if (!over) boss(lastType, null); } }
+        }
+        if (credit < 0 && dSk === 0 && !es.some(e => e && e.bossType && mine(e))) credit = 0;
+      }
+      const t = +game.t || 0; if (dK > 0) killT = t;
+      for (const e of es) if (e && e.kind === 'slime' && !slimes.has(e.id)) { slimes.add(e.id); wait.push({ e, t }); }
+      for (let i = 0; i < wait.length;) { const w = wait[i];   // 撃破の数と新しいスライムは、届く順が前後する：前後 SPLIT_WIN 秒のうちに ws.kills が増えていれば、この盤面が倒した分裂
+        if (Math.abs(killT - w.t) <= SPLIT_WIN) { wait.splice(i, 1); if (!real.enemySpawn && !over) { stats.guest.enemySpawn++; fire('enemySpawn', { enemy: w.e, guest: true }); } }
+        else if (t - w.t > SPLIT_WIN) wait.splice(i, 1); else i++; }
+      if (over && !wasOver && !real.matchEnd) stats.guest.matchEnd++, fire('matchEnd', { winner: null, coop: true, wave: (game.match && game.match.wave) || game.wave, guest: true });
+      wasOver = over; present.clear(); for (const [k, e] of now) present.set(k, e);
+    };
+    offs.push(game.on('postStep', () => { try { poll(); } catch (e) {} }));
+  }
+  const offAll = () => { for (const f of offs) try { f(); } catch (e) {} };
+  offAll.poll = () => { if (poll) try { poll(); } catch (e) {} };
+  return offAll;
 }
+// オンライン協力のゲストの盤面か（1.2.0〜）：ボスのスキル・分裂・試合の終わりを、ホストが決めて効き目だけを届ける盤面
+const SPLIT_WIN = 0.3;   // ゲストの見張り：スライムの分裂と撃破の数のずれを待つ秒（ゲームの時間）
+function isGuest(g) { return !!(g && g.match && g.match.role === 'guest'); }
 // 自分の盤面に付け、対戦なら相手の盤面にも both の場面だけ付ける（協力の相方の盤面には付けない）
 function listenMine(g, side) {
   const offs = [listen(g, side)], M = g.match;
   if (M && !g.coop && Array.isArray(M.games)) for (const o of M.games) if (o && o !== g) offs.push(listen(o, side, { other: true }));
-  return () => offs.forEach(f => f());
+  const off = () => offs.forEach(f => f()); off.poll = offs[0].poll; return off;   // poll：ゲストの見張りを今すぐ見る（1.2.0〜。seFollow から）
 }
 // 画面の場面（'ui:tap' など）。mute のあいだは鳴らさない
 function ui(name) { if (muted()) return; const ev = 'ui:' + name; for (const id of Object.keys(SC)) if (SC[id].ev === ev) trigger(id); }
 
-const SE = { check: seCheck, ERRORS: [], SYNTHS, EVENTS, UI_EVENTS, settings: seSettings, enabled: seEnabled, attach: listen, attachMine: listenMine, listen, listenMine, ui, trigger, flush, stats,
+const SE = { check: seCheck, ERRORS: [], SYNTHS, EVENTS, UI_EVENTS, isGuest, settings: seSettings, enabled: seEnabled, attach: listen, attachMine: listenMine, listen, listenMine, ui, trigger, flush, stats,
   setClock(f) { clock = f || (() => performance.now()); }, setSink(f) { sink = f; },
-  reset() { for (const o of [last, win, blockUntil, pending, stats.played, stats.dropped]) for (const k of Object.keys(o)) delete o[k]; gWin = { t: -1e9, n: 0 }; stats.total = 0; stats.perSec = []; stats.curSec = null; stats.cur = 0; } };
+  reset() { for (const o of [last, win, blockUntil, pending, stats.played, stats.dropped]) for (const k of Object.keys(o)) delete o[k]; gWin = { t: -1e9, n: 0 }; stats.total = 0; stats.guest = { bossSkill: {}, enemySpawn: 0, matchEnd: 0 }; stats.perSec = []; stats.curSec = null; stats.cur = 0; } };
 
 // ######################## BGM の芯 ########################
 function bgmCheck() {
@@ -19245,7 +19300,7 @@ let seCur = null, seOff = null;
 function seFollow() {
   const G = getGame(), g = G.game, side = G.side | 0, on = seEnabled() && !muted();
   const key = on && g ? g : null;
-  if (key === seCur && (!key || seCur._rdxSeSide === side)) return;
+  if (key === seCur && (!key || seCur._rdxSeSide === side)) { if (seOff && seOff.poll) seOff.poll(); return; }   // 1.2.0〜：ゲストの見張り（終わった試合は postStep が出ない）
   if (seOff) { seOff(); seOff = null; }
   seCur = key; if (key) { key._rdxSeSide = side; seOff = listenMine(key, side); }
 }
