@@ -1,4 +1,4 @@
-// ランカー陰ロイAI 1.27.0（対面ごとに戦術モジュールを組み合わせる）
+// ランカー陰ロイAI 1.28.0（対面ごとに戦術モジュールを組み合わせる）
 //
 // ■ 対面とモジュール
 //   試合の最初に、相手のデッキとスキンから対面を決め、その対面のモジュールを上から順に試す（手が出たらそれを使う。どれも出なければ召喚）
@@ -22,6 +22,14 @@
 //   ライン：クリマスの縦横のマス（合計6マス。クリマスは含まない）。ライン外：クリマスとライン以外の8マス
 //
 // 変更：1.1.0　暗殺対面（相手のデッキに暗殺がある）で、スイッチによる暗殺避けを追加
+// 変更：1.28.0　建て直し（クリマス建て直し・ライン建て直し）の見直し。すべての対面（暗殺対面を除く）
+//   ・クリマスが空なら召喚する（これまでは、ライン外どうしを合成して召喚を待っていた）。召喚の間隔待ちなら待つ。SPがなく召喚できなければこれまでどおり（critEmptySummon）
+//   ・クリマス建て直し（クリマスが陰陽でない間）では、出目1陰陽どうしを合成しない（critNoY1Merge）
+//   ・ライン建て直し（クリマス建て直しから進んだときも、詰み回避1の続きも）では、出目1陰陽どうしを合成しない（lineNoY1Merge）
+//   ・建て直しの手が陰陽どうしの合成で、盤面に空きがあるなら、先に召喚する。間隔待ちなら待つ。SPがなければ合成する（yyMergeSummon）
+//   ・ロイヤル対面：建て直しの手がないときのロイヤル攻撃で、陰陽どうしの合成を最後に回す（rebuildYYLast）：
+//     陰陽どうしの合成を除いたロイヤルそろえ（クリマスの出目は上げない）→ ロイヤルを打つ → 空きがあれば召喚 → 陰陽どうしの合成も入れたロイヤルそろえ
+//   月太陽ロイヤル基本AI（月12・会心3000%）相手、シード1〜200：航海日記 12→23、プラズマ 37→39（合計 49→62/400。結果が分かれた試合は 1.27.0だけ勝ち10・1.28.0だけ勝ち23）
 // 変更：1.27.0　月太陽対面：試合の最初に1/2で「新しい選択」（msNewPlan）。極の調和目指し・出目上げなどは同じで、ロイヤル攻撃の条件だけ変える：
 //   W5・W8・W10（msNewWaves）の残り45秒から、相手の太陽が活性していればロイヤル攻撃。
 //   残り10秒で相手の先頭が中央（6）を越えていなければ、そのウェーブのロイヤル攻撃は終了。ほかのウェーブ・時間はロイヤル攻撃をしない
@@ -286,7 +294,12 @@ const PARTS = (() => {
   //   8. ラインのダイスを、ライン外の同じ種類・同じ出目のダイスへ合成して逃がす
   //   9. ライン外になければ、作ってから逃がす（makeDie）
   //   10. ライン外で同じ種類どうしを合成（低い出目から）
-  function lineRebuild(V, lineCells, crit) {
+  //   opt.noY1Merge（1.28.0）：出目1陰陽どうしの合成を手の候補から外す
+  function lineRebuild(V, lineCells, crit, opt) {
+    if (opt && opt.noY1Merge) {
+      const b0 = V.b, y1 = i => b0[i] && b0[i].type === 'yinyang' && b0[i].pips === 1;
+      V = Object.assign({}, V, { acts: V.acts.filter(x => !(x.result === 'merge' && y1(x.from) && y1(x.to))) });
+    }
     const b = V.b, L = new Set(lineCells);
     if (lineCells.every(i => b[i] && b[i].type === 'yinyang')) return 'done';
     const P = new Map(V.protect || []);
@@ -372,9 +385,15 @@ const PARTS = (() => {
   //      プラン1：出目nのスイッチを作り（makeDie）クリマスと入れ替える → b（陰陽は makeDie で作る）
   //      プラン2：クリマスのダイスを外に逃がす（同じ種類・同じ出目のダイスを作って合成。養分なら行き先を作って当てる）→
   //              空いたクリマスは召喚で埋まる（出目1）→ 出目1スイッチが出るまでライン外で合成 → 出目1スイッチをクリマスへ → b
-  //   d. クリマスが空：出目1スイッチが出るまでライン外で合成（盤面を空けて召喚を待つ）
+  //   d. クリマスが空：出目1スイッチが出るまでライン外で合成（盤面を空けて召喚を待つ）。1.28.0 からは呼ぶ側が先に召喚する（critEmptySummon）
+  //   opt.noY1Merge（1.28.0）：クリマスが陰陽でない間は、出目1陰陽どうしの合成を手の候補から外す
+  //   opt.lineNoY1Merge（1.28.0）：クリマスが陰陽になってライン建て直しへ進むとき、そちらでも出目1陰陽どうしの合成を外す
   //   e. クリマスが陰陽になったら、ライン建て直し
   function critRebuild(V, crit, lineCells, opt) {
+    if (opt && opt.noY1Merge && !(V.b[crit] && V.b[crit].type === 'yinyang')) {
+      const b0 = V.b, y1 = i => b0[i] && b0[i].type === 'yinyang' && b0[i].pips === 1;
+      V = Object.assign({}, V, { acts: V.acts.filter(x => !(x.result === 'merge' && y1(x.from) && y1(x.to))) });
+    }
     const b = V.b, L = new Set(lineCells);
     const P = new Map(V.protect || []);
     for (const i of lineCells) if (b[i] && b[i].type === 'yinyang') P.set(i, 9);
@@ -384,7 +403,7 @@ const PARTS = (() => {
     const cells = f => [...Array(15).keys()].filter(f);
     let x;
     const c = b[crit];
-    if (c && c.type === 'yinyang') { const r = lineRebuild(V, lineCells, crit); return r; }
+    if (c && c.type === 'yinyang') { const r = lineRebuild(V, lineCells, crit, { noY1Merge: !!(opt && opt.lineNoY1Merge) }); return r; }
     const offMerge0 = () => {                              // ライン外で同じ種類どうしの合成（低い出目から）
       for (let q = 1; q <= 6; q++) for (const t of ['royal', 'nutrient', 'yinyang', 'switch']) {
         const cs = cells(i => offc(i) && H.is(i, t) && b[i].pips === q);
@@ -593,6 +612,11 @@ RD.defineAgent('yinyang_royal_ranker', {
     thrPU: true,         // スイッチ絞り：切っている間も陰陽のPU（ノーマル対面と同じ puLv まで）
     thrFire: true,       // スイッチ絞り：切っている間もロイヤルを打つ（ノーマル対面と同じ判断）     // スイッチ絞り：1手にかかる秒（操作の間隔＋ドラッグ）
     knightOtherCrit: true, // ノーマル対面：ナイトの後、もう一方の楽園マスがラインの外ならそちらをクリマスにする
+    critEmptySummon: true, // 1.28.0：建て直しでクリマスが空なら召喚する（間隔待ちなら待つ。SPがなければこれまでどおり）
+    critNoY1Merge: true,   // 1.28.0：クリマス建て直し（クリマスが陰陽でない間）で、出目1陰陽どうしを合成しない
+    lineNoY1Merge: true,   // 1.28.0：ライン建て直しで、出目1陰陽どうしを合成しない
+    yyMergeSummon: true,   // 1.28.0：建て直しの手が陰陽どうしの合成で、盤面に空きがあるなら先に召喚する
+    rebuildYYLast: true,   // 1.28.0：ロイヤル対面の、建て直しの手がないときのロイヤル攻撃で、陰陽どうしの合成を最後に回す
     matchup: null,       // 対面を決め打ちする（'normal'・'royal'・'moonsun'・'royalYinyang'・'royalMoonsun'・'blessScopeCombo'・'paradiseScopeCombo'・'nuke'・'assassin'、または配列）。null なら相手のデッキとスキンで決める
     matchupModules: null,// 対面ごとのモジュールの並びを上書きする（例 { assassin: ['assassin'] }）
     sw2Crit: false,      // 暗殺対面で、出目2スイッチを作って暗殺避け用に残す。true＝クリマスに、'other'＝もう一方の楽園マスに（ラインに入っていないとき）、false＝しない（検証でよくならなかったので既定はしない）
@@ -645,7 +669,7 @@ RD.defineAgent('yinyang_royal_ranker', {
     return { decide(obs) {
       if (obs.call > 0 && obs.results.some(r => r.reason === 'limit')) return { ops: [] };
       const b = obs.board, ctl = obs.control || {};
-      let needRaise = false, noFeed = false, noCritRaise = false; // 出目上げが必要（目標に届いていない）／ロイヤルそろえで養分をほかのダイスに与えない
+      let needRaise = false, noFeed = false, noCritRaise = false, noYY = false; // 出目上げが必要（目標に届いていない）／ロイヤルそろえで養分をほかのダイスに与えない
       // 相手の先頭の位置の履歴（D・R）
       const oppV = obs.opponent, TLen = ctx.info.trackLength || 12;
       if (obs.wave !== waveSeen) { waveSeen = obs.wave; waveStartT = obs.t; fHist = []; }
@@ -885,7 +909,7 @@ RD.defineAgent('yinyang_royal_ranker', {
         const H = i => line.has(i) || i === keepCell;     // クリマス＋ライン（動かさない）・残すスイッチ
         const cellsOf = (t, p) => [...Array(15).keys()].filter(i => !H(i) && is(i, t) && (p == null || b[i].pips === p));
         const N = p => cellsOf('nutrient', p), J = p => cellsOf('joker', p);
-        const mergeOf = (t, p) => { const cs = cellsOf(t, p); for (let x = 0; x < cs.length; x++) for (let y = x + 1; y < cs.length; y++) { const a = find(cs[x], cs[y]); if (a && a.result === 'merge') return a; } return null; };
+        const mergeOf = (t, p) => { if (noYY && t === 'yinyang') return null; const cs = cellsOf(t, p); for (let x = 0; x < cs.length; x++) for (let y = x + 1; y < cs.length; y++) { const a = find(cs[x], cs[y]); if (a && a.result === 'merge') return a; } return null; };
         const copyOf = (j, t) => A.find(x => x.from === j && x.result === 'copy' && !H(x.to) && is(x.to, t));
         const feedTo = (n, to) => (noFeed && to !== crit) || (noCritRaise && to === crit) ? null : A.find(x => x.from === n && x.to === to && x.result === 'feed'); // noFeed：クリマスの陰陽にだけ与える
         const tag = s2 => `調和：${s2}`;
@@ -1121,8 +1145,8 @@ RD.defineAgent('yinyang_royal_ranker', {
         if (!harmonyNow) {
           // a. 建て直し
           if (jamCell != null && is(crit, 'yinyang')) {
-            x = PARTS.lineRebuild(V, lineCells, crit);
-            if (x && x !== 'done') return act(x, `詰み回避の続き：ライン建て直し（${x.result}）`);
+            x = PARTS.lineRebuild(V, lineCells, crit, lnOpt());
+            if (x && x !== 'done') return rbAct(x, `詰み回避の続き：ライン建て直し（${x.result}）`);
             if (x !== 'done') return summon() || { ops: [] };
           }
           jamCell = null;
@@ -1130,8 +1154,9 @@ RD.defineAgent('yinyang_royal_ranker', {
             knightCast = obs.boss.cast; const c0 = crit; crit = crit2; crit2 = c0;
             return { ops: [], more: true, note: `ナイトの後：クリマスを${c0}から${crit}に移して建て直す` };
           }
-          x = PARTS.critRebuild(V, crit, lineCells);
-          if (x && x !== 'done') return act(x, `建て直し（${is(crit, 'yinyang') ? 'ライン' : 'クリマス'}）：${x.result} ${x.from}→${x.to}`);
+          if ((x = critEmpty())) return x;
+          x = PARTS.critRebuild(V, crit, lineCells, crOpt());
+          if (x && x !== 'done') return rbAct(x, `建て直し（${is(crit, 'yinyang') ? 'ライン' : 'クリマス'}）：${x.result} ${x.from}→${x.to}`);
           return summon() || { ops: [] };
         }
         jamCell = null;
@@ -1158,6 +1183,21 @@ RD.defineAgent('yinyang_royal_ranker', {
         // e. 止まったらロイヤルを打つ
         return fireRoyal() || summon() || { ops: [] };
       }
+      // ---------- 建て直しの共通（1.28.0） ----------
+      // クリマスが空なら召喚（間隔待ちなら待つ。SPがなく召喚できなければ null＝これまでどおり）
+      function critEmpty() {
+        if (!o.critEmptySummon || b[crit]) return null;
+        if (obs.legal.summon) return (ctl.summonReadyIn > 0) ? { ops: [] } : { ops: [{ op: 'summon' }], more: true, note: '建て直し：クリマスが空なので召喚' };
+        return null;
+      }
+      const crOpt = () => ({ noY1Merge: !!o.critNoY1Merge, lineNoY1Merge: !!o.lineNoY1Merge });
+      const lnOpt = () => ({ noY1Merge: !!o.lineNoY1Merge });
+      // 建て直しの手が陰陽どうしの合成で、盤面に空きがあるなら、先に召喚（間隔待ちなら待つ。SPがなければ合成する）
+      const rbAct = (x, note) => {
+        if (o.yyMergeSummon && x.result === 'merge' && is(x.from, 'yinyang') && is(x.to, 'yinyang') && b.some(d => !d) && obs.legal.summon)
+          return (ctl.summonReadyIn > 0) ? { ops: [] } : { ops: [{ op: 'summon' }], more: true, note: '建て直し：陰陽どうしを合成する前に召喚' };
+        return act(x, note);
+      };
       // PU：極の調和ができたら陰陽を puLv まで（召喚より先）
       function puStep() {
         const yd = (obs.deck || []).find(d => d.type === 'yinyang');
@@ -1307,14 +1347,15 @@ RD.defineAgent('yinyang_royal_ranker', {
         if (!harmonyNow) {
           // 建て直し：詰み回避で崩したならライン建て直し。それ以外は、空きマスがあれば召喚してから、クリマス → ライン建て直し
           if (jamCell != null && is(crit, 'yinyang')) {
-            x = PARTS.lineRebuild(V, lineCells, crit);
-            if (x && x !== 'done') return act(x, `詰み回避の続き：ライン建て直し（${x.result}）`);
+            x = PARTS.lineRebuild(V, lineCells, crit, lnOpt());
+            if (x && x !== 'done') return rbAct(x, `詰み回避の続き：ライン建て直し（${x.result}）`);
             if (x !== 'done') return summon() || { ops: [] };
           }
           jamCell = null;
           if (b.some(d => !d) && (x = summon())) return Object.assign(x, { note: '建て直し：ダイスを出す' });
-          x = PARTS.critRebuild(V, crit, lineCells);
-          if (x && x !== 'done') return act(x, `建て直し（${is(crit, 'yinyang') ? 'ライン' : 'クリマス'}）：${x.result} ${x.from}→${x.to}`);
+          if ((x = critEmpty())) return x;
+          x = PARTS.critRebuild(V, crit, lineCells, crOpt());
+          if (x && x !== 'done') return rbAct(x, `建て直し（${is(crit, 'yinyang') ? 'ライン' : 'クリマス'}）：${x.result} ${x.from}→${x.to}`);
           return summon() || { ops: [] };
         }
         jamCell = null;
@@ -1385,13 +1426,14 @@ RD.defineAgent('yinyang_royal_ranker', {
         if (!harmonyNow) {
           // 建て直し（ナイト・レオンなど）：詰み回避で崩したならライン建て直し。それ以外はクリマス → ライン建て直し
           if (jamCell != null && is(crit, 'yinyang')) {
-            x = PARTS.lineRebuild(V, lineCells, crit);
-            if (x && x !== 'done') return act(x, `詰み回避の続き：ライン建て直し（${x.result}）`);
+            x = PARTS.lineRebuild(V, lineCells, crit, lnOpt());
+            if (x && x !== 'done') return rbAct(x, `詰み回避の続き：ライン建て直し（${x.result}）`);
             if (x !== 'done') return summon() || { ops: [] };
           }
           jamCell = null;
-          x = PARTS.critRebuild(V, crit, lineCells);
-          if (x && x !== 'done') return act(x, `建て直し（${is(crit, 'yinyang') ? 'ライン' : 'クリマス'}）：${x.result} ${x.from}→${x.to}`);
+          if ((x = critEmpty())) return x;
+          x = PARTS.critRebuild(V, crit, lineCells, crOpt());
+          if (x && x !== 'done') return rbAct(x, `建て直し（${is(crit, 'yinyang') ? 'ライン' : 'クリマス'}）：${x.result} ${x.from}→${x.to}`);
           return summon() || { ops: [] };
         }
         jamCell = null;
@@ -1464,6 +1506,19 @@ RD.defineAgent('yinyang_royal_ranker', {
         if (x) return x;
         return fireRoyal(true) || summon() || { ops: [] };
       }
+      // 建て直しの手がないときのロイヤル攻撃（1.28.0）：陰陽どうしの合成を最後に回す
+      //   陰陽どうしの合成を除いたロイヤルそろえ → 打つ → 空きがあれば召喚（間隔待ちなら待つ）→ 陰陽どうしの合成も入れたロイヤルそろえ
+      function royalAttackRYYLast() {
+        if (!actReady) return summon() || { ops: [] };
+        noCritRaise = true; noYY = true;
+        let x; try { x = harmonyPlay(true); } finally { noCritRaise = false; noYY = false; }
+        if (x) return x;
+        if ((x = fireRoyal(true))) return x;
+        if (obs.legal.summon) return summon() || { ops: [] };
+        noCritRaise = true;
+        try { x = harmonyPlay(true); } finally { noCritRaise = false; }
+        return x || { ops: [] };
+      }
       function modRoyalMatch() {
         if (!everH) { if (!harmonyNow) return modHarmony(); everH = true; }
         const W = obs.wave, V = { b, acts: A, protect: new Map() };
@@ -1472,9 +1527,10 @@ RD.defineAgent('yinyang_royal_ranker', {
         if (!harmonyNow) {
           if (!actReady) return summon() || { ops: [] };
           if (is(crit, 'yinyang') && W >= 4 && b[crit].pips < 2 && (x = raiseTo(2, 'W4〜：建て直し中のクリマスの陰陽を出目2へ', false))) return x;
-          x = PARTS.critRebuild(V, crit, lineCells, { noOffMerge: true });
-          if (x && x !== 'done') return act(x, `建て直し（${is(crit, 'yinyang') ? 'ライン' : 'クリマス'}）：${x.result} ${x.from}→${x.to}`);
-          return royalAttackR();
+          if ((x = critEmpty())) return x;
+          x = PARTS.critRebuild(V, crit, lineCells, Object.assign({ noOffMerge: true }, crOpt()));
+          if (x && x !== 'done') return rbAct(x, `建て直し（${is(crit, 'yinyang') ? 'ライン' : 'クリマス'}）：${x.result} ${x.from}→${x.to}`);
+          return o.rebuildYYLast ? royalAttackRYYLast() : royalAttackR();
         }
         // W3以降：陰陽のPU（Lv最大まで）・調和の出目2
         if (W >= 3) {

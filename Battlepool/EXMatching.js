@@ -1,10 +1,10 @@
-// 対戦相手のプール「EXMatching（写し）」（AIRandomDicesim 5.0.1 で書き出し）
+// 対戦相手のプール「EXMatching（写し）」（AIRandomDicesim 6.0.0ρ で書き出し）
 // Battlepool フォルダに置き、Battlepool/index.js の RD_POOL_FILES に並べると、開いたときに読み込まれます
-RD.definePool("my_pool_copy", {
+RD.definePool("EXMatching", {
   "format": "rd-battle-pool",
   "formatVersion": 1,
   "id": "my_pool_copy",
-  "name": "EXMatching",
+  "name": "EXMatching（写し）",
   "desc": "",
   "entries": [
     {
@@ -6390,6 +6390,222 @@ RD.definePool("my_pool_copy", {
       "cd": 4000,
       "field": "colosseum_710",
       "fieldLv": 20
+    },
+    {
+      "name": "月死充電",
+      "weight": 1,
+      "ai": "moon_death_charge",
+      "aiOptions": {
+        "speed": null,
+        "dangerLine": 8.5,
+        "fireLine": 6,
+        "chargeLine": 4,
+        "crowdFire": 99,
+        "crowdCharge": 99,
+        "killNeed": 1,
+        "killNeedFrom": 2,
+        "midFireLine": 3,
+        "bossMargin": 1.5,
+        "goalMargin": null,
+        "bossFireLine": 8.5,
+        "waveCharge": true,
+        "hpMargin": 1.3,
+        "travel": 0.3,
+        "saveSpForSummon": true,
+        "knightNoStarEat": true,
+        "magicianHeal": 0.15,
+        "tsumiStars": 5,
+        "dpsLate": 0.3,
+        "dpsBan": 0.5,
+        "killLate": 0.5,
+        "deathKeepPips": 2,
+        "deathMaxLv": 5,
+        "starMaxDrop": 0.3,
+        "freePu": {
+          "moon": 5
+        },
+        "deathLvPips": [
+          3,
+          5,
+          7,
+          9
+        ],
+        "ignoreDeath1Moon": 6,
+        "noJGMergeUntil": 2,
+        "moonJokerDangerOnly": true,
+        "lowMoonMergeUntil": 3,
+        "moonCareFrom": 4
+      },
+      "control": {
+        "interval": 1,
+        "maxOps": 1,
+        "summonInterval": 1,
+        "actInterval": 1,
+        "dragTime": 1
+      },
+      "deck": [
+        "moon",
+        "charge",
+        "growth",
+        "joker",
+        "death_672"
+      ],
+      "cls": {
+        "moon": 12,
+        "charge": 10,
+        "growth": 11,
+        "joker": 10,
+        "death_672": 15
+      },
+      "startLv": {
+        "moon": 1,
+        "charge": 1,
+        "growth": 1,
+        "joker": 1,
+        "death_672": 1
+      },
+      "traits": {},
+      "cd": 3000,
+      "field": "paradise",
+      "fieldLv": 20
+    },
+    {
+      "name": "月スコ充電",
+      "weight": 5,
+      "ai": "moon_scope_charge_bless",
+      "aiOptions": {
+        "speed": null,
+        "dangerLine": 8.5,
+        "fireLine": 6,
+        "chargeLine": 4,
+        "midFireLine": 3,
+        "bossMargin": 1.5,
+        "bossFireLine": 8.5,
+        "hpMargin": 1.3,
+        "travel": 0.3,
+        "knightNoStarEat": true,
+        "magicianHeal": 0.15,
+        "scopePu": [
+          [
+            3,
+            3
+          ],
+          [
+            6,
+            5
+          ]
+        ],
+        "puSpare": 5,
+        "kBoss": 0.7,
+        "kRate": 0.5,
+        "kRoom": 0.3,
+        "switchGain": 0.1,
+        "copyGain": 0,
+        "jokerRgMax": 3,
+        "noRgMerge": true,
+        "guardPips": 4
+      },
+      "control": {
+        "interval": 1,
+        "maxOps": 1,
+        "summonInterval": 1,
+        "actInterval": 1,
+        "dragTime": 1
+      },
+      "deck": [
+        "joker",
+        "charge",
+        "growth",
+        "moon",
+        "scope"
+      ],
+      "cls": {
+        "joker": 10,
+        "charge": 10,
+        "growth": 11,
+        "moon": 12,
+        "scope": 10
+      },
+      "startLv": {
+        "joker": 1,
+        "charge": 1,
+        "growth": 1,
+        "moon": 1,
+        "scope": 1
+      },
+      "traits": {},
+      "cd": 3000,
+      "field": "blessing",
+      "fieldLv": 17
+    },
+    {
+      "name": "月スイ充電スコープ",
+      "weight": 3,
+      "ai": "moon_scope_charge_switch",
+      "aiOptions": {
+        "speed": null,
+        "dangerLine": 8.5,
+        "fireLine": 6,
+        "chargeLine": 4,
+        "midFireLine": 3,
+        "bossMargin": 1.5,
+        "bossFireLine": 8.5,
+        "hpMargin": 1.3,
+        "travel": 0.3,
+        "knightNoStarEat": true,
+        "magicianHeal": 0.15,
+        "scopePu": [
+          [
+            3,
+            3
+          ],
+          [
+            6,
+            5
+          ]
+        ],
+        "puSpare": 5,
+        "kBoss": 0.7,
+        "kRate": 0.5,
+        "kRoom": 0.3,
+        "switchGain": 0.1,
+        "copyGain": 0,
+        "jokerRgMax": 3,
+        "noRgMerge": true,
+        "guardPips": 4
+      },
+      "control": {
+        "interval": 1,
+        "maxOps": 1,
+        "summonInterval": 1,
+        "actInterval": 1,
+        "dragTime": 1
+      },
+      "deck": [
+        "switch",
+        "charge",
+        "randomgrowth",
+        "moon",
+        "scope"
+      ],
+      "cls": {
+        "switch": 15,
+        "charge": 10,
+        "randomgrowth": 15,
+        "moon": 12,
+        "scope": 10
+      },
+      "startLv": {
+        "switch": 1,
+        "charge": 1,
+        "randomgrowth": 1,
+        "moon": 1,
+        "scope": 1
+      },
+      "traits": {},
+      "cd": 3000,
+      "field": "colosseum_710",
+      "fieldLv": 17
     }
   ]
 });

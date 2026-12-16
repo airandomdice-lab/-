@@ -1,4 +1,4 @@
-// ランカー月ロイ（moonsun_royal_ranker）0.3.18
+// ランカー月ロイ（moonsun_royal_ranker）0.3.31
 // デッキ：月・太陽・ロイヤル・成長・ジョーカー（推奨：月クラス12・その他10以上、クリダメ2500、スキン プラズマシールド＞水晶＞航海日記）
 // 0.1.0：ノーマル対面の W1・W2 だけ（W3以降はまだ何もしない）
 // 0.1.1：太陽が崩れたとき、太陽が3個以下なら太陽どうしを合成しない（5個以上のときだけ）
@@ -51,6 +51,29 @@
 // 0.3.18：月太陽対面・W6以降で相手にこのウェーブを生き残る火力がないとき
 //         相手に盾・吹雪がない：こちらに生き残る火力があり両活性ならすべての動きを止める
 //         相手に盾・吹雪がある：こちらが2ウェーブ先まで1角処理できるならロイヤルの合成を禁止（優先度3。優先度2の動きはしてよい）
+// 0.3.19：ロイヤル攻撃で、ロイヤルのペアが作れないときは（ロイヤルが0個のときだけでなく、1個以上あってもペアがなければ）、
+//         ペアができるまでロイヤルを狙う手順（召喚→（太陽5個以上なら）太陽どうし→月どうし→ジョーカーで月と合成→ジョーカーで太陽と合成）を続ける
+// 0.3.20：0.3.19 で入れた「ロイヤルが1個以上あってペアがないときに狙う」は、出目上げが動かないとき（出目上げを見て打つ手がなかったとき）だけにする。
+//         ロイヤルが0個のときに狙うのは 0.3.18 までと同じ（ロイヤル攻撃の中で）
+// 0.3.21：上の「ペアを狙う」の召喚は、召喚したあとも残りの召喚が8回分以上あるときだけ（pairHuntKeep）
+// 0.3.22：「ペアを狙う」の合成・ジョーカーの手も、残りの召喚が8回分以上あるときだけ。
+//         先頭が中央を越えて両活性を取ったら、先頭が1角と入口の間（1.75）まで下がるまで「ペアを狙う」を再開しない
+// 0.3.23：（太陽が消えた・3個以下でジョーカーで太陽をコピー）は元に戻した。0.3.24 は 0.3.22 がもと
+// 0.3.24：0.3.18 の「相手に盾・吹雪があるとき、こちらが2ウェーブ先まで1角処理できるならロイヤルの合成を禁止」をなくした（oppWeakNoRoyal: false）
+// 0.3.25：成長のコピーの禁止を2つ足した（すべての場面）
+//         ア) 6.0.5でW15より前・6.5.0でW10より前に、盤面に出目7（星）のダイスがあれば、出目6の成長をコピーしない（starGrowth6Ban）
+//         イ) W6より前で、次のボスがナイトの通常ウェーブでは、出目5以上の成長をコピーしない（knightGrowth5Ban）
+// 0.3.26：ア）のウェーブを早めた：6.0.5はW13より前、6.5.0はW9より前（イ）はW6より前のまま）
+// 0.3.27：ア）は伸ばす形が正しかった：6.0.5はW17より前、6.5.0はW11より前（イ）はW6より前のまま）
+// 0.3.28：ア）出目6 → 出目5以上の成長をコピーしない（starGrowthMinPips 5）
+//         ウ) W6より前で次のボスがナイトの通常ウェーブで、盤面に星のダイスがあれば、成長をそもそもコピーしない（knightStarGrowthBan）。イ）はそのまま
+// 0.3.29：0.3.25〜0.3.28 の成長のコピーの禁止（ア・イ・ウ）をすべて切った（options は残す）。動きは 0.3.24 と同じ
+// 0.3.30：ナイト前の活性切りは、火力がそのウェーブの貫通火力（claude/月太陽_ボス貫通の必要火力.md）の半分に届いていなければしない（knightCutPierce）。
+//         月の星が出たら（W3以降）：星の隣に太陽がいなければ、星の隣にダイスを合成しに行く手（出目上げの「月の星の隣」）をほかの動きより先にする。
+//         そのあと、両活性でなければすぐに一手で両活性（2角越え・残り10秒を待たない）（starFirst）
+// 0.3.31：ナイト前の活性切りの貫通火力の判断をなくした（knightCutPierce: 0）。
+//         ライフが2以下でナイトの変換を受けたら、そのナイト戦が終わるまで、先頭が2角を越えているものとして動く
+//         （2角越え・中央越え・1角越えで動く項目がすべて動く）（knightLowLife）
 (() => {
 'use strict';
 
@@ -64,7 +87,7 @@ function rrIsAsn(info) {
 
 RD.defineAgent('moonsun_royal_ranker', {
   name: 'ランカー月ロイ',
-  desc: 'ランカー月ロイ（月・太陽・ロイヤル・成長・ジョーカー）。0.3.18：ノーマル対面（W1・W2、W3以降）',
+  desc: 'ランカー月ロイ（月・太陽・ロイヤル・成長・ジョーカー）。0.3.31：ノーマル対面（W1・W2、W3以降）',
   // 操作の速さ0.3秒、判断の間隔0.5秒
   // 暗殺対面ではリミッター解除（判断・操作を asnSpeed 秒に。月太陽AIと同じ）
   limits: (o, info) => (o.asnMode && o.asnSpeed && rrIsAsn(info))
@@ -100,6 +123,14 @@ RD.defineAgent('moonsun_royal_ranker', {
     knightCut: 1,       // ナイト前：残りこの秒で活性を切る
     keepJokerFrom: 6,   // このウェーブ以降も、1角越えで太陽が活性していなければ太陽用のジョーカーを1個残す（0.3.8）
     oppWeakFrom: 6,     // 月太陽対面：このウェーブ以降、相手にこのウェーブを生き残る火力がないかを見る（0.3.18）
+    starGrowth6Ban: null, // 0.3.29で切った（0.3.27・0.3.28 は { '6.0.5': 17, '6.5.0': 11 }）。ア) このウェーブより前に盤面に星のダイスがあれば、出目6の成長をコピーしない（null で切る。0.3.25：15・10、0.3.27：17・11）
+    starGrowthMinPips: 5, // ア) で禁止する成長の出目の下限（0.3.25〜0.3.27 は6）（0.3.28）
+    knightStarGrowthBan: 0, // 0.3.29で切った（0.3.28 は 6）。ウ) このウェーブより前で、次のボスがナイトの通常ウェーブに星のダイスがあれば、成長をコピーしない（0 で切る。0.3.28）
+    knightGrowth5Ban: 0, // 0.3.29で切った（0.3.25〜0.3.28 は 6）。イ) このウェーブより前で、次のボスがナイトの通常ウェーブでは出目5以上の成長をコピーしない（0 で切る。0.3.25）
+    knightCutPierce: 0, // ナイト前の活性切りは、火力が貫通火力×この値に届いていなければしない（0 で切る。0.3.30 は 0.5、0.3.31 で切った）
+    knightLowLife: 2,   // ライフがこれ以下でナイトの変換を受けたら、そのナイト戦が終わるまで先頭が2角を越えているものとして動く（0 で切る。0.3.31）
+    starFirst: true,    // 月の星が出たら、星の隣の太陽づくり→一手で両活性をほかの動きより先に（0.3.30）
+    oppWeakNoRoyal: false, // 盾・吹雪の相手で、こちらが oppWeakAhead ウェーブ先まで1角処理できるならロイヤルの合成を禁止する（0.3.18。0.3.24 で既定を切った）
     oppWeakAhead: 2,    // 盾・吹雪の相手：こちらが何ウェーブ先まで1角処理できればロイヤルの合成を禁止するか
     sunLostLongFrom: 8, // このウェーブ以降、月の星に太陽が隣接していなければ、太陽が消えたときの手順を延ばす（0.3.16）
     knightMoonOff: 6,   // このウェーブ以降、一番出目の高いダイスが月ならナイト前の活性切りをしない（0.3.7）
@@ -112,6 +143,8 @@ RD.defineAgent('moonsun_royal_ranker', {
     holdBelow: 4,       // 出目上げ：召喚できる回数がこれを切って太陽が活性していたら止める
     holdUntil: 7,       // 出目上げ：止めたら召喚できる回数がこれになるまで再開しない（0.3.0で9→7）
     puMargin: 4,        // パワーアップの「SPに余裕」：パワーアップしたあとも、この回数分の召喚SPが残る
+    pairHuntKeep: 8,    // ロイヤルのペアを狙う召喚（0.3.20）は、召喚したあとも残りの召喚がこの回数分以上あるときだけ（0.3.21）。合成・ジョーカーの手は、いまの残りがこの回数分以上あるときだけ（0.3.22）
+    pairHuntResume: 1.75, // 先頭が中央を越えて両活性を取ったら、先頭がこの位置（1角と入口の間）まで下がるまで「ペアを狙う」を再開しない（0.3.22）
   },
   create(ctx) {
     const O = ctx.options;
@@ -135,9 +168,19 @@ RD.defineAgent('moonsun_royal_ranker', {
     const merges = obs => obs.legal.acts.filter(a => a.result === 'merge' && topMoonOk(obs.board, a));
     // 星のジョーカー（出目7）でロイヤル・成長をコピーするのは禁止（何も変わらないため）
     // 月の星が出たら成長はコピーしない（0.3.9）
+    // 成長のコピーの禁止（0.3.25）：ア) W（6.0.5は15・6.5.0は10）より前で星のダイスがあれば出目6の成長／イ) W6より前で次のボスがナイトの通常ウェーブなら出目5以上の成長
+    function growthCopyBanned(obs, d) {
+      if (!d || d.type !== 'growth') return false;
+      const SB = O.starGrowth6Ban, ver = obs.hpSpec || obs.version;
+      const star = obs.board.some(x => x && x.pips === 7);
+      if (SB && d.pips >= O.starGrowthMinPips) { const lim = typeof SB === 'number' ? SB : SB[ver]; if (lim != null && obs.wave < lim && star) return true; }
+      if (O.knightStarGrowthBan && star && obs.wave < O.knightStarGrowthBan && obs.phase === 'wave' && obs.bossType === 'knight') return true;   // ウ)（0.3.28）
+      if (O.knightGrowth5Ban && d.pips >= 5 && obs.wave < O.knightGrowth5Ban && obs.phase === 'wave' && obs.bossType === 'knight') return true;
+      return false;
+    }
     const copies = obs => obs.legal.acts.filter(a => a.result === 'copy' &&
       !(obs.board[a.from].type === 'joker' && obs.board[a.from].pips === 7 && ['royal', 'growth'].includes(obs.board[a.to].type)) &&
-      !(obs.board[a.to].type === 'growth' && moonStar(obs.board)));
+      !(obs.board[a.to].type === 'growth' && moonStar(obs.board)) && !growthCopyBanned(obs, obs.board[a.to]));
     // 合成の向き：rank の小さいマスに残す（逆向きも合成できるとき）
     const rankW12 = i => { const r = Math.floor(i / 5), c = i % 5; return r * 100 + Math.abs(c - 2) * 10 + c; };   // 上→横は中央→左
     function orient(obs, a, rank) {
@@ -205,7 +248,7 @@ RD.defineAgent('moonsun_royal_ranker', {
     }
 
     // ---------- 状態 ----------
-    const S = { knightHold: 0, wave: 0, started: false, passed: false, aim4: false, aim4Used: false, pend: null, hold: false };
+    const S = { huntLock: false, knightHold: 0, wave: 0, started: false, passed: false, aim4: false, aim4Used: false, pend: null, hold: false };
 
     // ---------- ① 成長の手入れ ----------
     // 出目1〜3の成長それぞれで「最後に成長する1個」の残りを見る。残りが3秒を切ったら動く
@@ -585,7 +628,18 @@ RD.defineAgent('moonsun_royal_ranker', {
     const topIsMoon = b => { let mx = 0, moon = 0; for (const d of b) if (d) { mx = Math.max(mx, d.pips); if (d.type === 'moon') moon = Math.max(moon, d.pips); } return moon > 0 && moon === mx; };
     // ナイト前の活性切り。W6以降で一番出目の高いダイスが月ならしない（0.3.7）
     // 2角を越えていれば切らない（一手で両活性〔優先度2〕が勝つ。0.3.14）
-    const knightCutNeeded = obs => obs.bossType === 'knight' && !(obs.front && obs.front.pos >= O.corner2) && !moonStar(obs.board) && !(obs.wave >= O.knightMoonOff && topIsMoon(obs.board)) && firepower(obs.board, obs) < needAhead(obs);
+    // ボスを1回目のスキルの前に倒す火力（ナイト・ほぼ同じレオンも。claude/月太陽_ボス貫通の必要火力.md。W21以降は伸び方で延ばす）（0.3.30）
+    const PIERCE = {
+      '6.0.5': [6.1, 68, 242, 650, 1752, 3508, 5710, 8942, 11800, 16000, 21100, 28600, 34500, 42600, 51600, 60500, 75300, 89400, 107000, 116000],
+      '6.5.0': [5.7, 77, 313, 1000, 3102, 6638, 11600, 18700, 29000, 78100, 109000, 149000, 189000, 258000, 337000, 392000, 532000, 651000, 789000, 913000],
+    };
+    function pierceAt(obs) {
+      const T = PIERCE[obs.hpSpec] || PIERCE[obs.version] || PIERCE['6.0.5'], w = obs.wave;
+      if (w <= T.length) return T[Math.max(1, w) - 1];
+      return T[T.length - 1] * Math.pow(T[T.length - 1] / T[T.length - 2], w - T.length);
+    }
+    const knightCutNeeded = obs => obs.bossType === 'knight' && !(obs.front && obs.front.pos >= O.corner2) && !moonStar(obs.board) && !(obs.wave >= O.knightMoonOff && topIsMoon(obs.board)) && firepower(obs.board, obs) < needAhead(obs)
+      && !(O.knightCutPierce && firepower(obs.board, obs) < O.knightCutPierce * pierceAt(obs));   // 貫通火力の半分に届いていなければ切らない（0.3.30）
 
     // ナイト前：残り1秒で活性を切る（太陽をジョーカーでコピー→月をジョーカーでコピー→召喚→太陽どうし→ロイヤルどうし→月どうし）
     function knightCut(obs) {
@@ -711,16 +765,30 @@ RD.defineAgent('moonsun_royal_ranker', {
       highFirst = true;
       try { const a = pairOf(obs, 'royal'); if (a) return opAct(obs, a, `${tag}：ロイヤル${b[a.from].pips}どうしを合成して打つ`); }
       finally { highFirst = false; }
-      // ロイヤルがなければ、合成でロイヤルを狙う（0.3.15）：（太陽5個以上なら）太陽どうし→月どうし→ジョーカーで月と合成→ジョーカーで太陽と合成
-      if (count(b, 'royal') === 0) {
-        const t2 = `${tag}（ロイヤルを狙う）`;
+      // ロイヤルがなければ、合成でロイヤルを狙う（0.3.15）：召喚（0.3.17）→（太陽5個以上なら）太陽どうし→月どうし→ジョーカーで月と合成→ジョーカーで太陽と合成
+      //   ロイヤルが1個以上あってペアがないときは、出目上げが動かないときだけ狙う（0.3.20。royalPairHunt）
+      return count(b, 'royal') === 0 ? royalAim(obs, `${tag}（ロイヤルを狙う）`) : null;
+    }
+    // ロイヤルを狙う手順（0.3.15・0.3.17）
+    //   keep：召喚したあとも残りの召喚がこの回数分以上あるときだけ召喚する（0.3.21。省略なら制限なし）
+    function royalAim(obs, t2, keep) {
+      const b = obs.board;
+      {
         let a = null;
-        if (spOk(obs) && hasEmpty(b)) return opSummon(`${t2}：召喚`);   // 0.3.17
+        const keepOk2 = keep == null || obs.sp - obs.summonCost >= costN(obs.summonCost + 10, keep);
+        if (spOk(obs) && hasEmpty(b) && keepOk2) return opSummon(`${t2}：召喚`);   // 0.3.17
+        if (keep != null && obs.sp < costN(obs.summonCost, keep)) return null;   // 合成・ジョーカーの手も、残りの召喚が keep 回分以上あるときだけ（0.3.22）
         if (count(b, 'sun') >= 5) { a = pairOf(obs, 'sun'); if (a) return opAct(obs, a, `${t2}：太陽${b[a.from].pips}どうしを合成`); }
         a = pairOf(obs, 'moon'); if (a) return opAct(obs, a, `${t2}：月${b[a.from].pips}どうしを合成`);
         return jokerWith(obs, 'moon', t2) || jokerWith(obs, 'sun', t2);
       }
-      return null;
+    }
+    // ロイヤルが1個以上あってペアがないとき、ペアができるまでロイヤルを狙う（0.3.20：出目上げが動かないときだけ）
+    function royalPairHunt(obs) {
+      if (!royalFlagOn(obs) || noRoyal || S.huntLock) return null;   // 中央越えで両活性を取ったあと、先頭が下がるまでは狙わない（0.3.22）
+      const b = obs.board, n = count(b, 'royal');
+      if (n === 0 || pairOf(obs, 'royal')) return null;
+      return royalAim(obs, `ロイヤル攻撃（出目上げが動かないので、ロイヤルのペアを狙う。いま${n}個）`, O.pairHuntKeep);
     }
     function centerW3(obs) {
       return moonFix(obs, '中央越え') || idle('中央越え：止める');
@@ -840,6 +908,9 @@ RD.defineAgent('moonsun_royal_ranker', {
       const fight = inWave || obs.phase === 'boss' || obs.phase === 'cleanup';
       if (!fight) return idle(`W${obs.wave}：待つ`);
       curRank = rankPipUp(obs);   // W3以降はすべての合成で出目上げの向き（0.3.7）
+      // 「ペアを狙う」の止め（0.3.22）：先頭が中央を越えて両活性を取ったら止め、先頭が1角と入口の間まで下がったら再開
+      if (!S.huntLock && front >= O.center && bothOk(b)) S.huntLock = true;
+      else if (S.huntLock && front <= O.pairHuntResume) S.huntLock = false;
       starMode = moonStar(b);     // 月の星が出たあとの向き（0.3.9）
       // 月太陽対面・W6以降で相手にこのウェーブを生き残る火力がない（0.3.18）
       noRoyal = false;
@@ -848,7 +919,7 @@ RD.defineAgent('moonsun_royal_ranker', {
         if (of != null && of < needDead(obs)) {
           if (!OPP_TYPES.has('shield') && !OPP_TYPES.has('blizzard')) {
             if (firepower(b, obs) >= needDead(obs) && bothOk(b)) return idle(`相手に生き残る火力なし（相手F ${of.toFixed(0)}）：こちらは生き残れて両活性なので、すべての動きを止める`);
-          } else if (firepower(b, obs) >= needAt(obs, obs.wave + O.oppWeakAhead)) noRoyal = true;   // 優先度3：ロイヤルの合成を禁止
+          } else if (O.oppWeakNoRoyal && firepower(b, obs) >= needAt(obs, obs.wave + O.oppWeakAhead)) noRoyal = true;   // 優先度3：ロイヤルの合成を禁止
         }
       }
       // ナイト前に活性を切ったあと（0.3.14）：ナイトのスキル（1回目）が来るまで、優先度2以外は動かさない
@@ -867,6 +938,12 @@ RD.defineAgent('moonsun_royal_ranker', {
       // コピーした組の合成（ジョーカーで〇〇と合成の2手目）
       { const r = pendMerge(obs); if (r) return r; }
       { const r = moonPU(obs); if (r) return r; }
+      // 月の星が出たら（0.3.30）：星の隣に太陽がいなければ星の隣にダイスを合成しに行く手を先に。両活性でなければすぐに一手で両活性
+      if (O.starFirst && moonStar(b)) {
+        const starSun = b.some((d, i) => d && d.type === 'sun' && NB[i].some(j => b[j] && b[j].type === 'moon' && b[j].pips === 7));
+        if (!starSun) { noHalf = true; try { const r = starNear(obs); if (r) { r.note = '月の星を優先：' + r.note; return r; } } finally { noHalf = false; } }
+        if (!bothOk(b)) { const a = oneMoveBoth(obs); if (a) return opAct(obs, a, `月の星：ジョーカーで${JN2[b[a.to].type]}をコピーしてすぐ両活性`); }
+      }
       const tl = obs.timeLeft;
       const lastSec = obs.wave >= O.last10LateFrom ? O.last10Late : O.last10;   // W7以降は残り15秒から（0.3.9）
       const in10 = inWave && tl != null && tl <= lastSec;
@@ -913,8 +990,13 @@ RD.defineAgent('moonsun_royal_ranker', {
       // 残り10秒で両活性なら出目上げは止める（ここだけがぶつかる）
       if (stop10) return idle('残り10秒：両活性なので止める');
       // 出目上げ
+      // 出目上げが動かなければ（打つ手がなければ）、ロイヤルのペアを狙う（0.3.20）
       noHalf = true;
-      try { return pipUp(obs); } finally { noHalf = false; }
+      try {
+        const r = pipUp(obs);
+        if (r && r.ops && r.ops.length) return r;
+        return royalPairHunt(obs) || r;
+      } finally { noHalf = false; }
     }
 
     function decideInner(obs) {
@@ -1053,6 +1135,22 @@ RD.defineAgent('moonsun_royal_ranker', {
     return {
       decide(obs) {
         if (ASN) return asnDecideDir(obs);   // 暗殺対面：通常の動きは使わない
+        // ライフが少ないときのナイトの変換（0.3.31）：変換を受けたら（ボスのスキルの回数が増え、盤面のダイスがすべて新しくなった）、
+        //   そのナイト戦が終わるまで、先頭（ボス）が2角を越えているものとして判断する
+        if (O.knightLowLife) {
+          const B = obs.boss, ids = obs.board.filter(Boolean).map(d => d.id);
+          const kn = (obs.phase === 'boss' || obs.phase === 'cleanup') && obs.bossType === 'knight';
+          if (!kn) S.klPanic = false;
+          else if (B && B.type === 'knight' && S.klCast != null && B.cast > S.klCast && ids.length && !ids.some(id => S.klIds.has(id)) && obs.life <= O.knightLowLife) {
+            if (!S.klPanic) ctx.log(`W${obs.wave} ナイトの変換を受けた（ライフ${obs.life}）：ナイト戦が終わるまで2角越えとして動く`);
+            S.klPanic = true;
+          }
+          S.klCast = B && B.type === 'knight' ? B.cast : null; S.klIds = new Set(ids);
+          if (S.klPanic) {
+            const f = obs.front ? Object.assign({}, obs.front, { pos: Math.max(obs.front.pos, O.corner2) }) : { pos: O.corner2 };
+            obs = Object.assign({}, obs, { front: f });
+          }
+        }
         const pend0 = S.pend;
         const r = decideInner(obs);
         // 重ねる操作がまだできない（前の操作の待ち）ときは、次の判断でやり直す

@@ -1,4 +1,4 @@
-// 台風地獄核基本AI 1.15.0（AI API v1／AI_AGENT_GUIDE 1.7.x〜1.13.x・AIRandomDicesim 2.3.0〜4.3.5 用）
+// 台風地獄核基本AI 1.15.1（AI API v1／AI_AGENT_GUIDE 1.7.x〜1.13.x・AIRandomDicesim 2.3.0〜4.3.5 用）
 // 登録ID：typhoon_hell_nuke_basic（ほかのAIと同時に読み込めるよう、IDを分けている）
 // 想定デッキ：台風・地獄・核・適応・ジョーカー　想定スキン：五番目の航海日記　想定する本家バージョン：6.5.0
 // 方針：台風×地獄の即死で雑魚を処理し、中ボス・ボスは核で倒す。
@@ -20,6 +20,8 @@
 //       1.13　スライム放置の条件を「即時に撃てる核の出目の合計が10以下」に（試合で1回だけ）。スライム前の詰み回避はその合計10を目指す
 //       1.14　盤面の地獄が1個だけなら、その地獄は合成に使わない（2角を超えた敵がいて、撃てる核がないときだけ使ってよい）
 //       1.15.0　暗殺対面（相手のデッキに懸賞金・暗殺・生贄・適応・ジョーカーがすべてある）を追加。ファイル全体を (() => { … })(); で包んだ
+//       1.15.1　ボスを倒した後に残った小ボス（バジリスクの召喚）にもボス核攻撃をする（それまでは2角を超えるまで撃っていなかった）。
+//               着弾した核を「飛んでいる」と数え続けて、削りきれていない分裂スライム・小ボスに撃たないことがあったのを直した
 //
 // 暗殺対面（1.15.0。asnMode）：通常の動きは使わない。操作速度・判断速度を0.1秒に（判断の間隔・重ねる操作の間隔・召喚の間隔・ドラッグ時間。asnSpeed）
 //   1. 暗殺が飛んできたとき（着弾の早い順。ドラッグが着弾までに終わらないときはしない。ほかの暗殺の予告マスへは合成しない）
@@ -138,6 +140,18 @@ RD.defineAgent('typhoon_hell_nuke_basic', {
       mem.nukes = (mem.nukes || []).filter(n => obs.t - n.t < o.nukeHold);
       // 受け付けた核の合成が離した時点で失敗したら、飛んでいる扱いをやめる
       for (const r of obs.results) if (r.op === 'act' && r.done && !r.ok) mem.nukes = mem.nukes.filter(n => !(n.from === r.from && n.to === r.to));
+      // 着弾した核は飛んでいる扱いをやめる（1.15.1）：盤面の核の state.flying（飛んでいる弾と狙った敵）に合わせる。
+      //   合成を受け付けてから弾が出るまで（ドラッグ中）の分は残す
+      const nukeDie = obs.board.find(d => d && d.type === 'nuke' && d.state && Array.isArray(d.state.flying));
+      if (nukeDie) {
+        const fly = {}; for (const f of nukeDie.state.flying) fly[f.targetId] = (fly[f.targetId] || 0) + 1;
+        const keep = [];
+        for (const n of mem.nukes.slice().reverse()) {
+          if (!n.launched && obs.t - n.t < (ctl.dragTime || 1) + 0.1) { keep.push(n); continue; }   // まだ弾が出ていないかもしれない
+          if (fly[n.targetId] > 0) { fly[n.targetId]--; n.launched = true; keep.push(n); }
+        }
+        mem.nukes = keep.reverse();
+      }
       const out = (x) => { if (x) { x.memory = JSON.stringify(mem); } return x; };
 
       // 即時に撃てる核の出目の合計（1.13）：出目ごとに 核＋適応 の組を先に作り、残りの核を2個ずつ組にする。出目は nukePipCap を上限に数える
@@ -317,7 +331,8 @@ RD.defineAgent('typhoon_hell_nuke_basic', {
       const early = (o.bossNukeEarly || {})[W] || [];
       // 20W以降のレオン（skillFirstBosses）：ボスがスキルを1回使うまでボス核攻撃をしない（1.9）
       const skillWait = obs.phase === 'boss' && W >= o.skillFirstWave && o.skillFirstBosses.includes(obs.bossType) && !(obs.boss && obs.boss.cast >= 1);
-      const bossTime = obs.phase === 'boss' && !skillWait && (W >= o.bossNukeFromWave || early.includes(obs.bossType));
+      // ボスを倒した後の残り処理（'cleanup'）も含める：バジリスクが召喚した小ボスが残っているとき（1.15.1）
+      const bossTime = (obs.phase === 'boss' || obs.phase === 'cleanup') && !skillWait && (W >= o.bossNukeFromWave || early.includes(obs.bossType));
       const flying = mem.nukes.length > 0;
       // ボス核攻撃をするボス戦で、HP8割以上のボス（先頭）が2角を超えているなら、ボス核攻撃を優先（1.2・1.5）
       if (bossTime && isBossTarget(front) && front.pos > o.corner2 && front.hp >= front.maxHp * o.bossFullRatio && !mem.nukes.some(n => n.targetId === front.id)) {

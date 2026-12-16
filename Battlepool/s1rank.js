@@ -1,9 +1,9 @@
 // 対戦相手のプール「シーズン1ランクマ」（AIRandomDicesim 4.3.7 で書き出し）
 // Battlepool フォルダに置き、Battlepool/index.js の RD_POOL_FILES に並べると、開いたときに読み込まれます
-RD.definePool("season1_rankmatch", {
+RD.definePool("s1rank.js", {
   "format": "rd-battle-pool",
   "formatVersion": 1,
-  "id": "season1_rankmatch",
+  "id": "my_pool",
   "name": "シーズン1ランクマ",
   "desc": "",
   "entries": [
