@@ -2,7 +2,7 @@
 
 ランダムダイス 練習・対戦シミュレータ（オフライン版）。
 
-- `index.html` … シミュレータ本体（9.0.2）。効果音は se/、BGM は bgm/
+- `index.html` … シミュレータ本体（9.0.4）。効果音は se/、BGM は bgm/
 - `ai/` … AIファイル（`ai/index.js` に並べたファイルを読み込みます）
 - `Battlepool/` … 対戦プール（`Battlepool/index.js` に並べたファイルを読み込みます）
 
