@@ -14480,7 +14480,7 @@ for (const id of Object.keys(DECKS)) {
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.22.7';
+RD.RELEASE_VERSION = '0.22.9';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
 RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '1.6.1', fp: '3bc5a517f7eb2e91', hash: '574e846660bb3c1e' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
 </script>
@@ -15422,9 +15422,10 @@ RDR_DATA_FILE('dice_info', { version: '0.4.2', date: '2026-12-17' }, {
 //   0.19.12〜（1.8.0）：盾の音の delay を 200 → 300（さらに0.1秒遅らせる。ユーザー指定）。
 //   0.19.13〜（1.9.0）：協力の沈黙（合図 coopSilence。エンジン 0.22.2）でも沈黙の音（自分の盤面。光のプリズムの2回目は鳴らさない first）。テレポートの格納（合図 capture・die でしぼる）は
 //     音源 teleport.mp3（ユーザーの動画から。頭の無音 0.18秒を切った）。陰陽の極の調和の音を、とあのダイス（ax_omega）でも鳴らす（also）。
+//   0.22.8〜（1.12.0）：プロイベントの終わりの音 pro を、本筋と同じ音源 se/pro.mp3（vol 1.0）に（GitHub に置いた音源）。
 //   0.21.0〜（1.10.0。本筋の見本 1.1・エンジン AnotherRD 1.2.2＝本筋 8.12.0）：暗殺・ix10 の音を、着弾ではなく飛ばした瞬間（合図 skillFired。部品 1.1.0〜）に。
 //     撃った側にも受けた側（協力の相方）にも鳴る。ix10 は着弾が遅れるようになり、着弾の skillLanded が出ないため。プラズマシールドが防いだ音を相手にも（both）。
-RDR_DATA_FILE('se', { version: '1.11.0', date: '2026-12-17' }, {
+RDR_DATA_FILE('se', { version: '1.12.0', date: '2026-12-18' }, {
   defaults: { on: true, vol: 40 },   // 最初の設定：音あり・音量40%（控えめ）
   master: 0.7,                       // 全体の大きさ（音量100%のときの大きさ）
   maxPerSec: 24,                     // 全部の音で1秒に鳴らす上限（これを超えたら鳴らさない）
@@ -15442,9 +15443,9 @@ RDR_DATA_FILE('se', { version: '1.11.0', date: '2026-12-17' }, {
     alarm:   { kind: 'synth', synth: 'alarm',   freq: 440,  dur: 0.9,  vol: 0.45 },   // デスウェーブ・凶暴化の始まり
     win:     { kind: 'file', src: 'se/win.mp3',   vol: 0.6 },                                   // 勝った（音源 win.mp3）
     // プロイベントの終わり（相方の陰陽 ★11。1.11.0〜。本筋 9.0.0〜・AnotherRD 1.6.1 の見本 1.3 と同じ場面 proClear）。
-    //   見本の音源 se/pro.mp3 はまだ届いていないので、いまはプログラムの音（伝説のガチャと同じ上がっていく音を、長く高く）。
-    //   音源が届いたら pwa/se/pro.mp3 に置いて { kind: 'file', src: 'se/pro.mp3', vol: 1.0 } にする
-    pro:     { kind: 'synth', synth: 'chimeUp', freq: 1046, dur: 1.2, vol: 0.6 },
+    //   1.12.0〜：本筋と同じ音源 se/pro.mp3・vol 1.0（1.11.0 はプログラムの音 chimeUp だった）。
+    //   pro.mp3 は GitHub の release/se/ にユーザーが置いた（作業の手元の pwa/se/ にはない。check_data は「注意」で通す）
+    pro:     { kind: 'file', src: 'se/pro.mp3', vol: 1.0 },
     lose:    { kind: 'synth', synth: 'down',    freq: 392,  dur: 0.5,  vol: 0.25 },   // 負けた（控えめ）
     // ---- 0.19.2：ダイスごと・ボス（まずプログラムの音。音源にするときは { kind:'file', src:'se/〇〇.mp3', vol } に書き換える） ----
     assassin:  { kind: 'file', src: 'se/assassin.mp3', vol: 0.87 },                     // 暗殺の着弾（0.19.3〜 音源 Assassin.mp3）
@@ -15571,8 +15572,10 @@ RDR_DATA_FILE('bgm', { version: '1.2.0', date: '2026-12-12' }, {
 // 版 1.6.0・2026-12-11。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // versions：新しい版から順に。items は友人に見せる短い文（作業の細かい話は CHANGES_Release に書く）
-RDR_DATA_FILE('changes', { version: '1.39.0', date: '2026-12-18' }, {
+RDR_DATA_FILE('changes', { version: '1.41.0', date: '2026-12-18' }, {
   versions: [
+    { version: '0.22.9', date: '2026-12-18', items: ['🔮 協力やイベントでも、光のプリズムでスキルがもう1回出たときにプリズムが光るようになりました'] },
+    { version: '0.22.8', date: '2026-12-18', items: ['🔊 イベントのクリアの音を、本番の音に変えました'] },
     { version: '0.22.7', date: '2026-12-18', items: [
       '⏱ イベントの試合中に、盤面の下にタイマーが出るようになりました（★11 になったらそのタイムで止まります）',
     ] },
@@ -18489,6 +18492,22 @@ init();
 trInit();
 apInit();
 twInit();
+})();
+// ===== 0.22.9〜：協力の光のプリズムの2回目で、撃った側の盤面のプリズムを光らせる =====
+//   エンジンは対戦の2回目でだけ演出 fx 'prismFlash'（プリズムが白く光り、虹の光が広がる。本筋 7.1.1〜）を出し、協力では出さない
+//   （協力の2回目は相方の盤面に合図 'prism' { coop: true } が出るだけ）。その合図を聞いて、撃った側（相方の partner）に同じ演出を足す。
+//   g.fx は表示用の一覧なので、試合の中身・乱数・指紋は変わらない。イベント（プロイベント）も協力なので光る。
+(() => {
+  const hooked = new WeakSet();
+  const hook = m => {
+    if (!m || !m.coop || !Array.isArray(m.games) || hooked.has(m)) return; hooked.add(m);
+    for (const g of m.games) if (g && typeof g.on === 'function')
+      g.on('prism', p => { if (!p || !p.coop) return; const c = g.partner; if (c && typeof c.addFx === 'function') c.addFx('prismFlash', {}, 0.7); });
+  };
+  if (typeof window === 'undefined' || typeof requestAnimationFrame !== 'function') return;   // Node のテスト（画面なし）では何もしない
+  const tick = () => { try { const U = window.RDR_UI, st = U && U.state ? U.state() : null; hook(st && st.match); } catch (e) {} requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+  window.RDR_PRISM_COOP = { hook };   // テスト用
 })();
 </script>
 <script>
