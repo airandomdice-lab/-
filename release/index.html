@@ -14480,7 +14480,7 @@ for (const id of Object.keys(DECKS)) {
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.22.6';
+RD.RELEASE_VERSION = '0.22.7';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
 RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '1.6.1', fp: '3bc5a517f7eb2e91', hash: '574e846660bb3c1e' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
 </script>
@@ -15571,8 +15571,11 @@ RDR_DATA_FILE('bgm', { version: '1.2.0', date: '2026-12-12' }, {
 // 版 1.6.0・2026-12-11。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // versions：新しい版から順に。items は友人に見せる短い文（作業の細かい話は CHANGES_Release に書く）
-RDR_DATA_FILE('changes', { version: '1.38.0', date: '2026-12-17' }, {
+RDR_DATA_FILE('changes', { version: '1.39.0', date: '2026-12-18' }, {
   versions: [
+    { version: '0.22.7', date: '2026-12-18', items: [
+      '⏱ イベントの試合中に、盤面の下にタイマーが出るようになりました（★11 になったらそのタイムで止まります）',
+    ] },
     { version: '0.22.6', date: '2026-12-17', items: [
       '🔊 イベントで相方の陰陽が★11個になった瞬間に、クリアの音が鳴るようになりました',
     ] },
@@ -20442,7 +20445,29 @@ function resultHtml(M) {
   }
   return h + '</div>';
 }
-window.RDR_EVENT_UI = { render, play, resultHtml, navSync, view };
+// ---------- 試合中のタイマー（0.22.7〜。本筋 9.0.3〜 と同じ：盤面の下の端に重ねて 分:秒.小数2けた〔切り捨て〕。終わったらそのタイムで止まる） ----------
+//   イベントの試合（match._rdrEvent）で、試合の画面のときだけ出す。文字の大きさは盤面の幅に合わせる。画面のスクロール・盤面の大きさは変えない
+const proFmt = t => { const cs = Math.max(0, Math.floor(t * 100 + 1e-6)), m = Math.floor(cs / 6000), s = Math.floor(cs / 100) % 60, c = cs % 100; return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(c).padStart(2, '0')}`; };
+const TIMER_CSS = `.rdr-protimer{display:none;position:absolute;left:0;right:0;bottom:0;pointer-events:none;text-align:center;font-weight:900;font-size:26px;line-height:1.15;margin:0;color:#EDD27E;letter-spacing:1px;font-variant-numeric:tabular-nums;text-shadow:0 2px 0 #1a1f3a,0 0 6px rgba(10,12,30,.6);z-index:2}
+body.rdr-pro .rdr-protimer{display:block}`;
+function timerEl() {
+  let el = $('rdrProTimer'); if (el) return el;
+  const w = document.querySelector('.cvwrap'); if (!w) return null;
+  if (!$('rdrProTimerCss')) { const st = document.createElement('style'); st.id = 'rdrProTimerCss'; st.textContent = TIMER_CSS; document.head.appendChild(st); }
+  el = document.createElement('div'); el.id = 'rdrProTimer'; el.className = 'rdr-protimer'; el.textContent = '00:00.00'; w.appendChild(el); return el;
+}
+function timerTick() {
+  try {
+    const St = window.RDR_UI && window.RDR_UI.state ? window.RDR_UI.state() : null, M = St && St.match, X = M && M._rdrEvent, on = !!X && document.body.dataset.scr === 'battle';
+    if (document.body.classList.contains('rdr-pro') !== on) document.body.classList.toggle('rdr-pro', on);
+    if (on) { const el = timerEl(); if (el) {
+      const r = X.P.result(), tx = proFmt(r.done ? r.t : X.P.time()); if (el.textContent !== tx) el.textContent = tx;
+      const cv = $('cv'), fs = Math.round(Math.max(14, Math.min(34, (cv ? cv.clientWidth : 360) * 0.066))) + 'px'; if (el.style.fontSize !== fs) el.style.fontSize = fs; } }
+  } catch (e) {}
+  requestAnimationFrame(timerTick);
+}
+requestAnimationFrame(timerTick);
+window.RDR_EVENT_UI = { proFmt, render, play, resultHtml, navSync, view };
 function init() { navSync(); setTimeout(navSync, 500); }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
