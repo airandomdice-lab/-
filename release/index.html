@@ -1163,8 +1163,8 @@ const INIT_CLASS = { N: 1, R: 3, H: 5, L: 7, D: 15 }; // D：デーモン（ア�
 const PU_COST = [0, 100, 200, 400, 700]; // Lv1→2:100 …
 const TRACK_LEN = 12.0;
 const AI_API_VERSION = 1; // 自動操作AIの観測・操作の形式の版（互換が崩れる変更で上げる）
-const SIM_NAME = 'AnotherRD';       // アナザーランダムダイス（AIRandomDicesim 6.0.0τ から分岐。0.1.0〜 名前を分けた。0.8.2〜 本筋 7.1.7、0.13.0〜 本筋 8.1.1 を取り込み。0.14.0〜 限界突破。0.14.1〜 本筋 8.1.4 の見た目。0.15.0〜 本筋 8.2.2、0.16.0〜 本筋 8.3.1 を取り込み。0.16.1〜 全体のHPの倍率 hpScale。0.17.0〜 本筋 8.5.2 を取り込み。0.17.1〜 EXダイスの数値を性能値の表に。0.18.0〜 本筋 8.6.0、0.18.1〜 本筋 8.6.1 を取り込み。0.19.0〜 パープルクラブEX。0.19.1〜 本筋 8.6.2、0.20.0〜 本筋 8.7.0（オンライン協力）、0.20.1〜 本筋 8.7.1、0.21.0〜 本筋 8.8.0、0.22.0〜 本筋 8.9.0、0.22.1〜 本筋 8.9.1、0.22.2〜 本筋 8.9.2、0.23.0〜 本筋 8.10.1 を取り込み。1.1.0〜 本筋 8.11.0（音・PU は最初の召喚のあとから）。1.2.0〜 本筋 8.12.1、1.2.1〜 本筋 8.12.2（伝説の枠の飾り。EXにも）。1.2.2〜 ダイスの描画サイズ 0.75。1.3.0〜 本筋 8.12.7（陰陽 7.1.0・ドラッグの描画）。1.3.1〜 本筋 8.12.7 の差し替え（ドラッグの先読みを控えめに）。1.4.0〜 本筋 9.0.6（プロイベントは入れない）。1.5.0〜 本筋 9.1.3 のプロイベントをエンジンに内蔵（画面からは選べない）。1.5.1〜 本筋 9.1.4（効果音の部品 rdx_audio 1.2.0：オンライン協力のゲストでも鳴る）。1.6.0〜 本筋 9.2.2（プラズマシールドEX・ロイヤル 7.1.0）
-const SIM_VERSION = '1.6.0';      // シミュレータ本体の版。エンジン・仕様を変えたら必ず上げる（REPLAY_GUIDE §6）
+const SIM_NAME = 'AnotherRD';       // アナザーランダムダイス（AIRandomDicesim 6.0.0τ から分岐。0.1.0〜 名前を分けた。0.8.2〜 本筋 7.1.7、0.13.0〜 本筋 8.1.1 を取り込み。0.14.0〜 限界突破。0.14.1〜 本筋 8.1.4 の見た目。0.15.0〜 本筋 8.2.2、0.16.0〜 本筋 8.3.1 を取り込み。0.16.1〜 全体のHPの倍率 hpScale。0.17.0〜 本筋 8.5.2 を取り込み。0.17.1〜 EXダイスの数値を性能値の表に。0.18.0〜 本筋 8.6.0、0.18.1〜 本筋 8.6.1 を取り込み。0.19.0〜 パープルクラブEX。0.19.1〜 本筋 8.6.2、0.20.0〜 本筋 8.7.0（オンライン協力）、0.20.1〜 本筋 8.7.1、0.21.0〜 本筋 8.8.0、0.22.0〜 本筋 8.9.0、0.22.1〜 本筋 8.9.1、0.22.2〜 本筋 8.9.2、0.23.0〜 本筋 8.10.1 を取り込み。1.1.0〜 本筋 8.11.0（音・PU は最初の召喚のあとから）。1.2.0〜 本筋 8.12.1、1.2.1〜 本筋 8.12.2（伝説の枠の飾り。EXにも）。1.2.2〜 ダイスの描画サイズ 0.75。1.3.0〜 本筋 8.12.7（陰陽 7.1.0・ドラッグの描画）。1.3.1〜 本筋 8.12.7 の差し替え（ドラッグの先読みを控えめに）。1.4.0〜 本筋 9.0.6（プロイベントは入れない）。1.5.0〜 本筋 9.1.3 のプロイベントをエンジンに内蔵（画面からは選べない）。1.5.1〜 本筋 9.1.4（効果音の部品 rdx_audio 1.2.0：オンライン協力のゲストでも鳴る）。1.6.0〜 本筋 9.2.2（プラズマシールドEX・ロイヤル 7.1.0）。1.6.1〜 プロイベントの終わりの効果音（効果音の見本 1.3・RD.proOnDone）
+const SIM_VERSION = '1.6.1';      // シミュレータ本体の版。エンジン・仕様を変えたら必ず上げる（REPLAY_GUIDE §6）
 const REPLAY_FORMAT_VERSION = 1;  // リプレイ（記録ファイル）の形式の版（練習 rd-replay）
 const BATTLE_REPLAY_FORMAT_VERSION = 1; // 対戦リプレイ（rd-replay-battle）の形式の版
 const COOP_REPLAY_FORMAT_VERSION = 1;   // 協力リプレイ（rd-replay-coop）の形式の版（8.0.0〜）
@@ -7785,10 +7785,10 @@ function proStart(kind, target) {
   const check = () => {
     if (S.done) return true;
     const hit = kind === 'assassin' ? proYinStars(partner) >= R.goal : kind === 'rta' ? !game.over && proRtaHit(game) : game.over;
-    if (hit) { S.done = true; S.t = time(); }
+    if (hit) { S.done = true; S.t = time(); for (const f of PRO_DONE) { try { f(ctl); } catch (e) { /* 見る側の失敗で試合を止めない */ } } }
     return hit;
   };
-  return {
+  const ctl = {
     kind, name: K.name, better: K.better, match, game, partner,
     // 1ステップ進める（暗殺のプロは前後で相方のダイスを置く）。終わったら true。人の操作・AIの操作はこの外で（ふつうの試合と同じく）
     step(h) { if (S.done) return true; place(); (match || game).step(h); place(); return check(); },
@@ -7799,7 +7799,11 @@ function proStart(kind, target) {
     result() { const r = { kind, done: S.done, t: S.done ? S.t : null, better: K.better, cleared: S.done && !(kind === 'rta' && game.over) };
       if (kind === 'assassin') r.n7 = proYinStars(partner); if (kind === 'recover') r.w = game.wave; return r; },
   };
+  return ctl;
 }
+// 終わったときの合図（1.6.1〜）：RD.proOnDone(f) で登録すると、どのプロイベントでも終わった瞬間に f(進め方) が呼ばれる（画面の効果音 proClear など。試合の中身は変えない）
+const PRO_DONE = [];
+function proOnDone(f) { if (typeof f === 'function' && !PRO_DONE.includes(f)) PRO_DONE.push(f); return f; }
 // 試合を作ってプロイベントをかける（opts.host：協力のホスト。既定 0）
 function proCreate(kind, c, opts) {
   const P = proConfig(kind, c); opts = opts || {};
@@ -7821,7 +7825,7 @@ return { Game, Match, CoopMatch, COOP_DEFAULTS, COOP_LEN, COOP_MERGE, coopBossOr
   LIBS, LIB_MISSING, defineLib, lib, hasLib,
   POOLS, POOL_FORMAT, POOL_FORMAT_VERSION, definePool, normalizePool, poolEntryUsable, pickPoolEntry, poolSide, poolControl, poolEntryFor,
   Recorder, MatchRecorder, replayMatch, engineFingerprint, stateDigest, hash64, SIM_NAME, SIM_VERSION, REPLAY_FORMAT_VERSION, BATTLE_REPLAY_FORMAT_VERSION, COOP_REPLAY_FORMAT_VERSION,
-  PRO_KINDS, PRO_RULES, PRO_FIXES, proConfig, proStart, proCreate, proRtaHit, proYinStars };
+  PRO_KINDS, PRO_RULES, PRO_FIXES, proConfig, proStart, proCreate, proRtaHit, proYinStars, proOnDone };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = RD; // node での検証用
 </script><script>
@@ -14476,9 +14480,9 @@ for (const id of Object.keys(DECKS)) {
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.22.5';
+RD.RELEASE_VERSION = '0.22.6';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
-RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '1.6.0', fp: '3bc5a517f7eb2e91', hash: '9e4e371e2e3edc36' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
+RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '1.6.1', fp: '3bc5a517f7eb2e91', hash: '574e846660bb3c1e' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
 </script>
 <script>
 var RDR_DATA = (typeof RDR_DATA !== 'undefined' && RDR_DATA) || {};
@@ -15420,7 +15424,7 @@ RDR_DATA_FILE('dice_info', { version: '0.4.2', date: '2026-12-17' }, {
 //     音源 teleport.mp3（ユーザーの動画から。頭の無音 0.18秒を切った）。陰陽の極の調和の音を、とあのダイス（ax_omega）でも鳴らす（also）。
 //   0.21.0〜（1.10.0。本筋の見本 1.1・エンジン AnotherRD 1.2.2＝本筋 8.12.0）：暗殺・ix10 の音を、着弾ではなく飛ばした瞬間（合図 skillFired。部品 1.1.0〜）に。
 //     撃った側にも受けた側（協力の相方）にも鳴る。ix10 は着弾が遅れるようになり、着弾の skillLanded が出ないため。プラズマシールドが防いだ音を相手にも（both）。
-RDR_DATA_FILE('se', { version: '1.10.0', date: '2026-12-15' }, {
+RDR_DATA_FILE('se', { version: '1.11.0', date: '2026-12-17' }, {
   defaults: { on: true, vol: 40 },   // 最初の設定：音あり・音量40%（控えめ）
   master: 0.7,                       // 全体の大きさ（音量100%のときの大きさ）
   maxPerSec: 24,                     // 全部の音で1秒に鳴らす上限（これを超えたら鳴らさない）
@@ -15437,6 +15441,10 @@ RDR_DATA_FILE('se', { version: '1.10.0', date: '2026-12-15' }, {
     gem:     { kind: 'synth', synth: 'coin',    freq: 1320, dur: 0.16, vol: 0.4 },    // ダイヤ（ガチャ石）を使う
     alarm:   { kind: 'synth', synth: 'alarm',   freq: 440,  dur: 0.9,  vol: 0.45 },   // デスウェーブ・凶暴化の始まり
     win:     { kind: 'file', src: 'se/win.mp3',   vol: 0.6 },                                   // 勝った（音源 win.mp3）
+    // プロイベントの終わり（相方の陰陽 ★11。1.11.0〜。本筋 9.0.0〜・AnotherRD 1.6.1 の見本 1.3 と同じ場面 proClear）。
+    //   見本の音源 se/pro.mp3 はまだ届いていないので、いまはプログラムの音（伝説のガチャと同じ上がっていく音を、長く高く）。
+    //   音源が届いたら pwa/se/pro.mp3 に置いて { kind: 'file', src: 'se/pro.mp3', vol: 1.0 } にする
+    pro:     { kind: 'synth', synth: 'chimeUp', freq: 1046, dur: 1.2, vol: 0.6 },
     lose:    { kind: 'synth', synth: 'down',    freq: 392,  dur: 0.5,  vol: 0.25 },   // 負けた（控えめ）
     // ---- 0.19.2：ダイスごと・ボス（まずプログラムの音。音源にするときは { kind:'file', src:'se/〇〇.mp3', vol } に書き換える） ----
     assassin:  { kind: 'file', src: 'se/assassin.mp3', vol: 0.87 },                     // 暗殺の着弾（0.19.3〜 音源 Assassin.mp3）
@@ -15477,6 +15485,7 @@ RDR_DATA_FILE('se', { version: '1.10.0', date: '2026-12-15' }, {
     win:      { ev: 'matchEnd',  sound: 'win',     group: 'end', prio: 2, minGap: 2000, maxPerSec: 1, when: 'win' },
     lose:     { ev: 'matchEnd',  sound: 'lose',    group: 'end', prio: 1, minGap: 2000, maxPerSec: 1, when: 'lose' },
     practiceEnd: { ev: 'gameOver', sound: 'lose',  group: 'end', prio: 1, minGap: 2000, maxPerSec: 1, when: 'solo' },
+    proClear: { ev: 'ui:proClear', sound: 'pro',   group: 'end', prio: 3, minGap: 2000, maxPerSec: 1, label: 'プロイベントの終わり（相方の陰陽 ★11）' },   // 1.11.0〜：エンジンの合図 RD.proOnDone（release_se.js が付ける）
     tap:      { ev: 'ui:tap',    sound: 'tap',     group: 'ui', prio: 1, minGap: 50,  maxPerSec: 12 },
     gacha:    { ev: 'ui:gacha',  sound: 'gacha',   group: 'ui', prio: 3, minGap: 100, maxPerSec: 4, blocks: { gem: 800 } },
     gachaL:   { ev: 'ui:gachaL', sound: 'gachaL',  group: 'ui', prio: 4, minGap: 100, maxPerSec: 4, blocks: { gem: 800 } },
@@ -15562,8 +15571,11 @@ RDR_DATA_FILE('bgm', { version: '1.2.0', date: '2026-12-12' }, {
 // 版 1.6.0・2026-12-11。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // versions：新しい版から順に。items は友人に見せる短い文（作業の細かい話は CHANGES_Release に書く）
-RDR_DATA_FILE('changes', { version: '1.37.0', date: '2026-12-17' }, {
+RDR_DATA_FILE('changes', { version: '1.38.0', date: '2026-12-17' }, {
   versions: [
+    { version: '0.22.6', date: '2026-12-17', items: [
+      '🔊 イベントで相方の陰陽が★11個になった瞬間に、クリアの音が鳴るようになりました',
+    ] },
     { version: '0.22.5', date: '2026-12-17', items: [
       '✨ イベントの画面が新しくなりました（記録の段が1本の帯に・報酬に絵・結果の窓にベスト更新の印）',
     ] },
@@ -19772,6 +19784,9 @@ X.attach({
 const R = Object.assign(Object.create(S), { testHtml, testBind });
 if (typeof document === 'undefined') return R;
 
+// プロイベントの終わり（0.22.6〜。エンジン AnotherRD 1.6.1〜 の合図 RD.proOnDone：相方の陰陽が ★11 になった瞬間）。
+//   エンジンの画面も同じ合図に RDX_AUDIO.ui('proClear') を付けるが、リリース版はエンジンの画面の音を止めている（R173）ので、ここで付ける
+if (typeof RD !== 'undefined' && RD.proOnDone) RD.proOnDone(() => { if (S.enabled()) X.ui('proClear'); });
 // ボタンの音（リリース版の画面のボタン）
 document.addEventListener('click', e => { if (!S.enabled()) return; const b = e.target && e.target.closest && e.target.closest('button'); if (b && !b.disabled) X.ui('tap'); }, true);
 // ダイヤ（ガチャ石）を使った：セーブで石が減ったら（ガチャを引いたときはガチャの音が止める）
@@ -26783,6 +26798,8 @@ if(false) try{ /* リリース版 0.21.0〜：音は release_se.js が付ける 
     settingsHost:()=>document.getElementById('nSetHelp'),
     onError:(msg,level)=>console[level==='warn'?'warn':'error']('音のデータ', msg),
   });
+  // プロイベント（エンジン内蔵。1.5.0〜）の終わりの音（1.6.1〜。本筋 9.0.0〜 と同じ場面 proClear・音源 se/pro.mp3）。アナザーの画面からはプロイベントを始められないので、リリース版などが RD.proCreate で始めたときに鳴る
+  if(RD.proOnDone) RD.proOnDone(()=>RDX_AUDIO.ui('proClear'));
 }catch(e){ console.error('音', e); }
 requestAnimationFrame(loop);
 })();
