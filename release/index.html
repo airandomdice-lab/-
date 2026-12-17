@@ -432,7 +432,7 @@ body.nui-on[data-scr="battle"] .n-shell{display:none}
 .n-ddet .cl button{width:40px;height:40px;border-radius:10px;border:none;background:#3a4fe0;color:#fff;font-size:22px;font-weight:900;padding:0}
 .n-ddet .cl button:disabled{background:#9aa3bd}
 .n-ddet select{background:#fff;color:#3a4266;border:1px solid #aab3d6}
-.n-toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:80;background:rgba(0,0,0,.85);color:#fff;font-size:13px;padding:8px 14px;border-radius:10px;max-width:90%;display:none}
+.n-toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:80;background:rgba(0,0,0,.85);color:#fff;font-size:13px;padding:8px 14px;border-radius:10px;max-width:90%;display:none;pointer-events:none} /* 9.1.4〜：案内が召喚ボタンのタップを取らない（リリース版と同じ直し） */
 #nMenu{font-size:20px;min-width:48px;min-height:48px;padding:0}
 /* ---- オンライン対戦（6.0.0β〜） ---- */
 .n-code{font:900 44px/1.1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:4px;text-align:center;color:#3a4fc0;margin:4px 0 6px}
@@ -1163,8 +1163,8 @@ const INIT_CLASS = { N: 1, R: 3, H: 5, L: 7, D: 15 }; // D：デーモン（ア�
 const PU_COST = [0, 100, 200, 400, 700]; // Lv1→2:100 …
 const TRACK_LEN = 12.0;
 const AI_API_VERSION = 1; // 自動操作AIの観測・操作の形式の版（互換が崩れる変更で上げる）
-const SIM_NAME = 'AnotherRD';       // アナザーランダムダイス（AIRandomDicesim 6.0.0τ から分岐。0.1.0〜 名前を分けた。0.8.2〜 本筋 7.1.7、0.13.0〜 本筋 8.1.1 を取り込み。0.14.0〜 限界突破。0.14.1〜 本筋 8.1.4 の見た目。0.15.0〜 本筋 8.2.2、0.16.0〜 本筋 8.3.1 を取り込み。0.16.1〜 全体のHPの倍率 hpScale。0.17.0〜 本筋 8.5.2 を取り込み。0.17.1〜 EXダイスの数値を性能値の表に。0.18.0〜 本筋 8.6.0、0.18.1〜 本筋 8.6.1 を取り込み。0.19.0〜 パープルクラブEX。0.19.1〜 本筋 8.6.2、0.20.0〜 本筋 8.7.0（オンライン協力）、0.20.1〜 本筋 8.7.1、0.21.0〜 本筋 8.8.0、0.22.0〜 本筋 8.9.0、0.22.1〜 本筋 8.9.1、0.22.2〜 本筋 8.9.2、0.23.0〜 本筋 8.10.1 を取り込み。1.1.0〜 本筋 8.11.0（音・PU は最初の召喚のあとから）。1.2.0〜 本筋 8.12.1、1.2.1〜 本筋 8.12.2（伝説の枠の飾り。EXにも）。1.2.2〜 ダイスの描画サイズ 0.75。1.3.0〜 本筋 8.12.7（陰陽 7.1.0・ドラッグの描画）。1.3.1〜 本筋 8.12.7 の差し替え（ドラッグの先読みを控えめに）。1.4.0〜 本筋 9.0.6（プロイベントは入れない）。1.5.0〜 本筋 9.1.3 のプロイベントをエンジンに内蔵（画面からは選べない）
-const SIM_VERSION = '1.5.0';      // シミュレータ本体の版。エンジン・仕様を変えたら必ず上げる（REPLAY_GUIDE §6）
+const SIM_NAME = 'AnotherRD';       // アナザーランダムダイス（AIRandomDicesim 6.0.0τ から分岐。0.1.0〜 名前を分けた。0.8.2〜 本筋 7.1.7、0.13.0〜 本筋 8.1.1 を取り込み。0.14.0〜 限界突破。0.14.1〜 本筋 8.1.4 の見た目。0.15.0〜 本筋 8.2.2、0.16.0〜 本筋 8.3.1 を取り込み。0.16.1〜 全体のHPの倍率 hpScale。0.17.0〜 本筋 8.5.2 を取り込み。0.17.1〜 EXダイスの数値を性能値の表に。0.18.0〜 本筋 8.6.0、0.18.1〜 本筋 8.6.1 を取り込み。0.19.0〜 パープルクラブEX。0.19.1〜 本筋 8.6.2、0.20.0〜 本筋 8.7.0（オンライン協力）、0.20.1〜 本筋 8.7.1、0.21.0〜 本筋 8.8.0、0.22.0〜 本筋 8.9.0、0.22.1〜 本筋 8.9.1、0.22.2〜 本筋 8.9.2、0.23.0〜 本筋 8.10.1 を取り込み。1.1.0〜 本筋 8.11.0（音・PU は最初の召喚のあとから）。1.2.0〜 本筋 8.12.1、1.2.1〜 本筋 8.12.2（伝説の枠の飾り。EXにも）。1.2.2〜 ダイスの描画サイズ 0.75。1.3.0〜 本筋 8.12.7（陰陽 7.1.0・ドラッグの描画）。1.3.1〜 本筋 8.12.7 の差し替え（ドラッグの先読みを控えめに）。1.4.0〜 本筋 9.0.6（プロイベントは入れない）。1.5.0〜 本筋 9.1.3 のプロイベントをエンジンに内蔵（画面からは選べない）。1.5.1〜 本筋 9.1.4（効果音の部品 rdx_audio 1.2.0：オンライン協力のゲストでも鳴る）。1.6.0〜 本筋 9.2.2（プラズマシールドEX・ロイヤル 7.1.0）
+const SIM_VERSION = '1.6.0';      // シミュレータ本体の版。エンジン・仕様を変えたら必ず上げる（REPLAY_GUIDE §6）
 const REPLAY_FORMAT_VERSION = 1;  // リプレイ（記録ファイル）の形式の版（練習 rd-replay）
 const BATTLE_REPLAY_FORMAT_VERSION = 1; // 対戦リプレイ（rd-replay-battle）の形式の版
 const COOP_REPLAY_FORMAT_VERSION = 1;   // 協力リプレイ（rd-replay-coop）の形式の版（8.0.0〜）
@@ -3907,6 +3907,11 @@ defineField('journal', { label: '五番目の航海日記', short: '航海日記
 defineField('plasma', { since: '6.0.5', label: 'プラズマシールド', short: 'プラズマ',
   desc: 'ボススキルと相手の妨害スキルを確率で無効（10%＋0.5%×Lv）。',
   blockSkill(g) { return g.rng() < 0.10 + 0.005 * g.cfg.fieldLv; } });
+// プラズマシールドEX（9.2.0〜、ユーザー指定）：防ぐ確率が 25%＋0.75%×Lv（プラズマの 10%＋0.5%×Lv に 15% を足し、Lv ごとも 0.75% に）。複合（総合環境）だけ（ex）。
+//   防ぐもの・防ぎ方（相手の乱数で判定・防いだら plasmaBlock の演出）はプラズマと同じ
+defineField('plasma_ex', { since: '6.0.5', ex: true, label: 'プラズマシールドEX', short: 'プラズマEX',
+  desc: 'ボススキルと相手の妨害スキルを確率で無効（25%＋0.75%×Lv）。複合だけ。',
+  blockSkill(g) { return g.rng() < 0.25 + 0.0075 * g.cfg.fieldLv; } });
 defineField('colosseum', { since: '6.0.5', label: '最期のコロシアム', short: 'コロシアム', until: '7.1.0', // 7.1.0 からは colosseum_710（5.0.0〜）
   desc: '通路のランダムな位置に砂（中の敵を 20%＋1.5%×Lv 減速）。',
   init(g) { g.vars.sand = { pos: g.rng() * g.trackLen(), r: 0.7, slow: 0.20 + 0.015 * g.cfg.fieldLv }; }, // 砂（通路の設置物）
@@ -4343,17 +4348,24 @@ defineDice('assassin', { name: '暗殺', rar: 'L', color: '#c2398a', atk: [10, 5
   } });
 // ロイヤル：合成した出目nに対し、相手のダイス n〜2n 個（重複なし）の種類を即時に変える（回避不可）
 // ロイヤルの色は見た目だけ（8.1.5〜 くすんだオリーブ金。それまでは金 #c79a2a で祝福と見分けにくかった）
-defineDice('royal',    { name: 'ロイヤル', since: '6.0.5', rar: 'L', color: '#9a8f4c', atk: [50, 20, 20], spd: [1.0, 0], opp: true,
+// 9.2.2〜：本家 7.1.0 からは 'royal_710'（変える数が確定で 2n）。こちらは 7.1.0 より前（until）
+const ROYAL_DEF = extra => Object.assign({ name: 'ロイヤル', rar: 'L', color: '#9a8f4c', atk: [50, 20, 20], spd: [1.0, 0], opp: true,
   desc: '前方。合成すると、相手のダイス n〜2n 個（n＝合成前の出目）の種類を即時に変える。対戦のみ。',
   onMerge(g, m) { g.castOpp('ロイヤル', o => { if (!g.oppBlocked(o, 'ロイヤル')) this.strike(g, o, m.pips); }, { die: this.id, f: 'strike', a: [m.pips], block: true }); },
+  count(g, n) { return n + Math.floor(g.rng() * (n + 1)); }, // 変える数：n〜2n（乱数）
   // 合成した出目nに対し n〜2n 個（重複なし、盤面より多ければ全部）を、同じ出目・相手デッキからランダムな種類に即時変換
   strike(g, o, n) {
-    const k = n + Math.floor(g.rng() * (n + 1));
+    const k = this.count(g, n);
     const vs = g.shuffle(o.diceCells()).slice(0, k);
     for (const i of vs) { const d = o.board[i]; if (o.bubbleBlock(d, '相手のロイヤル')) continue; o.onRemoved(d, 'info'); o.board[i] = o.newDie(o.deckPick(g), d.pips); o.addFx('royalHit', { cell: i }, 0.5); } // 変換されたマスに照準 0.5秒（表示だけ。3.14.0〜、3.14.2〜 0.5秒）
     g.note(`ロイヤル → 相手${vs.length}個の種類を変更（抽選${k}）`);
     o.note(`相手のロイヤル：${vs.length}個の種類が変わった`);
-  } });
+  } }, extra);
+defineDice('royal', ROYAL_DEF({ since: '6.0.5', until: '7.1.0' }));
+// ロイヤル（7.1.0）（9.2.2〜、ユーザー指定）：変える数が確定で 2n（n＝合成前の出目）。乱数は引かない。ほかは同じ
+defineDice('royal_710', ROYAL_DEF({ since: '7.1.0', family: 'royal',
+  desc: '前方。合成すると、相手のダイス 2n 個（n＝合成前の出目）の種類を即時に変える。対戦のみ。',
+  count(g, n) { return 2 * n; } }));
 // 沈黙：合成した出目nの数だけ相手のダイスを沈黙（攻撃・合成不可）。時間 10＋0.25×(クラス−7)＋1×(Lv−1) 秒、重ねると延びる
 defineDice('silence',  { name: '沈黙', since: '6.0.5', rar: 'L', color: '#454a55', atk: [100, 20, 30], spd: [1.0, 0], silT: [10, 0.25, 1], opp: true,
   desc: '前方。合成すると、相手のダイスを出目の数だけ沈黙させる（10秒＋α。重ねると延びる）。対戦のみ。',
@@ -6952,7 +6964,7 @@ if (DICE.bubble) DICE.bubble.coopMerge = function (g, m) {
     P.emit('bubbleOn', { cells: vs, from: g.side });
   });
 };
-if (DICE.royal) DICE.royal.coopMerge = function (g, m) { g.match.cast(g, 'ロイヤル', P => DICE.royal.strike(g, P, m.pips)); };
+for (const R of ['royal', 'royal_710']) if (DICE[R]) DICE[R].coopMerge = function (g, m) { g.match.cast(g, 'ロイヤル', P => DICE[R].strike(g, P, m.pips)); }; // 7.1.0 も同じ（9.2.2〜）
 DICE.ix10.coopMerge = function (g, m) {
   g.match.cast(g, 'ix10', P => {
     const all = P.diceCells().filter(i => !DICE[P.board[i].type].buff);
@@ -14464,9 +14476,9 @@ for (const id of Object.keys(DECKS)) {
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.22.2';
+RD.RELEASE_VERSION = '0.22.5';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
-RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '1.5.0', fp: 'b6e7175ca8beed0a', hash: '700db93f1c6c5a0a' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
+RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '1.6.0', fp: '3bc5a517f7eb2e91', hash: '9e4e371e2e3edc36' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
 </script>
 <script>
 var RDR_DATA = (typeof RDR_DATA !== 'undefined' && RDR_DATA) || {};
@@ -14912,7 +14924,7 @@ RDR_DATA_FILE('shop', { version: '1.2.0', date: '2026-12-15' }, {
 });
 // ---- data/events.js ----
 // ===== リリース版のデータ：イベント（0.22.0〜。「プロイベント_仕様（案）」0.2） =====
-// 版 1.1.0・2026-12-16（1.0.0 は 0.22.0。1.1.0〔0.22.1〕でイベントのカバン bag を足した）。数値と一覧だけを書く（動きは release_event.js）。make_release.py が data/_order.json の順に埋め込む。
+// 版 1.2.1・2026-12-17（1.2.1〔0.22.5〕：画面の飾りのダイス icon。1.0.0 は 0.22.0。1.1.0〔0.22.1〕でイベントのカバン bag を足した。1.2.0〔0.22.4〕：暗殺のプロの開催日・フィールドを選べる〔レベル20〕）。数値と一覧だけを書く（動きは release_event.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 //
 // events：イベントの一覧（上から順にイベントの画面に並べる）。1件の形：
@@ -14930,14 +14942,16 @@ RDR_DATA_FILE('shop', { version: '1.2.0', date: '2026-12-15' }, {
 // bag：イベントのカバン（0.22.1〜。全イベント共通）。ホームのカバン・デッキとは別：
 //   ダイスは獲得できるダイス（ガチャのプール。RDR.bagList）が全部解放されている。EX は使えない。持っている個数・期限付き・特性・スキンは関係ない
 //   cls：レア度ごとのクラス（L 伝説・other それ以外）。crit：クリティカルダメージ＝リリース版の式（基礎＋クラス合計×1クラスあたり）をこのカバンで出す
-//   field・fieldLv：試合のフィールド（'none'＝スキンなし）。deckDefault：はじめのデッキ（セーブの evDeck が空・使えないとき）
-RDR_DATA_FILE('events', { version: '1.1.0', date: '2026-12-16' }, {
-  bag: { cls: { L: 10, other: 15 }, field: 'none', fieldLv: 0, deckDefault: ['assassin', 'joker', 'growth', 'sun', 'moon'] },
+//   field：はじめのフィールド（セーブの evField が空・選べないとき。'none'＝基本）。fieldLv：フィールドのレベル（全部のフィールドがこのレベル）。
+//   fields：選べるフィールド（null ならスキンの一覧 data/skins.js の list ぜんぶ）。deckDefault：はじめのデッキ（セーブの evDeck が空・使えないとき）
+//   開催：start・end は日本時間。状態（これから・開催中・終了）は、アプリを開いたときの時刻で決まり、アプリを閉じるまで変わらない（release_event.js）
+RDR_DATA_FILE('events', { version: '1.2.1', date: '2026-12-17' }, {
+  bag: { cls: { L: 10, other: 15 }, field: 'none', fieldLv: 20, fields: null, deckDefault: ['assassin', 'joker', 'growth', 'sun', 'moon'] },
   events: [
     {
-      id: 'pro_assassin_1', kind: 'assassin', name: '暗殺のプロ',
+      id: 'pro_assassin_1', kind: 'assassin', name: '暗殺のプロ', icon: 'assassin',   // icon：画面の飾りのダイス（0.22.5〜）
       desc: '自分のデッキで協力。相方の盤面は陰陽で埋まり、相方は何もしません。暗殺などで相方の陰陽を出目★（7）にして、★の陰陽が 11 個になるまでの時間をきそいます。短いほどよい記録です。',
-      start: null, end: null,   // 開催日は未定（決まったら日時を入れる）
+      start: '2026-12-18T00:00:00+09:00', end: '2027-01-18T00:00:00+09:00',   // 0.22.4〜：12月18日0時から1月18日0時まで（日本時間）
       time: { better: 'less', goal: '相方の陰陽が出目★で 11 個になるまでの時間' },
       deck: {
         tiers: [
@@ -14958,6 +14972,19 @@ RDR_DATA_FILE('events', { version: '1.1.0', date: '2026-12-16' }, {
       ],
     },
   ],
+});
+// ---- data/player.js ----
+// ===== リリース版のデータ：プレイヤーだけの差し替え・カバンの表示名（0.22.3〜） =====
+// 版 1.0.0・2026-12-17。数値と一覧だけを書く（動きは release_game.js の RDR.playerSwap・fieldName・fieldDesc）。make_release.py が data/_order.json の順に埋め込む。
+// dice・fields：プレイヤー（自分の試合の自分の側。練習・対戦・協力・オンラインの自分・イベント）だけ、試合のときに ID を差し替える。
+//   持ち物・セーブ・デッキの ID はそのまま（カバンには元の ID で出る）。対戦相手・協力の味方 AI・その他プレイヤー以外は元のまま（データの ID を使う）
+//   royal → royal_710：ロイヤル 7.1.0（変える数が確定で 2n。AnotherRD 1.6.0〜）
+//   plasma → plasma_ex：プラズマシールドEX（防ぐ確率 25%＋0.75%×Lv。AnotherRD 1.6.0〜）
+// names：カバンなどに出すフィールドの名前（EX を付けない）。fieldDesc は差し替えたあとのフィールドの説明（「複合だけ。」は外す）
+RDR_DATA_FILE('player', { version: '1.0.0', date: '2026-12-17' }, {
+  dice: { royal: 'royal_710' },
+  fields: { plasma: 'plasma_ex' },
+  names: { ax_purple_ex: 'パープルクラブ', plasma_ex: 'プラズマシールド' },
 });
 // ---- data/catch.js ----
 // ===== リリース版のデータ：ダイスのキャッチフレーズ（0.14.0〜。プロジェクトの「ダイスのキャッチフレーズ」） =====
@@ -15080,7 +15107,7 @@ RDR_DATA_FILE('catch', { version: '1.1.0', date: '2026-12-15' }, {
 //   pu：POWER UP で上がるもの。書いていなければ、st の中で PUごと の値があるものを「名前 +値」で並べる（なければ defaults.puNone）
 //   battle・coop：対戦・協力での違い。どちらも書いていなければ defaults.same
 //   特性：エンジンのダイスの traits（名前・desc）をそのまま出す（ここには書かない）
-RDR_DATA_FILE('dice_info', { version: '0.4.1', date: '2026-12-15' }, {
+RDR_DATA_FILE('dice_info', { version: '0.4.2', date: '2026-12-17' }, {
   defaults: {
     merge: '同じ種類・同じ出目のダイスどうしで合成でき、出目が1つ上のランダムなダイスになる。',
     puNone: 'POWER UPで上がる性能はない。',
@@ -15254,8 +15281,8 @@ RDR_DATA_FILE('dice_info', { version: '0.4.1', date: '2026-12-15' }, {
       st: [['atk', '基本攻撃力', 'atk', ''], ['spd', '攻撃速度', 'spd', 's'], ['tgt', '攻撃対象', '=前方'], ['dmg', '放出の攻撃力', '=基本＋5×Lv×(Lv−1)'], ['boss', '充電の速さ', '=ボス×4・中ボス×2'], ['sp', 'SPが足りないとき', '=30%の速さ']],
       detail: ['充電中は攻撃せず、SPを使って先頭の敵から力を吸い取り、ゲージをためてレベルを上げる。出目が高いほど速い。', '放出中は、レベルで上がった攻撃力で撃つ。', 'レベルは試合のあいだずっと残る。'],
       pu: 'POWER UPのボタンは、充電と放出の切り替えに使う（レベルは充電で上がる）。' },
-    royal: { desc: '合成すると、相手のダイスを何個かまとめて別の種類に変えてしまう。',
-      st: [['atk', '基本攻撃力', 'atk', ''], ['spd', '攻撃速度', 'spd', 's'], ['tgt', '攻撃対象', '=前方'], ['opp', '変える数', '=出目〜出目×2個']],
+    royal: { desc: '合成すると、相手のダイスを出目の2倍の数だけまとめて別の種類に変えてしまう。',   // 0.22.3〜：プレイヤーのロイヤルは 7.1.0（royal_710。変える数が確定で 2n。data/player.js）
+      st: [['atk', '基本攻撃力', 'atk', ''], ['spd', '攻撃速度', 'spd', 's'], ['tgt', '攻撃対象', '=前方'], ['opp', '変える数', '=出目×2個']],
       detail: ['変えられたダイスは、出目はそのままで種類だけ変わる。', 'バブルのダイスには防がれる。'],
       merge: '合成すると、ふつうの合成に加えて相手のダイスの種類を変える。',
       battle: '対戦では、相手のダイスを変える。', coop: '協力では、相方のダイスの種類を変える。' },
@@ -15535,8 +15562,21 @@ RDR_DATA_FILE('bgm', { version: '1.2.0', date: '2026-12-12' }, {
 // 版 1.6.0・2026-12-11。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // versions：新しい版から順に。items は友人に見せる短い文（作業の細かい話は CHANGES_Release に書く）
-RDR_DATA_FILE('changes', { version: '1.34.0', date: '2026-12-16' }, {
+RDR_DATA_FILE('changes', { version: '1.37.0', date: '2026-12-17' }, {
   versions: [
+    { version: '0.22.5', date: '2026-12-17', items: [
+      '✨ イベントの画面が新しくなりました（記録の段が1本の帯に・報酬に絵・結果の窓にベスト更新の印）',
+    ] },
+    { version: '0.22.4', date: '2026-12-17', items: [
+      '🗡 イベント「暗殺のプロ」は 12月18日 0時〜1月18日 0時です（イベントのタブから挑戦できます）',
+      '🎉 イベントのフィールドを選べるようになりました（どのフィールドもレベル20）',
+      '⏰ イベントの始まりと終わりは、アプリを開き直したときに切り替わります（遊んでいる途中で終わることはありません）',
+    ] },
+    { version: '0.22.3', date: '2026-12-17', items: [
+      '👑 ロイヤル：合成したときに種類を変える相手のダイスの数が、いつも出目の2倍になりました',
+      '🛡 プラズマシールド：ボススキルと相手の妨害を防ぐ確率が上がりました（25%＋0.75%×Lv）',
+      '⚠ オンラインは2人とも 0.22.3 に更新してください（前の版の人とはつながりません）',
+    ] },
     { version: '0.22.1', date: '2026-12-16', items: [
       '🎉 イベントは、イベントの画面で組む「イベントのデッキ」で遊びます（ホームのデッキとは別）。全部のダイスが使えて、伝説はクラス10・ほかはクラス15です（EX は使えません）',
       '🔮 光のプリズムのフィールドの見た目が新しくなりました（オーロラの空と水晶）',
@@ -15899,7 +15939,7 @@ RDR_DATA_FILE('ai_files', { version: '1.2.0', date: '2026-12-12' }, { list:
 const SAVE = (function () {
 'use strict';
 const KEY = 'rdr_save', KEY_BROKEN = 'rdr_save_broken', KEY_PREV = 'rdr_save_prev';
-const FORMAT = 13;                // 保存の形の版（中身の形を変えたら上げて、MIGRATIONS に直し方を足す。tools/fixtures に見本を足す）。2：連勝数 streak（0.7.0）。3：フィールドスキン skins（0.9.0）。4：shop・bag・rank・gachaLog・seenVersion（0.12.0）。5：bag.useTemp（0.13.0）。6：traits（0.14.0）。7：楽園・パープルクラブのスキンを新しい版のIDに読み替え（0.15.0）。8：chaos・rewards・exBag、楽園の受け取りの記録を skin_t9500 にも（0.16.0）。9：settings（効果音の入り切り・音量。0.19.0）。10：settings.bgm（音楽の入り切り・音量・ホームの曲。0.19.1）。11：paidCoop（報酬を払ったオンライン協力の試合 start.id。0.19.4）。12：events（イベントの記録・共通の報酬の受け取り。0.22.0）。13：evDeck（イベントのデッキ。ホームのデッキとは別。0.22.1）
+const FORMAT = 14;                // 保存の形の版（中身の形を変えたら上げて、MIGRATIONS に直し方を足す。tools/fixtures に見本を足す）。2：連勝数 streak（0.7.0）。3：フィールドスキン skins（0.9.0）。4：shop・bag・rank・gachaLog・seenVersion（0.12.0）。5：bag.useTemp（0.13.0）。6：traits（0.14.0）。7：楽園・パープルクラブのスキンを新しい版のIDに読み替え（0.15.0）。8：chaos・rewards・exBag、楽園の受け取りの記録を skin_t9500 にも（0.16.0）。9：settings（効果音の入り切り・音量。0.19.0）。10：settings.bgm（音楽の入り切り・音量・ホームの曲。0.19.1）。11：paidCoop（報酬を払ったオンライン協力の試合 start.id。0.19.4）。12：events（イベントの記録・共通の報酬の受け取り。0.22.0）。13：evDeck（イベントのデッキ。ホームのデッキとは別。0.22.1）。14：evField（イベントのフィールド。0.22.4）
 const CODE_FORMAT = 1;            // セーブコードの形式の版
 const CODE_PREFIX = 'RDR-';
 const SECRET = 'rdr•another-random-dice•release•save';   // 検査値の鍵（変えると今までのコードが読めなくなる）
@@ -15946,6 +15986,8 @@ const MIGRATIONS = {
   11: d => { d.events = {}; return d; },
   // 版12 → 版13（0.22.1）：イベントのデッキ evDeck（イベントのカバンで組む。ホームのデッキとは別。空なら data/events.js の最初のデッキ）
   12: d => { d.evDeck = []; return d; },
+  // 版13 → 版14（0.22.4）：イベントのフィールド evField（イベントの画面で選ぶ。レベルは 20。空なら data/events.js の bag.field）
+  13: d => { d.evField = ''; return d; },
 };
 
 const now = () => Date.now();
@@ -16085,6 +16127,7 @@ function fresh() {
     settings: freshSettings(),    // 好みの設定（0.19.0〜。効果音 se。0.19.1〜 音楽 bgm）
     paidCoop: [],                 // 報酬を払ったオンライン協力の試合の start.id（0.19.4〜。新しい順に PAID_MAX まで）
     events: {},                   // イベントの記録（0.22.0〜）
+    evField: '',                  // イベントのフィールド（0.22.4〜。スキンの ID。空なら data/events.js の bag.field。レベルはいつも 20）
     evDeck: [],                   // イベントのデッキ（0.22.1〜。ダイスID 5つ。ホームのデッキとは別。空なら data/events.js の最初のデッキ）
     seenVersion: '',              // 最後に見た本体の版（0.12.0〜。変更点を1回だけ出す。空なら初めて遊ぶ人）
   };
@@ -16117,6 +16160,7 @@ function normalize(d) {
   r.shop = normShop(o.shop); r.bag = normBag(o.bag); r.rank = normRank(o.rank); r.gachaLog = normGachaLog(o.gachaLog);
   r.seenVersion = str(o.seenVersion, '', 32);
   r.chaos = normChaos(o.chaos); r.rewards = normRewards(o.rewards); r.exBag = normExBag(o.exBag); r.settings = normSettings(o.settings); r.paidCoop = normPaid(o.paidCoop); r.events = normEvents(o.events);
+  r.evField = typeof o.evField === 'string' && o.evField.length <= 64 ? o.evField : '';   // 中身（選べるフィールドか）は release_event.js が見る
   r.evDeck = Array.isArray(o.evDeck) ? [...new Set(o.evDeck.filter(x => typeof x === 'string' && x && x.length <= 64))].slice(0, 5) : [];   // 中身（カバンにあるか・系統の重なり）は release_event.js が見る
   r.traits = {}; const tr = isObj(o.traits) ? o.traits : {};
   for (const k of Object.keys(tr)) { const L = arr(tr[k]).filter(x => typeof x === 'string').slice(0, 8); if (L.length) r.traits[String(k).slice(0, 64)] = [...new Set(L)]; }
@@ -16720,6 +16764,26 @@ function coopFirstInfo(d) {
   return { best: (d.coop && d.coop.best) | 0, plays: (d.coop && d.coop.plays) | 0, got, total, next: list.find(x => !x.done) || null, list };
 }
 // オンライン協力（0.17.0〜）：自分のデッキに期限付きダイス・EX が入っているか（その人だけ報酬なし）
+// ---- プレイヤーだけの差し替え（0.22.3〜。data/player.js）：自分の側の試合の設定だけ、ダイス・フィールドの ID を差し替える ----
+//   持ち物・セーブ・デッキの ID はそのまま。対戦相手・協力の味方 AI などは元のまま（データの ID を使い、ここを通らない）
+const PSW = () => (typeof RDR_DATA !== 'undefined' && RDR_DATA.player) || {};
+function playerDie(t) { const m = PSW().dice || {}, R = E(); return m[t] && R && R.DICE[m[t]] ? m[t] : t; }
+function playerField(f) { const m = PSW().fields || {}, R = E(); return m[f] && R && R.FIELDS[m[f]] ? m[f] : f; }
+// 試合の設定（自分の側。readCfg・onlMySide・イベントの cfg）を書き換えて返す。何度通しても同じ（差し替えたあとの ID は表にない）
+function playerSwap(cfg) {
+  if (!cfg) return cfg;
+  if (Array.isArray(cfg.deck)) {
+    const rekey = o => { if (!o || typeof o !== 'object') return o; const r = {}; for (const k of Object.keys(o)) r[playerDie(k)] = o[k]; return r; };
+    cfg.deck = cfg.deck.map(playerDie);
+    for (const k of ['cls', 'startLv', 'traits', 'lv']) if (cfg[k]) cfg[k] = rekey(cfg[k]);
+  }
+  if (cfg.field) cfg.field = playerField(cfg.field);
+  return cfg;
+}
+// フィールドの表示名（カバン・スキン・報酬）：data/player.js の names（EX を付けない）。なければエンジンの名前（「（7.1.0）」などは外す）
+function fieldName(f) { const n = (PSW().names || {})[f], F = E() && E().FIELDS[f]; return n || (F ? F.label.replace(/^なし（(.*)）$/, '$1').replace(/（.*$/, '') : f); }
+// フィールドの説明（カバン）：プレイヤーが試合で使う版（差し替えたあと）の説明。「複合だけ。」は外す
+function fieldDesc(f) { const F = E() && E().FIELDS[playerField(f)]; return F ? String(F.desc || '').replace(/\s*複合だけ。/, '') : ''; }
 function deckNoReward(deck) { deck = deck || []; return deckUsesTemp(deck) || deck.some(t => E().DICE[t] && E().DICE[t].ex); }
 // ウェーブ初達成報酬（0.11.0〜）：報酬のあるウェーブの一覧 [{ wave, gems }]
 function firstTable(mode) {
@@ -17332,7 +17396,7 @@ return { b4Name, roadSteps, rewardState, pendingRewards, syncReady, ensureReady,
   CONFIG, DATA, TUNE, CHECK, BANDS, bandFor, poolList, pickEntry, sourceFor, pickForced, settleLevels, deathWaveFor, validateData, setClock, now, rawNow, pickupNow, pickupWeek, pickupOn, catchOf, drawPickupBonus, traitList, traitUnlocked, traitReady, canUnlockTrait, unlockTrait, traitFor, grantTrophyItems, ensureTrophyItems, itemCapClass, applyDiceOverrides, tempOf, activeTemps, upOf, canUse, usingTemp, playCls, deckUsesTemp, noReward, pickW, RARS, RAR_NAME, pools, rarityOf, obtainable, allIds, owned, cls, unlockCls, needFor, progress, isMax, give, crit, critOf,
   starterIds, starterDice, ensureStarter, legendPool, legendTarget, trophyClassOf, grantTrophyRewards, effRates, canPull, pull, summarize, drawLegends, simulate, drawsFor, fixDeck, deckOk, bagList, coopReward, coopRewardByStats, payCoop,
   streakBonus, applyBattle, payBattle, curTc, hpScaleFor, bandOf, randomDeck, makeOpponent, oppParts, compose, pickFor, deckLists, KIND_LABEL,
-  rankOf, tcInfo, firstTable, payFirst, coopFirstInfo, deckNoReward, trophyCap, capNextClass, dicePoint, deckPoint, myDeckPoint, spreadCls, spreadCrit, distWeight, pickByDistance, coopBand, coopRandomDeck, makeCoopMate, COOP_LABEL, skinList, skinCap, skinOwned, skinLevel, skinPlayLevel, canBuySkin, buySkin, canLevelUpSkin, levelUpSkin, skinSel, setSkinSel, setBlessLv, grantSkinRewards, ensureSkinRewards, bossListFor };
+  rankOf, tcInfo, firstTable, payFirst, coopFirstInfo, deckNoReward, playerDie, playerField, playerSwap, fieldName, fieldDesc, trophyCap, capNextClass, dicePoint, deckPoint, myDeckPoint, spreadCls, spreadCrit, distWeight, pickByDistance, coopBand, coopRandomDeck, makeCoopMate, COOP_LABEL, skinList, skinCap, skinOwned, skinLevel, skinPlayLevel, canBuySkin, buySkin, canLevelUpSkin, levelUpSkin, skinSel, setSkinSel, setBlessLv, grantSkinRewards, ensureSkinRewards, bossListFor };
 })();
 if (typeof module !== 'undefined' && module.exports && typeof document === 'undefined' && typeof window === 'undefined') module.exports = RDR; // node での検証用
 if (typeof RD !== 'undefined') RD.RDR = RDR;
@@ -17636,7 +17700,7 @@ window.RDR_OPP = {
   },
 };
 // フィールドスキン（0.9.0〜）：カバンの「フィールド」の中身。画面の nRenderBag から呼ぶ
-const FN = id => { const F = RD.FIELDS[id]; return F ? F.label.replace(/^なし（(.*)）$/, '$1').replace(/（.*$/, '') : id; };
+const FN = id => RDR.fieldName(id);   // 0.22.3〜：data/player.js の names（パープル・プラズマに EX を付けない）
 window.RDR_SKIN = {
   // デッキの選んでいるスキンを、持っているものにそろえる（持っていなければ基本）
   sync(decks) { let ch = false; (decks || []).forEach((D, i) => { const f = RDR.skinSel(i); if (D && D.field !== f) { D.field = f; ch = true; } }); return ch; },
@@ -18790,7 +18854,7 @@ async function buyUI(i) {
 }
 function gotCell(g) {
   if (g.kind === 'gems') return `<div class="rR">${IC('gems')}ガチャ石 ${f(g.n)}</div>`;
-  if (g.kind === 'skin') return `<div class="rL">${IC('skin')}<br>フィールドスキン<br>${esc((RD.FIELDS[g.id] && RD.FIELDS[g.id].label || g.id).replace(/（.*$/, ''))}${g.isNew ? '<br>NEW！' : ''}</div>`;   // 0.16.0〜：トロフィーの道の楽園
+  if (g.kind === 'skin') return `<div class="rL">${IC('skin')}<br>フィールドスキン<br>${esc(RDR.fieldName ? RDR.fieldName(g.id) : (RD.FIELDS[g.id] && RD.FIELDS[g.id].label || g.id).replace(/（.*$/, ''))}${g.isNew ? '<br>NEW！' : ''}</div>`;   // 0.16.0〜：トロフィーの道の楽園
   if (g.kind === 'stone') return `<div class="r${g.rar}"><span class="em">${stoneEm(g.rar)}</span>${RNAME[g.rar]}の原石 ×${g.n}</div>`;
   if (g.kind === 'classUp') return `<div class="rH"><span class="em">${IC('classUp')}</span>クラスアップ原石 ×${g.n}</div>`;
   if (g.kind === 'temp') return `<div class="r${SH.isEx(g.id) ? 'X' : 'L'}"><canvas data-t="${esc(g.id)}"></canvas><br>⏳ ${esc(DN(g.id))}<br>クラス${g.cls}</div>`;
@@ -19940,7 +20004,7 @@ if (typeof module !== 'undefined' && module.exports && typeof document === 'unde
 //   - 日にち未定（start・end が null）のイベントは、#rdrtest で開いたときだけ出して遊べる（テスト。記録・報酬は本物のセーブに入る）。
 const RDR_EVENT = (function () {
 'use strict';
-const VERSION = '1.1.0';   // 1.1.0（0.22.1）：イベントのカバン・デッキ
+const VERSION = '1.2.0';   // 1.2.0（0.22.4）：フィールドを選べる（レベル20）・状態はアプリを開いたときの時刻で決める   // 1.1.0（0.22.1）：イベントのカバン・デッキ
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 const E = () => (typeof RD !== 'undefined' ? RD : null);
 const S = () => SAVE.get();
@@ -19953,7 +20017,10 @@ const tOf = s => { if (s == null || s === '') return null; const t = Date.parse(
 
 // ---------- イベントの状態 ----------
 // 'undated'（日にち未定：テストだけ）・'soon'（これから）・'open'（開催中）・'ended'（終わった）
-function status(ev, t) { const a = tOf(ev.start), b = tOf(ev.end); if (a == null || b == null) return 'undated'; t = t == null ? now() : t; return t < a ? 'soon' : t < b ? 'open' : 'ended'; }
+// 0.22.4〜：イベントの状態は、アプリを開いたときの時刻（T0）で決める。アプリを閉じるまで変わらない（開催の時刻が来ても始まらない・終わりの時刻が来ても終わらない）
+let T0 = now();
+const sessionNow = () => T0;
+function status(ev, t) { const a = tOf(ev.start), b = tOf(ev.end); if (a == null || b == null) return 'undated'; t = t == null ? T0 : t; return t < a ? 'soon' : t < b ? 'open' : 'ended'; }
 const playable = (ev, t) => { const st = status(ev, t); return (st === 'open' || (st === 'undated' && testOn())) && !!kindOf(ev) && !(kindOf(ev) || {}).soon; };
 const visible = (ev, t) => status(ev, t) !== 'undated' || testOn();
 // 共通の報酬を受け取れるか（開催中。日にち未定はテストのときだけ）
@@ -20012,6 +20079,12 @@ function setDeck(a) { if (!deckOk(a)) return false; SAVE.update(d => { d.evDeck 
 function place(k, t) { const a = deck(); if (!inBag(t) || k < 0 || k > 4) return false; const j = a.findIndex(x => fam(x) === fam(t));
   if (j === k) return true; if (j >= 0) a[j] = a[k]; a[k] = t; return setDeck(a); }
 
+// ---------- イベントのフィールド（0.22.4〜。レベルはいつも bag.fieldLv＝20） ----------
+function fieldList() { const B = BAG(), R = E(), L = Array.isArray(B.fields) ? B.fields : ((RDR.CONFIG.skins || {}).list || ['none']); return L.filter(f => R.FIELDS[f]); }
+function field(d) { d = d || S(); const L = fieldList(), B = BAG(); return L.includes(d.evField) ? d.evField : L.includes(B.field) ? B.field : L[0]; }
+function setField(f) { if (!fieldList().includes(f)) return false; SAVE.update(d => { d.evField = f; }); return true; }
+const fieldLv = () => { const v = BAG().fieldLv; return v == null ? 20 : v | 0; };
+
 // ---------- 記録（セーブ） ----------
 function evRec(d, id) { const ev = d.events || (d.events = {}); return ev[id] || (ev[id] = { best: null, bestDeck: '', plays: 0, decks: {}, common: {} }); }
 function recOf(id, d) { d = d || S(); return (d.events && d.events[id]) || { best: null, bestDeck: '', plays: 0, decks: {}, common: {} }; }
@@ -20060,12 +20133,13 @@ function make(cfg, id) {
   const ev = byId(id || cur), R = E(), B = BAG(), dk = deck();
   // 0.22.1〜：デッキ・クラス・クリダメ・フィールドはイベントのカバンから（ホームのデッキ・持ち物・特性・スキン・期限付きは使わない）
   cfg = Object.assign({}, cfg, { deck: dk.slice(), cls: Object.fromEntries(dk.map(t => [t, clsOf(t)])), startLv: Object.fromEntries(dk.map(t => [t, 1])), traits: {},
-    cd: critOf(), field: B.field || 'none', fieldLv: B.fieldLv | 0 });
+    cd: critOf(), field: field(), fieldLv: fieldLv() });   // 0.22.4〜：フィールドはイベントの画面で選んだもの（レベル 20）
   delete cfg._rdrNoReward;
+  if (RDR.playerSwap) RDR.playerSwap(cfg);   // 0.22.3〜：プレイヤーだけの差し替え（ロイヤル → 7.1.0 など。記録のデッキは元の ID のまま）
   const P = R.proConfig(ev.kind, cfg), M = new R.CoopMatch({ cfg: P.cfg, sides: [{}, P.partner], seed: P.cfg.seed, host: 0 });
   const PS = R.proStart(ev.kind, M), step0 = M.step.bind(M);
   M.step = h => { if (M.over) return; PS.place(); step0(h); if (M.over) return; PS.place(); if (PS.check() && !M.over) M.finish(false); };
-  M._rdrEvent = { id: ev.id, kind: ev.kind, P: PS, deck: dk.slice(), startedAt: now(), noReward: false, result: null };   // noReward：イベントのカバンには期限付き・EX がないので、いつも false
+  M._rdrEvent = { id: ev.id, kind: ev.kind, P: PS, deck: dk.slice(), startedAt: T0, noReward: false, result: null };   // noReward：イベントのカバンには期限付き・EX がないので、いつも false
   return M;
 }
 // 試合が終わったら1回だけ：記録・デッキの報酬。返す：{ done, t, n7, noReward, rec（recordInto の結果）, closed }
@@ -20084,7 +20158,8 @@ function finish(M, rnd) {
 function check() {
   const err = [], ids = new Set(), R = E(), B = BAG();
   if (R) { const dd = B.deckDefault || []; if (!(dd.length === 5 && dd.every(t => R.DICE[t] && !R.DICE[t].ex) && new Set(dd.map(t => R.aiType(t))).size === 5)) err.push('イベントのカバン：はじめのデッキ（bag.deckDefault）は EX でないダイス 5 つ・系統の重なりなし');
-    if (B.field && B.field !== 'none' && !R.FIELDS[B.field]) err.push(`イベントのカバン：フィールド「${B.field}」がない`); }
+    if (B.field && !fieldList().includes(B.field)) err.push(`イベントのカバン：はじめのフィールド「${B.field}」が選べるフィールドにない`);
+    if (Array.isArray(B.fields)) for (const f of B.fields) if (!R.FIELDS[f]) err.push(`イベントのカバン：フィールド「${f}」がない`); }
   for (const ev of events()) {
     if (!ev.id || ids.has(ev.id)) err.push(`イベント：id「${ev.id}」がない・重なっている`); ids.add(ev.id);
     if (!R || !(R.PRO_KINDS || []).some(k => k.id === ev.kind)) err.push(`イベント ${ev.id}：種類「${ev.kind}」はエンジンのプロイベントにない`);
@@ -20099,7 +20174,7 @@ function check() {
 }
 const ERRORS = check();
 
-return { VERSION, ERRORS, check, events, byId, bagIds, inBag, clsOf, critOf, deck, setDeck, place, deckOk, status, playable, visible, claimOpen, deckKey, fmtT, fmtS, deckTiers, deckPay, nextTier, recOf, record, recordInto, grant,
+return { VERSION, ERRORS, check, events, byId, sessionNow, fieldList, field, setField, fieldLv, _setSession(t) { T0 = t == null ? now() : t; }, bagIds, inBag, clsOf, critOf, deck, setDeck, place, deckOk, status, playable, visible, claimOpen, deckKey, fmtT, fmtS, deckTiers, deckPay, nextTier, recOf, record, recordInto, grant,
   commonList, claimCommon, claimAll, active, make, finish, get cur() { return cur; }, set cur(v) { cur = v; }, _setTest(f) { testOn = f; } };
 })();
 if (typeof module !== 'undefined' && module.exports && typeof document === 'undefined') module.exports = RDR_EVENT;
@@ -20121,24 +20196,61 @@ const icon = (c, id) => { try { if (window.RDUI) window.RDUI.iconDie(c, id); } c
 const toast = m => { const t = $('nToast'); if (!t) return; t.textContent = m; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => { t.style.display = 'none'; }, 2600); };
 const CSS = `
 #nEvent{padding-bottom:96px;color:#e8ebff}
-.ev-h{font-size:20px;font-weight:900;margin:6px 2px 10px;display:flex;align-items:center;gap:8px}
-.ev-none{background:rgba(8,10,34,.55);border:2px dashed #4a58c8;border-radius:16px;padding:22px 14px;text-align:center;color:#c9d0ff;line-height:1.7}
-.ev-none b{display:block;font-size:17px;color:#fff;margin-bottom:4px}
-.ev-card{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:0 0 10px;padding:10px 12px;border-radius:16px;border:2px solid #ff6b85;background:linear-gradient(110deg,#4a1030,#26308f);color:#fff}
-.ev-card.ended{border-color:#6a7090;background:linear-gradient(110deg,#2a2e48,#1c2050);opacity:.85}.ev-card.soon{border-color:#5fd3ff}
-.ev-card .em{font-size:38px;flex:none}.ev-card .tx{flex:1;min-width:0}.ev-card b{display:block;font-size:17px}.ev-card small{display:block;font-size:12px;color:#ffd0dc}
-.ev-card .ar{font-size:24px;font-weight:900;color:#ffd66b}
-.ev-badge{display:inline-block;font-size:11px;font-weight:900;border-radius:8px;padding:1px 7px;margin-left:6px;vertical-align:2px;background:#e0475b;color:#fff}
-.ev-badge.soon{background:#1f8fd8}.ev-badge.ended{background:#6a7090}.ev-badge.test{background:#ff8a65}
-.ev-back{border:none;background:#2a3290;color:#fff;border-radius:10px;padding:6px 12px;font-weight:900}
-.ev-top{position:relative;border-radius:18px;padding:12px;background:radial-gradient(120% 90% at 50% 0%,#c0306e 0%,#5a1040 55%,#1c1050 100%);border:2px solid #ffd66b;margin-bottom:10px}
-.ev-top .nm{font-size:22px;font-weight:900;text-shadow:0 2px 0 #0006}.ev-top .pd{font-size:12px;color:#ffe9f4;margin-top:2px}
-.ev-top .ds{font-size:12.5px;line-height:1.6;color:#ffe9f4;margin-top:6px}
-.ev-best{display:flex;gap:6px;margin-top:8px}.ev-best div{flex:1;background:rgba(0,0,0,.3);border-radius:10px;padding:5px;text-align:center}
-.ev-best small{display:block;font-size:10.5px;color:#ffd0dc}.ev-best b{font-size:19px}
-.ev-me{background:rgba(8,10,34,.55);border-radius:14px;padding:8px 10px;margin-bottom:10px}
+@keyframes evShine{0%{transform:translateX(-120%) skewX(-20deg)}55%,100%{transform:translateX(320%) skewX(-20deg)}}
+@keyframes evPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,214,107,.55)}50%{box-shadow:0 0 0 7px rgba(255,214,107,0)}}
+@keyframes evGlow{0%,100%{filter:drop-shadow(0 0 6px rgba(255,120,200,.7))}50%{filter:drop-shadow(0 0 16px rgba(255,214,107,.95))}}
+@keyframes evTwinkle{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1.15)}}
+@keyframes evBorder{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+@keyframes evPop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.12);opacity:1}100%{transform:scale(1)}}
+.ev-h{font-size:22px;font-weight:900;margin:6px 2px 12px;display:flex;align-items:center;gap:8px;letter-spacing:.04em;text-shadow:0 2px 0 #0008,0 0 14px #ff7ab888}
+.ev-gold{background:linear-gradient(180deg,#fff7d1 0%,#ffd66b 45%,#e59a1b 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ev-frame{position:relative;border-radius:20px;padding:2px;background:linear-gradient(90deg,#ffd66b,#ff7ab8,#8a7dff,#5fd3ff,#ffd66b);background-size:200% 100%;animation:evBorder 6s linear infinite}
+.ev-frame>.in{position:relative;border-radius:18px;overflow:hidden}
+.ev-shine{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit}
+.ev-shine::after{content:'';position:absolute;top:-20%;bottom:-20%;width:30%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);animation:evShine 4.2s ease-in-out infinite}
+.ev-spark{position:absolute;color:#fff6c8;font-size:12px;pointer-events:none;animation:evTwinkle 2.4s ease-in-out infinite;text-shadow:0 0 8px #ffd66b}
+.ev-none{position:relative;background:radial-gradient(120% 100% at 50% 0%,#2a2f7a,#10133a);border:2px solid #3a46b0;border-radius:18px;padding:24px 14px;text-align:center;color:#c9d0ff;line-height:1.7;overflow:hidden}
+.ev-none .mo{font-size:40px;display:block;margin-bottom:4px;filter:drop-shadow(0 0 10px #8fa0ff)}
+.ev-none b{display:block;font-size:17px;color:#fff;margin-bottom:2px}
+.ev-card{display:block;width:100%;text-align:left;margin:0 0 12px;padding:0;border:none;background:none;color:#fff}
+.ev-card .in{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 10px;background:radial-gradient(140% 120% at 0% 0%,#c0306e 0%,#5a1040 45%,#1c1a6a 100%)}
+.ev-card.soon .in{background:radial-gradient(140% 120% at 0% 0%,#1f8fd8 0%,#1c3a8a 45%,#16185a 100%)}
+.ev-card.ended .ev-frame{background:#4a5080;animation:none}.ev-card.ended .in{background:linear-gradient(110deg,#2a2e48,#1c2050);filter:saturate(.6)}
+.ev-ic{position:relative;flex:none;width:70px;height:70px;border-radius:18px;background:radial-gradient(circle,#fff3 0%,#fff0 70%);display:flex;align-items:center;justify-content:center}
+.ev-ic canvas{width:62px;height:62px;background:none;animation:evGlow 2.6s ease-in-out infinite}
+.ev-ic.big{width:96px;height:96px}.ev-ic.big canvas{width:88px;height:88px}
+.ev-card .tx{flex:1;min-width:0}.ev-card .nm{display:block;font-size:20px;font-weight:900;text-shadow:0 2px 0 #0007}
+.ev-card small{display:block;font-size:12px;color:#ffe2ec;margin-top:2px}.ev-card.soon small{color:#d6ecff}
+.ev-card .ar{font-size:28px;font-weight:900;color:#ffd66b;text-shadow:0 0 10px #ffd66b}
+.ev-pill{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:900;border-radius:20px;padding:2px 9px;background:rgba(0,0,0,.35);border:1px solid #ffffff40;color:#fff;margin-top:5px}
+.ev-pill.gold{background:linear-gradient(#ffe27a,#f0a62a);color:#5a3a00;border-color:#fff7d1;animation:evPulse 2s ease-in-out infinite}
+.ev-pill.time{background:rgba(255,255,255,.12)}
+.ev-badge{display:inline-block;font-size:11px;font-weight:900;border-radius:8px;padding:2px 8px;margin-left:6px;vertical-align:3px;background:linear-gradient(#ff6b85,#d0304b);color:#fff;box-shadow:0 0 10px #ff6b8599}
+.ev-badge.soon{background:linear-gradient(#5fc8ff,#1f7fd0);box-shadow:0 0 10px #5fc8ff88}.ev-badge.ended{background:#6a7090;box-shadow:none}.ev-badge.test{background:#ff8a65}
+.ev-back{border:none;background:rgba(255,255,255,.12);color:#fff;border-radius:12px;padding:7px 14px;font-weight:900;font-size:14px;border:1px solid #ffffff30}
+.ev-top{margin-bottom:12px}
+.ev-top .in{padding:14px 12px 12px;background:radial-gradient(130% 100% at 20% 0%,#e0478a 0%,#6a1250 40%,#1c1050 100%)}
+.ev-top .hd{display:flex;align-items:center;gap:10px}
+.ev-top .nm{font-size:26px;font-weight:900;line-height:1.15;filter:drop-shadow(0 2px 0 #0008)}
+.ev-top .pd{font-size:12px;color:#ffe9f4;margin-top:4px}
+.ev-top details{margin-top:8px;font-size:12.5px;line-height:1.6;color:#ffe9f4;background:rgba(0,0,0,.22);border-radius:10px;padding:5px 9px}
+.ev-top summary{font-weight:900;cursor:pointer;color:#fff}
+.ev-best{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:6px;margin-top:10px}
+.ev-best div{background:rgba(0,0,0,.32);border:1px solid #ffffff22;border-radius:12px;padding:6px 4px;text-align:center}
+.ev-best div.m{background:linear-gradient(160deg,rgba(255,214,107,.28),rgba(0,0,0,.35));border-color:#ffd66b88}
+.ev-best small{display:block;font-size:10.5px;color:#ffd0dc}.ev-best b{font-size:20px}.ev-best .m b{font-size:26px}
+.ev-me{position:relative;background:linear-gradient(180deg,rgba(40,48,140,.7),rgba(10,12,40,.75));border:1px solid #5a68d8;border-radius:16px;padding:10px;margin-bottom:12px}
+.ev-me .t{font-weight:900;margin-bottom:6px;display:flex;align-items:center;gap:6px}.ev-me .t small{font-weight:700;color:#aab2e8;font-size:11px}
+.ev-rules{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.ev-rules span{font-size:10.5px;font-weight:900;border-radius:8px;padding:2px 7px;background:rgba(255,255,255,.1);color:#dfe4ff;border:1px solid #ffffff22}
+.ev-rules span.k{background:rgba(255,214,107,.18);border-color:#ffd66b66;color:#ffe9a8}
+.ev-fld{display:flex;align-items:center;gap:8px;width:100%;margin-top:8px;border:2px solid #5a68d8;border-radius:12px;background:rgba(255,255,255,.08);color:#fff;padding:5px 8px;text-align:left}
+.ev-fld canvas{width:64px;height:40px;border-radius:6px;flex:none;box-shadow:0 0 0 1px #ffffff40}.ev-fld span{flex:1;font-size:13px}.ev-fld small{display:block;font-size:10.5px;color:#aab2e8}.ev-fld b{font-size:15px}.ev-fld i{font-style:normal;font-size:12px;color:#ffd66b;font-weight:900}
+.ev-fpick{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:6px}
+.ev-fpick button{border:2px solid #3a46b0;border-radius:10px;background:rgba(255,255,255,.08);color:#fff;padding:4px;min-width:0}.ev-fpick button.on{border-color:#ffd66b;box-shadow:0 0 10px #ffd66b88}
+.ev-fpick canvas{width:100%;aspect-ratio:16/10;border-radius:6px;display:block}.ev-fpick b{display:block;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 .ev-slots{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
-.ev-slot{border:2px solid #3a46b0;border-radius:12px;background:rgba(255,255,255,.08);padding:4px 2px;color:#fff}.ev-slot.on{border-color:#ffd66b;box-shadow:0 0 10px #ffd66b88}
+.ev-slot{border:2px solid #5a68d8;border-radius:12px;background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.18),rgba(255,255,255,.04));padding:4px 2px;color:#fff}.ev-slot.on{border-color:#ffd66b;box-shadow:0 0 12px #ffd66b99}
 .ev-slot canvas{width:100%;aspect-ratio:1;background:none;display:block}.ev-slot small{font-size:10.5px;font-weight:900}
 .ev-pick{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:6px;max-height:46vh;overflow:auto;padding:2px}
 .ev-pick button{border:none;border-bottom:3px solid #8f98b5;border-radius:9px;background:linear-gradient(#f3f5fa,#c9cfdf);color:#2a3566;padding:3px 1px;min-width:0}
@@ -20146,39 +20258,69 @@ const CSS = `
 .ev-pick button.in{outline:3px solid #ff7ab8;outline-offset:-3px}
 .ev-pick canvas{width:72%;aspect-ratio:1;background:none;display:block;margin:0 auto}.ev-pick b{display:block;font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ev-pick small{font-size:9px}
 .ev-dk{display:flex;gap:3px;align-items:center}.ev-dk canvas{width:30px;height:30px;background:none}
-.ev-go{display:block;width:100%;margin-top:8px;border:none;border-radius:14px;padding:12px;font-size:19px;font-weight:900;color:#fff;background:linear-gradient(#ff7ab8,#c0306e);border-bottom:5px solid #7a1040;text-shadow:0 2px 0 #7a1040}
-.ev-go:disabled{background:#6b7194;border-bottom-color:#454a68;text-shadow:none}
-.ev-sec{font-weight:900;color:#ffd66b;margin:12px 2px 6px;display:flex;justify-content:space-between;align-items:center}
-.ev-sec button{font-size:12px;padding:4px 10px;border-radius:9px;border:none;background:#3fb36a;color:#fff;font-weight:900}
-.ev-cm{display:flex;align-items:center;gap:8px;background:rgba(8,10,34,.55);border:2px solid #3a46b0;border-radius:12px;padding:6px 8px;margin-bottom:6px}
-.ev-cm .t{width:54px;flex:none;font-weight:900;text-align:center}.ev-cm .it{flex:1;font-size:12.5px;line-height:1.4}
-.ev-cm button{flex:none;border:none;border-radius:9px;padding:6px 10px;font-weight:900;font-size:13px}
-.ev-cm.ready{border-color:#ffd66b;box-shadow:0 0 10px #ffd66b88}.ev-cm.ready button{background:#e0475b;color:#fff}
-.ev-cm.got{border-color:#3fd46a;opacity:.75}.ev-cm.gone{opacity:.45}.ev-cm .st{font-size:12px;font-weight:900;color:#9fb0ff}
-.ev-row{background:rgba(8,10,34,.55);border-radius:12px;padding:6px 8px;margin-bottom:6px}
-.ev-row .hd{display:flex;align-items:center;gap:6px}.ev-row .bt{margin-left:auto;text-align:right;font-size:12px}.ev-row .bt b{font-size:17px;color:#fff}
-.ev-row.cur{border:2px solid #ff7ab8}
-.ev-chips{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px}
-.ev-chips span{font-size:10.5px;font-weight:900;border-radius:7px;padding:1px 5px;background:#2d356e;color:#7f8bc8}
-.ev-chips span.on{background:#3fb36a;color:#fff}.ev-chips span.nx{background:#ffd66b;color:#5a3a00}
-.ev-tab{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px}.ev-tab td{padding:2px 4px;border-bottom:1px solid #2d356e}.ev-tab td:last-child{text-align:right}
+.ev-nx{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:9px;font-size:12px;color:#c9d0ff}
+.ev-nx b{color:#fff;font-size:15px}.ev-nx .g{color:#ffd66b}
+.ev-go{position:relative;overflow:hidden;display:block;width:100%;margin-top:8px;border:none;border-radius:16px;padding:14px;font-size:21px;font-weight:900;letter-spacing:.12em;color:#fff;background:linear-gradient(#ff8ac4,#e0408a 55%,#b0205e);border-bottom:6px solid #6a0c38;text-shadow:0 2px 0 #7a1040;box-shadow:0 6px 18px #ff4f9a66}
+.ev-go::after{content:'';position:absolute;top:0;bottom:0;width:30%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);animation:evShine 2.6s ease-in-out infinite}
+.ev-go:disabled{background:#6b7194;border-bottom-color:#454a68;text-shadow:none;box-shadow:none;letter-spacing:.02em}.ev-go:disabled::after{display:none}
+.ev-sec{font-weight:900;font-size:15px;margin:16px 2px 8px;display:flex;justify-content:space-between;align-items:center}
+.ev-sec span{background:linear-gradient(180deg,#fff7d1,#ffd66b 50%,#e59a1b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ev-sec button{font-size:12px;padding:5px 11px;border-radius:10px;border:none;background:linear-gradient(#5fe08a,#28a854);color:#fff;font-weight:900;border-bottom:3px solid #1a7a3a;animation:evPulse 2s ease-in-out infinite}
+.ev-cm{position:relative;display:flex;align-items:center;gap:8px;background:linear-gradient(90deg,rgba(30,36,100,.75),rgba(10,12,40,.75));border:2px solid #3a46b0;border-radius:14px;padding:7px 9px;margin-bottom:7px;overflow:hidden}
+.ev-cm .t{width:50px;flex:none;font-weight:900;text-align:center;font-size:16px;line-height:1.1}.ev-cm .t small{font-size:10px;color:#aab2e8}
+.ev-cm .ics{display:flex;gap:2px;flex:none}.ev-cm .ics canvas,.ev-cm .ics svg{width:34px;height:34px;background:none}
+.ev-cm .it{flex:1;font-size:12px;line-height:1.35;min-width:0}
+.ev-cm button{flex:none;border:none;border-radius:10px;padding:7px 11px;font-weight:900;font-size:13px}
+.ev-cm.ready{border-color:#ffd66b;background:linear-gradient(90deg,rgba(120,70,10,.6),rgba(40,20,60,.75));animation:evPulse 2s ease-in-out infinite}
+.ev-cm.ready button{background:linear-gradient(#ff7a8e,#d0304b);color:#fff;border-bottom:3px solid #801828}
+.ev-cm.got{border-color:#3fd46a88}.ev-cm.got .ics,.ev-cm.got .it{opacity:.55}.ev-cm.gone{opacity:.45}
+.ev-cm .st{font-size:12px;font-weight:900;color:#9fb0ff}.ev-cm.got .st{color:#5fe08a;border:2px solid #5fe08a;border-radius:8px;padding:1px 6px;transform:rotate(-6deg)}
+.ev-row{position:relative;background:linear-gradient(90deg,rgba(30,36,100,.7),rgba(10,12,40,.7));border:1px solid #3a46b0;border-radius:14px;padding:8px 9px;margin-bottom:8px}
+.ev-row .hd{display:flex;align-items:center;gap:6px}.ev-row .bt{margin-left:auto;text-align:right;font-size:11.5px;color:#c9d0ff}.ev-row .bt b{font-size:19px;color:#fff}
+.ev-row .md{font-size:20px;flex:none}
+.ev-row.cur{border:2px solid #ff7ab8;box-shadow:0 0 12px #ff7ab855}
+.ev-row.top .bt b{background:linear-gradient(180deg,#fff7d1,#ffd66b 50%,#e59a1b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ev-prog{display:flex;justify-content:space-between;font-size:10.5px;color:#aab2e8;margin-top:6px}.ev-prog b{color:#fff}
+.ev-chips{display:grid;grid-template-columns:repeat(15,1fr) 1.6fr;gap:2px;margin-top:3px}
+.ev-chips span{font-size:8.5px;font-weight:900;text-align:center;border-radius:4px;padding:3px 0;background:#232a5e;color:#6f7bb8;white-space:nowrap;overflow:hidden}
+.ev-chips span.on{background:linear-gradient(#5fe08a,#28a854);color:#fff}.ev-chips span.nx{background:linear-gradient(#ffe27a,#f0a62a);color:#5a3a00;animation:evPulse 2s ease-in-out infinite}
+.ev-tab{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px}.ev-tab td{padding:3px 4px;border-bottom:1px solid #2d356e}.ev-tab td:last-child{text-align:right}
 .ev-note{font-size:11.5px;color:#aab2e8;line-height:1.5;margin-top:6px}
-.ev-res{margin-top:8px;padding:8px;border-radius:12px;background:#fff1f6;color:#5a1040}
-.ev-res .tm{font-size:30px;font-weight:900;color:#c0306e}.ev-res .nb{display:inline-block;background:#e0475b;color:#fff;border-radius:8px;padding:0 6px;font-size:12px;margin-left:4px}
+.ev-res{position:relative;margin-top:8px;padding:10px 8px;border-radius:14px;background:radial-gradient(120% 100% at 50% 0%,#fff6fb,#ffe0ee);color:#5a1040;border:2px solid #ffb3d1;overflow:hidden}
+.ev-res .ev-h2{font-weight:900;font-size:13px;color:#a0305e}
+.ev-res .tm{font-size:40px;font-weight:900;line-height:1.1;background:linear-gradient(180deg,#ff8ac4,#c0306e);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #fff)}
+.ev-res .nr{display:inline-block;margin:2px 0 4px;background:linear-gradient(#ffe27a,#f0a62a);color:#5a3a00;font-weight:900;font-size:13px;border-radius:12px;padding:2px 12px;box-shadow:0 0 12px #ffd66b;animation:evPop .6s ease-out both}
+.ev-res .nb{display:inline-block;background:#e0475b;color:#fff;border-radius:8px;padding:0 6px;font-size:11px;margin-left:4px}
 .ev-res table{margin:4px auto;font-size:13px}.ev-res td{padding:1px 6px}
+.ev-res .pay{display:inline-block;margin-top:4px;font-weight:900;background:#fff;border:2px solid #ffd66b;border-radius:12px;padding:4px 12px;color:#7a4a10}
+@media (prefers-reduced-motion:reduce){#nEvent *,.ev-res *{animation:none!important}}
 `;
-let view = { id: null, slot: null };
+let view = { id: null, slot: null, fpick: false };
 function navSync() {   // 下のナビ：見えているボタンの数で列を決める（バトルだけ少し広く）
   const nav = $('nNav'); if (!nav) return; const bs = [...nav.children].filter(b => b.style.display !== 'none');
   nav.style.setProperty('grid-template-columns', bs.map(b => b.dataset.s === 'home' ? '1.15fr' : '1fr').join(' '), 'important');
 }
 const k1 = k => k + 1;
 const itemLabel = it => it.kind === 'die' ? `${DN(it.id)}×${it.n || 1}` : it.kind === 'chest' ? `伝説の宝箱${(it.n || 1) > 1 ? '×' + it.n : ''}` : it.kind === 'stone' ? `${({ N: 'ノーマル', R: 'レア', H: '英雄', L: '伝説' })[it.rar]}の原石${(it.n || 1) > 1 ? '×' + it.n : ''}` : it.kind === 'gems' ? `💎${f(it.n)}` : it.kind;
-const period = ev => { const st = EV.status(ev), d = s => new Date(s).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+// 報酬の絵（0.22.5〜）：ダイスはダイスの絵、宝箱・原石・石はアイテムの絵（release_game.js の RDR_ICON）
+const itemIcon = it => it.kind === 'die' ? `<canvas data-t="${esc(it.id)}"></canvas>` : window.RDR_ICON ? window.RDR_ICON.svg(it.kind === 'stone' ? 'stone' : it.kind, { rar: it.rar }) : '';
+const evIcon = ev => ev.icon && RD.DICE[ev.icon] ? ev.icon : 'assassin';
+const sparks = n => Array.from({ length: n }, (_, i) => `<i class="ev-spark" style="left:${(i * 37 + 11) % 92 + 3}%;top:${(i * 53 + 7) % 80 + 6}%;animation-delay:${(i * 0.37) % 2.4}s">✦</i>`).join('');
+const fmtLeft = ms => { const dd = Math.floor(ms / 864e5), hh = Math.floor(ms % 864e5 / 36e5), mm = Math.floor(ms % 36e5 / 6e4); return dd ? `${dd}日${hh}時間` : hh ? `${hh}時間${mm}分` : `${mm}分`; };
+const fmtD = s => new Date(s).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+const period = ev => { const st = EV.status(ev);
   if (st === 'undated') return '日にち未定（テスト）';
-  const left = Date.parse(ev.end) - RDR.now(), dd = Math.floor(left / 864e5), hh = Math.floor(left % 864e5 / 36e5);
-  return `${d(ev.start)} 〜 ${d(ev.end)}` + (st === 'open' ? `（のこり ${dd ? dd + '日' : ''}${hh}時間）` : st === 'soon' ? '（これから）' : '（終わりました）'); };
+  const left = Date.parse(ev.end) - RDR.now();
+  // 0.22.4〜：状態はアプリを開いたときのまま。開いているあいだに終わりの時刻を過ぎても、閉じるまでは遊べる
+  return `${fmtD(ev.start)} 〜 ${fmtD(ev.end)}` + (st === 'open' ? (left > 0 ? `（のこり ${fmtLeft(left)}）` : '（終わりの時刻を過ぎました。アプリを閉じるまで遊べます）') : st === 'soon' ? '（これから）' : '（終わりました）'); };
+// 期間の飾りの札：開催中＝のこり・これから＝始まるまで
+const timePill = ev => { const st = EV.status(ev), t = RDR.now();
+  if (st === 'open') { const l = Date.parse(ev.end) - t; return `<span class="ev-pill time">⏳ ${l > 0 ? 'のこり ' + fmtLeft(l) : 'アプリを閉じるまで'}</span>`; }
+  if (st === 'soon') { const l = Date.parse(ev.start) - t; return `<span class="ev-pill time">🕛 ${l > 0 ? 'あと ' + fmtLeft(l) + 'で開始' : 'アプリを開き直すと始まります'}</span>`; }
+  return ''; };
 const badge = ev => { const st = EV.status(ev); return `<span class="ev-badge ${st === 'undated' ? 'test' : st}">${({ open: '開催中', soon: 'まもなく', ended: '終了', undated: 'テスト' })[st]}</span>`; };
+const paintAll = box => { box.querySelectorAll('canvas[data-t]').forEach(c => icon(c, c.dataset.t));
+  box.querySelectorAll('canvas[data-f]').forEach(c => { try { if (window.RDR_UI && window.RDR_UI.thumb) window.RDR_UI.thumb(c, c.dataset.f); } catch (e) {} }); };
 function render() {
   const box = $('nEvent'); if (!box) return;
   if (!render.css) { render.css = true; const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }
@@ -20189,47 +20331,60 @@ function render() {
   const list = EV.events().filter(x => EV.visible(x)), d = SAVE.get();
   const open = list.filter(x => ['open', 'undated'].includes(EV.status(x))), soon = list.filter(x => EV.status(x) === 'soon'), past = list.filter(x => EV.status(x) === 'ended');
   const card = x => { const R = EV.recOf(x.id, d), st = EV.status(x), rdy = EV.commonList(x.id).filter(c => c.state === 'ready').length;
-    return `<button class="ev-card ${st}" data-id="${esc(x.id)}"><span class="em">🗡</span><span class="tx"><b>${esc(x.name)}${badge(x)}</b><small>${esc(period(x))}</small><small>ベスト ${EV.fmtT(R.best)}・挑戦 ${R.plays} 回${rdy ? `・🎁 受け取れる報酬 ${rdy}` : ''}</small></span><span class="ar">›</span></button>`; };
-  box.innerHTML = `<div class="ev-h">🎉 イベント</div>`
-    + (open.length ? open.map(card).join('') : `<div class="ev-none"><b>いま開催中のイベントはありません</b>次のイベントをお楽しみに。${soon.length ? '' : ''}</div>`)
-    + (soon.length ? `<div class="ev-sec">これからのイベント</div>` + soon.map(card).join('') : '')
-    + (past.length ? `<div class="ev-sec">終わったイベント（記録を見る）</div>` + past.map(card).join('') : '');
+    return `<button class="ev-card ${st}" data-id="${esc(x.id)}"><div class="ev-frame"><div class="in">${st !== 'ended' ? sparks(5) + '<span class="ev-shine"></span>' : ''}`
+      + `<span class="ev-ic"><canvas data-t="${esc(evIcon(x))}"></canvas></span><span class="tx"><span class="nm">${esc(x.name)}${badge(x)}</span><small>${esc(fmtD(x.start || 0))} 〜 ${esc(fmtD(x.end || 0))}</small>`
+      + `${timePill(x)} <span class="ev-pill">🏆 ベスト ${EV.fmtT(R.best)}</span>${rdy ? ` <span class="ev-pill gold">🎁 受け取れる ${rdy}</span>` : ''}</span><span class="ar">›</span></div></div></button>`; };
+  box.innerHTML = `<div class="ev-h"><span>🎉</span><span class="ev-gold">イベント</span></div>`
+    + (open.length ? open.map(card).join('') : `<div class="ev-none">${sparks(6)}<span class="mo">🌙</span><b>いま開催中のイベントはありません</b>${soon.length ? 'もうすぐ始まるイベントがあります' : '次のイベントをお楽しみに。'}</div>`)
+    + (soon.length ? `<div class="ev-sec"><span>✨ これからのイベント</span></div>` + soon.map(card).join('') : '')
+    + (past.length ? `<div class="ev-sec"><span>📜 終わったイベント（記録を見る）</span></div>` + past.map(card).join('') : '');
+  paintAll(box);
   box.querySelectorAll('.ev-card').forEach(b => b.onclick = () => { view.id = b.dataset.id; render(); window.scrollTo(0, 0); });
 }
+// デッキの段：1行の帯（表の段は数字だけ・「分以内」、最後は2分より下の数）
 function chips(ev, best, nextS) {
   const D = ev.deck || {}, B = D.below, got = EV.deckTiers(ev, best), on = new Set(got.tiers.map(x => x.s));
-  let h = (D.tiers || []).map(x => `<span class="${on.has(x.s) ? 'on' : x.s === nextS ? 'nx' : ''}">${EV.fmtS(x.s)}</span>`).join('');
-  if (B) h += `<span class="${got.below ? 'on' : nextS != null && nextS < B.from ? 'nx' : ''}">${EV.fmtS(B.from)}より下 ${got.below ? '×' + got.below : ''}</span>`;
-  return `<div class="ev-chips">${h}</div>`;
+  const lab = s => s >= 60 && s % 30 === 0 ? String(s / 60) : EV.fmtS(s);
+  let h = (D.tiers || []).map(x => `<span class="${on.has(x.s) ? 'on' : x.s === nextS ? 'nx' : ''}" title="${EV.fmtS(x.s)}以内">${lab(x.s)}</span>`).join('');
+  if (B) h += `<span class="${got.below ? 'on' : nextS != null && nextS < B.from ? 'nx' : ''}" title="${EV.fmtS(B.from)}より下">${got.below ? '↓×' + got.below : '↓' + lab(B.from)}</span>`;
+  const n = got.tiers.length + (got.below ? 1 : 0), all = (D.tiers || []).length + (B ? 1 : 0);
+  return `<div class="ev-prog"><span>取った段 <b>${got.tiers.length}</b> / ${(D.tiers || []).length}${got.below ? `・2分より下 <b>×${got.below}</b>` : ''}</span><span>${nextS != null ? `次 <b>${EV.fmtS(nextS)}以内</b>` : ''}</span></div><div class="ev-chips" data-n="${n}/${all}">${h}</div>`;
 }
 function renderEvent(box, ev) {
   const d = SAVE.get(), R = EV.recOf(ev.id, d), st = EV.status(ev), dk = EV.deck(), key = EV.deckKey(dk), mine = R.decks[key], cm = EV.commonList(ev.id), rdy = cm.filter(c => c.state === 'ready').length;
-  const nx = EV.nextTier(ev, mine ? mine.best : null), can = EV.playable(ev), sl = view.slot == null ? -1 : view.slot;
+  const nx = EV.nextTier(ev, mine ? mine.best : null), can = EV.playable(ev), sl = view.slot == null ? -1 : view.slot, fd = EV.field();
   const decks = Object.keys(R.decks).map(k => Object.assign({ key: k }, R.decks[k])).sort((a, b) => a.best - b.best);
   const dkIcons = ids => `<span class="ev-dk">${ids.map(t => `<canvas data-t="${esc(t)}"></canvas>`).join('')}</span>`;
-  const D = ev.deck || {}, B = D.below;
+  const D = ev.deck || {}, B = D.below, medal = i => ['🥇', '🥈', '🥉'][i] || '';
   box.innerHTML = `<div class="ev-h"><button class="ev-back" id="evBack">‹ 一覧</button></div>`
-    + `<div class="ev-top"><div class="nm">🗡 ${esc(ev.name)}${badge(ev)}</div><div class="pd">${esc(period(ev))}</div><div class="ds">${esc(ev.desc || '')}</div>`
-    + `<div class="ev-best"><div><small>ベスト（全デッキ）</small><b>${EV.fmtT(R.best)}</b></div><div><small>記録したデッキ</small><b>${decks.length}</b></div><div><small>挑戦</small><b>${R.plays}</b></div></div></div>`
-    + `<div class="ev-me"><div style="font-weight:900;margin-bottom:4px">イベントのデッキ <small style="font-weight:700;color:#aab2e8">（ホームのデッキとは別）</small></div>`
+    + `<div class="ev-top"><div class="ev-frame"><div class="in">${sparks(8)}<span class="ev-shine"></span>`
+    + `<div class="hd"><span class="ev-ic big"><canvas data-t="${esc(evIcon(ev))}"></canvas></span><div><div class="nm"><span class="ev-gold">${esc(ev.name)}</span></div>${badge(ev)} ${timePill(ev)}<div class="pd">${ev.start ? esc(fmtD(ev.start) + ' 〜 ' + fmtD(ev.end)) + (st === 'open' && Date.parse(ev.end) <= RDR.now() ? '<br>終わりの時刻を過ぎました。アプリを閉じるまで遊べます' : '') : '日にち未定（テスト）'}</div></div></div>`
+    + `<details><summary>ルール</summary>${esc(ev.desc || '')}</details>`
+    + `<div class="ev-best"><div class="m"><small>🏆 ベスト（全デッキ）</small><b class="ev-gold">${EV.fmtT(R.best)}</b></div><div><small>記録したデッキ</small><b>${decks.length}</b></div><div><small>挑戦</small><b>${R.plays}</b></div></div></div></div></div>`
+    + `<div class="ev-me"><div class="t">🎴 イベントのデッキ <small>（ホームのデッキとは別）</small></div>`
     + `<div class="ev-slots">${dk.map((t, k) => `<button class="ev-slot${k === sl ? ' on' : ''}" data-k="${k}"><canvas data-t="${esc(t)}"></canvas><small>クラス ${EV.clsOf(t)}</small></button>`).join('')}</div>`
     + (sl >= 0 ? `<div class="ev-note">${k1(sl)}番目に入れるダイスをタップ（デッキにあるダイスなら入れ替え）</div><div class="ev-pick">${EV.bagIds().map(t => `<button class="r${RDR.rarityOf(t)}${dk.includes(t) ? ' in' : ''}" data-t="${esc(t)}"><canvas data-t="${esc(t)}"></canvas><b>${esc(DN(t))}</b><small>クラス ${EV.clsOf(t)}</small></button>`).join('')}</div>` : '')
-    + `<div class="ev-note">このデッキのベスト <b style="color:#fff">${EV.fmtT(mine ? mine.best : null)}</b>${nx ? `・次の報酬は <b style="color:#ffd66b">${EV.fmtS(nx.s)}以内</b>（💎${f(nx.gems)}）` : ''}</div>`
-    + `<button class="ev-go" id="evGo"${can ? '' : ' disabled'}>${can ? '挑戦する' : st === 'ended' ? '終わりました' : st === 'soon' ? 'まもなく開催' : '遊べません'}</button>`
-    + `<div class="ev-note">イベントのカバンは全部のダイスが解放されています（伝説はクラス10・ほかはクラス15・EX は使えません）。クリティカルダメージ ${f(EV.critOf())}%・フィールドスキンなし・特性なし。枠をタップしてダイスを選びます。デッキ（入れたダイスの組み合わせ。順番は関係なし）ごとに記録と報酬があります。</div></div>`
-    + `<div class="ev-sec"><span>🎁 共通の報酬（全デッキのベスト）</span>${rdy > 1 ? `<button id="evAll">全部受け取る（${rdy}）</button>` : ''}</div>`
-    + cm.map(c => `<div class="ev-cm ${c.state}"><span class="t">${EV.fmtS(c.s)}<br><small>以内</small></span><span class="it">${c.items.map(itemLabel).map(esc).join('・')}</span>`
+    + `<button class="ev-fld" id="evFld"><canvas data-f="${esc(fd)}"></canvas><span><small>フィールド</small><b>${esc(RDR.fieldName(fd))}</b> レベル ${EV.fieldLv()}</span><i>${view.fpick ? '▲' : '変える ▼'}</i></button>`
+    + (view.fpick ? `<div class="ev-fpick">${EV.fieldList().map(x => `<button class="${x === fd ? 'on' : ''}" data-f="${esc(x)}"><canvas data-f="${esc(x)}"></canvas><b>${esc(RDR.fieldName(x))}</b></button>`).join('')}</div><div class="ev-note">${esc(RDR.fieldDesc(fd))}</div>` : '')
+    + `<div class="ev-rules"><span class="k">全ダイス解放</span><span>伝説 クラス10</span><span>ほか クラス15</span><span>クリダメ ${f(EV.critOf())}%</span><span>フィールド Lv${EV.fieldLv()}</span><span>特性なし</span><span>EX なし</span></div>`
+    + `<div class="ev-nx"><span>このデッキのベスト <b>${EV.fmtT(mine ? mine.best : null)}</b></span>${nx ? `<span>次の報酬 <b class="g">${EV.fmtS(nx.s)}以内</b> 💎${f(nx.gems)}</span>` : ''}</div>`
+    + `<button class="ev-go" id="evGo"${can ? '' : ' disabled'}>${can ? '⚔ 挑戦する' : st === 'ended' ? '終わりました' : st === 'soon' ? 'まもなく開催' : '遊べません'}</button>`
+    + `<div class="ev-note">枠をタップしてダイスを選びます。デッキ（入れたダイスの組み合わせ。順番は関係なし）ごとに記録と報酬があります。</div></div>`
+    + `<div class="ev-sec"><span>🎁 共通の報酬 <small style="font-size:11px">全デッキのベストで</small></span>${rdy > 1 ? `<button id="evAll">全部受け取る（${rdy}）</button>` : ''}</div>`
+    + cm.map(c => `<div class="ev-cm ${c.state}">${c.state === 'ready' ? '<span class="ev-shine"></span>' : ''}<span class="t">${EV.fmtS(c.s)}<br><small>以内</small></span><span class="ics">${c.items.map(itemIcon).join('')}</span><span class="it">${c.items.map(itemLabel).map(esc).join('・')}</span>`
       + (c.state === 'ready' ? `<button data-s="${c.s}">受け取る</button>` : `<span class="st">${({ got: '✔ 受け取り済み', wait: 'まだ', gone: '受け取れません（終了）' })[c.state]}</span>`) + `</div>`).join('')
     + (st === 'ended' ? '' : `<div class="ev-note">イベントが終わると、受け取っていない共通の報酬は消えます。</div>`)
     + `<div class="ev-sec"><span>🗂 デッキごとの記録と報酬</span></div>`
-    + (decks.length ? decks.map(x => `<div class="ev-row${x.key === key ? ' cur' : ''}"><div class="hd">${dkIcons(x.key.split(','))}<span class="bt"><b>${EV.fmtT(x.best)}</b><br>挑戦 ${x.plays}・💎${f(x.gems)}</span></div>${chips(ev, x.best, (EV.nextTier(ev, x.best) || {}).s)}</div>`).join('')
-      : `<div class="ev-none" style="padding:12px">まだ記録がありません。挑戦するとここにデッキごとの記録が出ます。</div>`)
+    + (decks.length ? decks.map((x, i) => `<div class="ev-row${x.key === key ? ' cur' : ''}${i === 0 ? ' top' : ''}"><div class="hd">${medal(i) ? `<span class="md">${medal(i)}</span>` : ''}${dkIcons(x.key.split(','))}<span class="bt"><b>${EV.fmtT(x.best)}</b><br>挑戦 ${x.plays}・💎${f(x.gems)}</span></div>${chips(ev, x.best, (EV.nextTier(ev, x.best) || {}).s)}</div>`).join('')
+      : `<div class="ev-none" style="padding:14px"><span class="mo" style="font-size:28px">🗂</span>まだ記録がありません。挑戦するとここにデッキごとの記録が出ます。</div>`)
     + `<details class="ev-note"><summary>デッキごとの報酬の表</summary><table class="ev-tab">${(D.tiers || []).map(x => `<tr><td>${EV.fmtS(x.s)}以内</td><td>💎${f(x.gems)}${(x.items || []).map(it => '・' + esc(itemLabel(it))).join('')}</td></tr>`).join('')}`
     + (B ? `<tr><td>${EV.fmtS(B.from)}より下</td><td>${B.step}秒ごとに 💎${f(B.gems)}（どこまでも）</td></tr>` : '') + `</table>デッキ（組み合わせ）ごとに各段1回。1回で何段も越えたらまとめてもらえます。</details>`;
-  box.querySelectorAll('canvas[data-t]').forEach(c => icon(c, c.dataset.t));
+  paintAll(box);
+  $('evFld').onclick = () => { view.fpick = !view.fpick; view.slot = null; render(); };
+  box.querySelectorAll('.ev-fpick button').forEach(b => b.onclick = () => { EV.setField(b.dataset.f); view.fpick = false; render(); });
   $('evBack').onclick = () => { view.id = null; render(); };
   $('evGo').onclick = () => play(ev.id);
-  box.querySelectorAll('.ev-slot').forEach(b => b.onclick = () => { view.slot = +b.dataset.k === sl ? null : +b.dataset.k; render(); });
+  box.querySelectorAll('.ev-slot').forEach(b => b.onclick = () => { view.slot = +b.dataset.k === sl ? null : +b.dataset.k; view.fpick = false; render(); });
   box.querySelectorAll('.ev-pick button').forEach(b => b.onclick = () => { if (EV.place(sl, b.dataset.t)) view.slot = null; else toast('入れられません'); render(); });
   box.querySelectorAll('.ev-cm button[data-s]').forEach(b => b.onclick = () => claim(ev.id, [+b.dataset.s]));
   if ($('evAll')) $('evAll').onclick = () => claim(ev.id, cm.filter(c => c.state === 'ready').map(c => c.s));
@@ -20253,15 +20408,19 @@ function resultHtml(M) {
   const r = EV.finish(M); if (!r) return '';
   const t = $('nResTitle'); if (t) { t.textContent = r.done ? 'イベント クリア' : 'イベント 終了'; t.className = r.done ? '' : 'lose'; }
   const ev = EV.byId(r.id) || { name: '' }, R = EV.recOf(r.id), X = r.rec;
-  let h = `<div class="ev-res"><div>🗡 ${esc(ev.name)}</div>`;
-  if (!r.done) h += `<div class="tm" style="font-size:20px">記録なし</div><div>相方の★の陰陽 ${r.n7 | 0} / 11 個（${(RD.PRO_RULES || {}).goal || 11} 個で記録）</div>`;
+  if (!render.css) { render.css = true; const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }
+  // 0.22.5〜：結果の窓の「〇ウェーブまで到達・相方」と相方のデッキ（陰陽）は出さない（窓を書いたあとで片付ける。どちらも結果のたびに書き直される）
+  setTimeout(() => { const sub = $('nResSub'), box = sub && sub.querySelector('.ev-res'); if (box) { while (sub.firstChild && sub.firstChild !== box) sub.removeChild(sub.firstChild); const dk = $('nResDeck'); if (dk) dk.innerHTML = ''; } }, 0);
+  let h = `<div class="ev-res">${r.done && X && X.allBest ? sparks(6) : ''}<div class="ev-h2">🗡 ${esc(ev.name)}</div>`;
+  if (!r.done) h += `<div class="tm" style="font-size:22px">記録なし</div><div>相方の★の陰陽 ${r.n7 | 0} / 11 個（${(RD.PRO_RULES || {}).goal || 11} 個で記録）</div>`;
   else {
+    if (X && X.allBest) h += `<div class="nr">🏆 ベスト更新！</div>`;
     h += `<div class="tm">${EV.fmtT(r.t)}</div>`;
     if (r.noReward) h += `<div style="color:#b0203a;font-weight:900">⏳ 期限付きダイス・EX を使ったので、記録・報酬なしです</div>`;
     else if (r.closed) h += `<div style="color:#b0203a;font-weight:900">イベントが終わっていたので、記録していません</div>`;
     else if (X) {
       h += `<table><tr><td>このデッキのベスト</td><td><b>${EV.fmtT(R.decks[X.key] ? R.decks[X.key].best : r.t)}</b>${X.deckBest ? '<span class="nb">更新</span>' : ''}</td></tr><tr><td>全デッキのベスト</td><td><b>${EV.fmtT(R.best)}</b>${X.allBest ? '<span class="nb">更新</span>' : ''}</td></tr></table>`;
-      const P = X.pay; if (P.gems || P.items.length) h += `<div style="font-weight:900">🎁 デッキの報酬 💎${f(P.gems)}${P.items.map(it => '・' + esc(itemLabel(it))).join('')}<br><small>${P.tiers.map(x => EV.fmtS(x.s)).join('・')}${P.below ? `${P.tiers.length ? '・' : ''}${EV.fmtS(((ev.deck || {}).below || {}).from || 120)}より下 ×${P.below}` : ''}</small></div>`;
+      const P = X.pay; if (P.gems || P.items.length) h += `<div class="pay">🎁 デッキの報酬 💎${f(P.gems)}${P.items.map(it => '・' + esc(itemLabel(it))).join('')}</div><div><small>${P.tiers.map(x => EV.fmtS(x.s)).join('・')}${P.below ? `${P.tiers.length ? '・' : ''}${EV.fmtS(((ev.deck || {}).below || {}).from || 120)}より下 ×${P.below}` : ''}</small></div>`;
       else h += `<div><small>このデッキの新しい報酬はありません${EV.nextTier(ev, R.decks[X.key] && R.decks[X.key].best) ? `（次は ${EV.fmtS(EV.nextTier(ev, R.decks[X.key].best).s)}以内）` : ''}</small></div>`;
       const rdy = EV.commonList(r.id).filter(c => c.state === 'ready').length; if (rdy) h += `<div style="margin-top:4px;font-weight:900;color:#c0306e">🎁 共通の報酬が ${rdy} つ受け取れます（イベントの画面）</div>`;
     }
@@ -20646,6 +20805,8 @@ V('field', 'plasma', { theme: { bg: ['#1d1a3d', '#0e0b22'], track: '#e9e0c8', pa
     ctx.strokeStyle = '#8f6a26'; ctx.lineWidth = 0.025 * S; ctx.stroke();
     ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(x0 + 0.2 * S, y0 + 0.03 * S, w - 0.4 * S, 0.04 * S);
   } });
+// プラズマシールドEX（9.2.0〜）：絵はプラズマとまったく同じ（9.2.1〜。9.2.0 の「EX」の印はやめた）
+V('field', 'plasma_ex', RD.FIELDS.plasma.view);
 // プラズマシールドがスキルを防いだ（8.6.0〜）：盤面に青い六角形のシールドが一瞬かかる
 V('fx', 'plasmaBlock', { top: true, draw({ ctx, X, Y, S }, g, f, a) {
   const xa = Math.min(X(0.45), X(4.55)) - 0.15 * S, ya = Math.min(Y(0.42), Y(2.82)) - 0.15 * S, w = 4.4 * S, h = 2.7 * S, t = 1 - a;
@@ -21626,6 +21787,7 @@ V('dice', 'royal', { c2: '#e9e2bd',
     ctx.fillStyle = light; ctx.beginPath(); ctx.arc(x, y, r * 0.36, 0, 7); ctx.fill();
     ctx.strokeStyle = dark; ctx.lineWidth = r * 0.07; ctx.stroke();
     ctx.restore(); } });
+V('dice', 'royal_710', RD.DICE.royal.view); // ロイヤル（7.1.0）も同じ見た目（9.2.2〜）
 // 沈黙（8.1.3〜 描き直し。本家の配色を参考にした、オリジナルの絵柄）：黒い枠・明るい灰色の面に、灰色の卵形と交差した2本の鎖。出目の点は黒（白い縁）
 V('dice', 'silence', { c2: '#9a9da4', rim: ['#121316', '#4b4e56'],
   deco(p, g, d, b) { const { ctx, S } = p; ctx.save(); const m = 0.06 * S; p.roundRect(b.x + m, b.y + m, b.w - 2 * m, b.fh - 2 * m, 0.08 * S); ctx.clip();
@@ -23618,7 +23780,7 @@ function newGame(){
   curEntry = null; selfEntry = null;
   if (m==='practice') {
     match = null; oppGame = null;
-    game = new Game(cfg); rec = saveRec ? new RD.Recorder(game) : null;
+    game = new Game((typeof RDR !== 'undefined' && RDR.playerSwap) ? RDR.playerSwap(cfg) : cfg); /* リリース版 0.22.3〜：プレイヤーだけの差し替え */ rec = saveRec ? new RD.Recorder(game) : null;
   } else {
     const hv=$('cHost').value;
     let side0 = null, side1 = null;
@@ -23629,6 +23791,7 @@ function newGame(){
       side1 = drawOpponent(cfg, isCoop(m)?'coop':'battle');
       if (!side1) $('plMsg').innerHTML = `<span class="tri">${lastDrawMsg}</span>`;
     }
+    if (typeof RDR !== 'undefined' && RDR.playerSwap) RDR.playerSwap(cfg); // リリース版 0.22.3〜：プレイヤーだけの差し替え
     match = (window.RDR_EVENT && RDR_EVENT.active(m)) ? RDR_EVENT.make(cfg) /* リリース版 0.22.0〜：イベント（プロイベント）の試合 */ : isCoop(m) ? new RD.CoopMatch({ cfg, sides: [{}, side1 || readOppCfg()], seed: cfg.seed, host: hv==='random'?'random':+hv }) // 協力（8.0.0〜）。味方プールなら抽選した相方（8.1.0〜）
       : new RD.Match({ cfg, sides: [side0 || {}, side1 || readOppCfg()], seed: cfg.seed, host: hv==='random'?'random':+hv });
     game = match.games[0]; oppGame = match.games[1];
@@ -25847,7 +26010,7 @@ function nFieldThumb(c, f){
   if(!g){ try{ g=nFieldGames[key]=new Game(Object.assign(RD.defaultConfig(),{version:fx?RD.MIX:curVer(), field:f, fieldLv:NS.fieldLv, seed:1})); }catch(e){ return; } }
   try{ render(g, v, true, null); }catch(e){}
 }
-const nFieldName=f=>FIELDS[f] ? FIELDS[f].label.replace(/^なし（(.*)）$/,'$1').replace(/（.*$/,'') : f;
+const nFieldName=f=>(typeof RDR !== 'undefined' && RDR.fieldName) ? RDR.fieldName(f) /* リリース版 0.22.3〜 */ : FIELDS[f] ? FIELDS[f].label.replace(/^なし（(.*)）$/,'$1').replace(/（.*$/,'') : f;
 // ---- デッキの番号と5個のダイス（ホーム・カバン・対戦モードの窓で共通） ----
 function nDeckTabs(box, extra){
   box.innerHTML=[0,1,2,3,4].map(i=>`<button data-i="${i}" class="${i===NS.cur?'act':''}">${i+1}</button>`).join('')+(extra||'');
@@ -25909,7 +26072,7 @@ function nRenderBag(){
   } else {
     nDeckTabs($('nFldTabs'));
     const f=nDeck().field;
-    $('nFldName').textContent=FIELDS[f].label; $('nFldDesc').textContent=(FIELDS[f].desc||'')+(RD.fieldFxOn({version:curVer()})?'':`（${RD.VERSIONS[curVer()].label}では見た目だけで、効果はありません）`);
+    $('nFldName').textContent=(typeof RDR !== 'undefined' && RDR.fieldName) ? RDR.fieldName(f) : FIELDS[f].label; /* リリース版 0.22.3〜 */ $('nFldDesc').textContent=((typeof RDR !== 'undefined' && RDR.fieldDesc) ? RDR.fieldDesc(f) : (FIELDS[f].desc||''))+(RD.fieldFxOn({version:curVer()})?'':`（${RD.VERSIONS[curVer()].label}では見た目だけで、効果はありません）`);
     if(document.activeElement!==$('nFLv')) $('nFLv').value=NS.fieldLv;
     nFieldThumb($('nFldBig'), f);
     if(window.RDR_SKIN) window.RDR_SKIN.render(NS.cur, f); // リリース版 0.9.0〜：持っているスキンだけ選べる・石で解放とレベル上げ・祝福はレベルを選べる
@@ -26117,7 +26280,8 @@ const ONL_ERR = {
 // ---- 自分の側の設定（デッキ・スキン）：いまのデッキ番号を入力欄に書いてから読む ----
 function onlMySide() {
   nApplyForm();
-  return Object.assign(readDeckRows('d'), { cd: +$('cCd').value || 0, field: $('cField').value, fieldLv: Math.max(0, Math.min(20, +$('cFLv').value || 0)) });
+  const side = Object.assign(readDeckRows('d'), { cd: +$('cCd').value || 0, field: $('cField').value, fieldLv: Math.max(0, Math.min(20, +$('cFLv').value || 0)) });
+  return (typeof RDR !== 'undefined' && RDR.playerSwap) ? RDR.playerSwap(side) : side; // リリース版 0.22.3〜：プレイヤーだけの差し替え
 }
 // 受け取った側の設定を確かめる（ホストのバージョンで使えるか）
 function onlSideProblems(sd, v) {
