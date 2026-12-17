@@ -240,10 +240,18 @@ body.nui-on[data-scr="battle"] .n-shell{display:none}
 /* プロイベント（9.0.0〜） */
 .n-big.pro{grid-column:1/3;background:linear-gradient(#b77cff,#6b3fd8);border-bottom:5px solid #46238f;padding:12px 6px}
 .n-big.pro small{font-size:12px;margin-top:2px;color:#f6e7a0}
+.n-prokinds{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:0 0 10px}
+.n-prokinds button{border:none;border-radius:10px;padding:8px 2px;font-size:12px;font-weight:900;line-height:1.2;background:#e3e6f5;color:#3a4070;border-bottom:3px solid #c3c8e0}
+.n-prokinds button.act{background:linear-gradient(#b77cff,#6b3fd8);color:#fff;border-bottom-color:#46238f}
+.n-prokinds button.soon{background:#d6d8e0;color:#9a9eb0;border-bottom-color:#c0c3cc}
+.n-prokinds button small{display:block;font-size:10px;font-weight:700}
+.n-profield{display:block;width:100%;border-radius:10px;margin:0 0 6px}
+.n-profix{text-align:center;font-size:12px;color:#5a6090;font-weight:700;margin:0 0 6px}
 .n-probest{text-align:center;margin:12px 0 2px;font-weight:900;color:#3a4fc0}
 .n-probest b{display:block;font-size:30px;color:#c99a1c;letter-spacing:1px;font-variant-numeric:tabular-nums}
 .protimer{display:none;position:absolute;left:0;right:0;bottom:0;pointer-events:none;text-align:center;font-weight:900;font-size:26px;line-height:1.15;margin:0;color:#EDD27E;letter-spacing:1px;font-variant-numeric:tabular-nums;text-shadow:0 2px 0 #1a1f3a,0 0 6px rgba(10,12,30,.6)}
 body.pro-on .protimer{display:block}
+body.nui-on.nui-ev.pro-on #ev,body.pro-on #ev{display:none!important} /* 9.0.6〜：プロイベントは下の履歴を出さない（スクロールさせない） */
 #proRes{position:fixed;inset:0;z-index:200;display:none;align-items:flex-start;justify-content:center;background:rgba(6,8,22,.9);overflow:auto}
 #proRes.act{display:flex}
 #proRes .pr-in{width:min(420px,96vw);margin-top:6vh;display:flex;flex-direction:column;align-items:stretch;color:#fff;font-weight:900}
@@ -253,6 +261,7 @@ body.pro-on .protimer{display:block}
 #proRes .pr-title{text-align:center;font-size:20px;margin:34px 0 16px}
 #proRes .pr-timebox{position:relative;height:60px;display:flex;align-items:center;justify-content:center}
 #proRes .pr-time{font-size:34px;color:#EDD27E;letter-spacing:1px;font-variant-numeric:tabular-nums}
+#proRes .pr-w{text-align:center;color:#aab2d8;font-size:14px;min-height:18px;margin-top:2px}
 #proRes .pr-time.none{font-size:28px;color:#aab2d8}
 #proRes .pr-new{position:absolute;left:2%;top:50%;transform:translateY(-50%) scale(.3);opacity:0;display:flex;align-items:center;justify-content:center;width:30%;height:96px;transition:transform .35s cubic-bezier(.2,1.6,.4,1),opacity .2s}
 #proRes .pr-new.on{opacity:1;transform:translateY(-50%) scale(1)}
@@ -377,7 +386,7 @@ body.pro-on .protimer{display:block}
 .n-ddet .cl button{width:40px;height:40px;border-radius:10px;border:none;background:#3a4fe0;color:#fff;font-size:22px;font-weight:900;padding:0}
 .n-ddet .cl button:disabled{background:#9aa3bd}
 .n-ddet select{background:#fff;color:#3a4266;border:1px solid #aab3d6}
-.n-toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:80;background:rgba(0,0,0,.85);color:#fff;font-size:13px;padding:8px 14px;border-radius:10px;max-width:90%;display:none}
+.n-toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:80;background:rgba(0,0,0,.85);color:#fff;font-size:13px;padding:8px 14px;border-radius:10px;max-width:90%;display:none;pointer-events:none} /* 9.1.4〜：案内が召喚ボタンのタップを取らない（リリース版と同じ直し） */
 #nMenu{font-size:20px;min-width:48px;min-height:48px;padding:0}
 /* ---- オンライン対戦（6.0.0β〜） ---- */
 .n-code{font:900 44px/1.1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:4px;text-align:center;color:#3a4fc0;margin:4px 0 6px}
@@ -499,12 +508,14 @@ body.pro-on .protimer{display:block}
     <div class="n-win">
       <div class="n-wh">プロイベント<button class="n-x" data-close>✕</button></div>
       <div class="n-wb">
-        <p class="lead">協力のタイムアタック。相方の盤面は始まるとすぐ陰陽でいっぱいになり、相方はそのあと何もしません。<br>暗殺などで相方の陰陽の出目を上げ、<b>出目★の陰陽を11個</b>にするまでの時間を競います。敵は協力と同じに来ます（通したら記録なし）。</p>
+        <div class="n-prokinds" id="nProKinds"></div>
+        <p class="lead" id="nProLead"></p>
         <div class="n-dtabs" id="nProTabs"></div>
+        <div id="nProFix" style="display:none"><canvas id="nProFixField" class="n-profield"></canvas><div class="n-profix" id="nProFixInfo"></div></div>
         <div class="n-deck"><div class="n-deck5" id="nProDeck"></div></div>
-        <div class="n-probest">このデッキの最高記録<b id="nProBest">--:--.--</b></div>
+        <div class="n-probest"><span id="nProBestL">このデッキの最高記録</span><b id="nProBest">--:--.--</b></div>
         <button class="n-quick" id="nProGo">スタート</button>
-        <p class="note" id="nProNote" style="color:#6a7090;text-align:center;margin:10px 0 0">ルール（本家バージョン）は対戦モードの窓の「ルール」と同じものを使います。記録はこのブラウザに、デッキ（と本家バージョン）ごとに残ります。</p>
+        <p class="note" id="nProNote" style="color:#6a7090;text-align:center;margin:10px 0 0"></p>
       </div>
     </div>
   </div>
@@ -721,7 +732,7 @@ body.pro-on .protimer{display:block}
   <div class="pr-deck" id="prDeck"></div>
   <div class="pr-band"></div>
   <div class="pr-title">ランキング記録</div>
-  <div class="pr-timebox"><div class="pr-new" id="prNew"><svg viewBox="0 0 100 100"><g transform="rotate(28 50 50)"><path d="M50 0 L60 40 L96 50 L60 60 L50 100 L40 60 L4 50 L40 40 Z" fill="#7a1fd0" stroke="#efb8ff" stroke-width="2.5"/><path d="M50 20 L55 45 L76 50 L55 55 L50 80 L45 55 L24 50 L45 45 Z" fill="#2a0848"/></g></svg><span>記録更新！</span></div><div class="pr-time" id="prTime">00:00.00</div></div>
+  <div class="pr-timebox"><div class="pr-new" id="prNew"><svg viewBox="0 0 100 100"><g transform="rotate(28 50 50)"><path d="M50 0 L60 40 L96 50 L60 60 L50 100 L40 60 L4 50 L40 40 Z" fill="#7a1fd0" stroke="#efb8ff" stroke-width="2.5"/><path d="M50 20 L55 45 L76 50 L55 55 L50 80 L45 55 L24 50 L45 45 Z" fill="#2a0848"/></g></svg><span>記録更新！</span></div><div class="pr-time" id="prTime">00:00.00</div></div><div class="pr-w" id="prW"></div>
   <div class="pr-msg" id="prMsg"></div>
   <button class="pr-ok" id="prOk">OK</button>
 </div></div>
@@ -743,6 +754,7 @@ body.pro-on .protimer{display:block}
       <div><span id="hCl">召喚回数</span><b id="hC">0</b></div>
       <div class="wide" id="hNB"></div>
     </div>
+    <div id="proGapBox" style="height:0;flex:none"></div>
     <div class="cvwrap"><canvas id="cv"></canvas><button id="bSpecial" class="spbtn" style="display:none">超越</button><div id="dPanel" class="dpanel" style="display:none"></div><div class="protimer" id="proTimer">00:00.00</div></div>
     <div class="row own">
       <div class="ostat"><div class="hearts" id="hHearts"></div><div class="sppill"><i>SP</i><span id="hSP2">0</span></div></div>
@@ -803,7 +815,7 @@ body.pro-on .protimer{display:block}
           <option value="caivai">協力：AI＋AI（観戦・検証）</option>
           <option value="crpvai">協力クイックマッチ：人＋味方プール</option>
           <option value="craivai">協力：AI＋味方プール（観戦・検証）</option>
-          <option value="pro">プロイベント（協力・相方は全面陰陽。9.0.0〜）</option>
+          <option value="pro">プロイベント（タブは新しい画面で選ぶ。9.0.0〜）</option>
         </select></label>
         <p class="note" id="modeNote"></p>
       </details>
@@ -1068,7 +1080,7 @@ const PU_COST = [0, 100, 200, 400, 700]; // Lv1→2:100 …
 const TRACK_LEN = 12.0;
 const AI_API_VERSION = 1; // 自動操作AIの観測・操作の形式の版（互換が崩れる変更で上げる）
 const SIM_NAME = 'AIRandomDicesim';
-const SIM_VERSION = '9.0.4';      // シミュレータ本体の版。エンジン・仕様を変えたら必ず上げる（REPLAY_GUIDE §6）
+const SIM_VERSION = '9.2.2';      // シミュレータ本体の版。エンジン・仕様を変えたら必ず上げる（REPLAY_GUIDE §6）
 const REPLAY_FORMAT_VERSION = 1;  // リプレイ（記録ファイル）の形式の版（練習 rd-replay）
 const BATTLE_REPLAY_FORMAT_VERSION = 1; // 対戦リプレイ（rd-replay-battle）の形式の版
 const COOP_REPLAY_FORMAT_VERSION = 1;   // 協力リプレイ（rd-replay-coop）の形式の版（8.0.0〜）
@@ -3680,6 +3692,11 @@ defineField('journal', { label: '五番目の航海日記', short: '航海日記
 defineField('plasma', { since: '6.0.5', label: 'プラズマシールド', short: 'プラズマ',
   desc: 'ボススキルと相手の妨害スキルを確率で無効（10%＋0.5%×Lv）。',
   blockSkill(g) { return g.rng() < 0.10 + 0.005 * g.cfg.fieldLv; } });
+// プラズマシールドEX（9.2.0〜、ユーザー指定）：防ぐ確率が 25%＋0.75%×Lv（プラズマの 10%＋0.5%×Lv に 15% を足し、Lv ごとも 0.75% に）。複合（総合環境）だけ（ex）。
+//   防ぐもの・防ぎ方（相手の乱数で判定・防いだら plasmaBlock の演出）はプラズマと同じ
+defineField('plasma_ex', { since: '6.0.5', ex: true, label: 'プラズマシールドEX', short: 'プラズマEX',
+  desc: 'ボススキルと相手の妨害スキルを確率で無効（25%＋0.75%×Lv）。複合だけ。',
+  blockSkill(g) { return g.rng() < 0.25 + 0.0075 * g.cfg.fieldLv; } });
 defineField('colosseum', { since: '6.0.5', label: '最期のコロシアム', short: 'コロシアム', until: '7.1.0', // 7.1.0 からは colosseum_710（5.0.0〜）
   desc: '通路のランダムな位置に砂（中の敵を 20%＋1.5%×Lv 減速）。',
   init(g) { g.vars.sand = { pos: g.rng() * g.trackLen(), r: 0.7, slow: 0.20 + 0.015 * g.cfg.fieldLv }; }, // 砂（通路の設置物）
@@ -4107,17 +4124,24 @@ defineDice('assassin', { name: '暗殺', rar: 'L', color: '#c2398a', atk: [10, 5
   } });
 // ロイヤル：合成した出目nに対し、相手のダイス n〜2n 個（重複なし）の種類を即時に変える（回避不可）
 // ロイヤルの色は見た目だけ（8.1.5〜 くすんだオリーブ金。それまでは金 #c79a2a で祝福と見分けにくかった）
-defineDice('royal',    { name: 'ロイヤル', since: '6.0.5', rar: 'L', color: '#9a8f4c', atk: [50, 20, 20], spd: [1.0, 0], opp: true,
+// 9.2.2〜：本家 7.1.0 からは 'royal_710'（変える数が確定で 2n）。こちらは 7.1.0 より前（until）
+const ROYAL_DEF = extra => Object.assign({ name: 'ロイヤル', rar: 'L', color: '#9a8f4c', atk: [50, 20, 20], spd: [1.0, 0], opp: true,
   desc: '前方。合成すると、相手のダイス n〜2n 個（n＝合成前の出目）の種類を即時に変える。対戦のみ。',
   onMerge(g, m) { g.castOpp('ロイヤル', o => { if (!g.oppBlocked(o, 'ロイヤル')) this.strike(g, o, m.pips); }, { die: this.id, f: 'strike', a: [m.pips], block: true }); },
+  count(g, n) { return n + Math.floor(g.rng() * (n + 1)); }, // 変える数：n〜2n（乱数）
   // 合成した出目nに対し n〜2n 個（重複なし、盤面より多ければ全部）を、同じ出目・相手デッキからランダムな種類に即時変換
   strike(g, o, n) {
-    const k = n + Math.floor(g.rng() * (n + 1));
+    const k = this.count(g, n);
     const vs = g.shuffle(o.diceCells()).slice(0, k);
     for (const i of vs) { const d = o.board[i]; if (o.bubbleBlock(d, '相手のロイヤル')) continue; o.onRemoved(d, 'info'); o.board[i] = o.newDie(o.deckPick(g), d.pips); o.addFx('royalHit', { cell: i }, 0.5); } // 変換されたマスに照準 0.5秒（表示だけ。3.14.0〜、3.14.2〜 0.5秒）
     g.note(`ロイヤル → 相手${vs.length}個の種類を変更（抽選${k}）`);
     o.note(`相手のロイヤル：${vs.length}個の種類が変わった`);
-  } });
+  } }, extra);
+defineDice('royal', ROYAL_DEF({ since: '6.0.5', until: '7.1.0' }));
+// ロイヤル（7.1.0）（9.2.2〜、ユーザー指定）：変える数が確定で 2n（n＝合成前の出目）。乱数は引かない。ほかは同じ
+defineDice('royal_710', ROYAL_DEF({ since: '7.1.0', family: 'royal',
+  desc: '前方。合成すると、相手のダイス 2n 個（n＝合成前の出目）の種類を即時に変える。対戦のみ。',
+  count(g, n) { return 2 * n; } }));
 // 沈黙：合成した出目nの数だけ相手のダイスを沈黙（攻撃・合成不可）。時間 10＋0.25×(クラス−7)＋1×(Lv−1) 秒、重ねると延びる
 defineDice('silence',  { name: '沈黙', since: '6.0.5', rar: 'L', color: '#454a55', atk: [100, 20, 30], spd: [1.0, 0], silT: [10, 0.25, 1], opp: true,
   desc: '前方。合成すると、相手のダイスを出目の数だけ沈黙させる（10秒＋α。重ねると延びる）。対戦のみ。',
@@ -5578,7 +5602,7 @@ if (DICE.bubble) DICE.bubble.coopMerge = function (g, m) {
     P.emit('bubbleOn', { cells: vs, from: g.side });
   });
 };
-if (DICE.royal) DICE.royal.coopMerge = function (g, m) { g.match.cast(g, 'ロイヤル', P => DICE.royal.strike(g, P, m.pips)); };
+for (const R of ['royal', 'royal_710']) if (DICE[R]) DICE[R].coopMerge = function (g, m) { g.match.cast(g, 'ロイヤル', P => DICE[R].strike(g, P, m.pips)); }; // 7.1.0 も同じ（9.2.2〜）
 DICE.ix10.coopMerge = function (g, m) {
   g.match.cast(g, 'ix10', P => {
     const all = P.diceCells().filter(i => !DICE[P.board[i].type].buff);
@@ -6605,6 +6629,8 @@ V('field', 'plasma', { theme: { bg: ['#1d1a3d', '#0e0b22'], track: '#e9e0c8', pa
     ctx.strokeStyle = '#8f6a26'; ctx.lineWidth = 0.025 * S; ctx.stroke();
     ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(x0 + 0.2 * S, y0 + 0.03 * S, w - 0.4 * S, 0.04 * S);
   } });
+// プラズマシールドEX（9.2.0〜）：絵はプラズマとまったく同じ（9.2.1〜。9.2.0 の「EX」の印はやめた）
+V('field', 'plasma_ex', RD.FIELDS.plasma.view);
 // プラズマシールドがスキルを防いだ（8.6.0〜）：盤面に青い六角形のシールドが一瞬かかる
 V('fx', 'plasmaBlock', { top: true, draw({ ctx, X, Y, S }, g, f, a) {
   const xa = Math.min(X(0.45), X(4.55)) - 0.15 * S, ya = Math.min(Y(0.42), Y(2.82)) - 0.15 * S, w = 4.4 * S, h = 2.7 * S, t = 1 - a;
@@ -6785,9 +6811,16 @@ V('field', 'prism', { theme: { bg: ['#9fb4e6', '#7f8fd2'], track: 'rgba(0,0,0,0)
     glow = Math.max(0, glow);
     if (!prismReady(PRISM_IMG.gem)) { prismGem(p, X(2.5), Y(3.5), 0.34 * S, glow); return; }
     const x = X(2.5), y = Y(3.5), D = PRISM_IMG.gemPx * (p.W / PRISM_IMG.W0); // 背景の絵と同じ大きさ
+    { // 盤面へ広がる虹の帯（前の三角のプリズムと同じ。ふだんはうすく、2回目が出た直後は長く濃く。9.0.5〜）
+      const R = 0.34 * S, rb = ['#ff6b6b', '#ffb44a', '#ffe95a', '#6fdc8c', '#5aa8ff', '#a678f0'], dir = p.flip ? -1 : 1;
+      ctx.save(); ctx.globalAlpha = 0.28 + 0.5 * glow;
+      rb.forEach((c, k) => { const a0 = Math.PI * (0.32 + 0.06 * k), a1 = a0 + 0.06 * Math.PI, L = R * (2.6 + 1.6 * glow), y0 = y + dir * R * 0.2;
+        ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x + Math.cos(a0) * L, y0 + dir * Math.sin(a0) * L); ctx.lineTo(x + Math.cos(a1) * L, y0 + dir * Math.sin(a1) * L); ctx.closePath(); ctx.fill(); });
+      ctx.restore(); }
     if (glow > 0) { const R = D * (0.6 + 0.6 * glow), gr = ctx.createRadialGradient(x, y, 0, x, y, R); gr.addColorStop(0, `rgba(255,255,255,${0.9 * glow})`); gr.addColorStop(0.5, `rgba(210,190,255,${0.5 * glow})`); gr.addColorStop(1, 'rgba(160,210,255,0)');
       ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill(); }
-    ctx.drawImage(PRISM_IMG.gem, x - D / 2, y - D / 2, D, D); } }); // ひっくり返した盤面でも、絵は向きを変えない
+    ctx.drawImage(PRISM_IMG.gem, x - D / 2, y - D / 2, D, D);
+    if (glow > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.7 * glow; ctx.drawImage(PRISM_IMG.gem, x - D / 2, y - D / 2, D, D); ctx.restore(); } } }); // 2回目の直後は結晶も白く光る。ひっくり返した盤面でも、絵は向きを変えない
 // プリズムの2回目（7.1.1〜）：盤面全体に虹の光が一瞬かかる（プリズム本体の光り方は field の under）
 V('fx', 'prismFlash', { top: true, draw({ ctx, X, Y, S }, g, f, a) {
   const x = X(2.5), y = Y(3.5), R = (0.5 + 1.4 * (1 - a)) * S, // 最大範囲は 7.1.1 の約半分（7.1.2〜）
@@ -7463,6 +7496,7 @@ V('dice', 'royal', { c2: '#e9e2bd',
     ctx.fillStyle = light; ctx.beginPath(); ctx.arc(x, y, r * 0.36, 0, 7); ctx.fill();
     ctx.strokeStyle = dark; ctx.lineWidth = r * 0.07; ctx.stroke();
     ctx.restore(); } });
+V('dice', 'royal_710', RD.DICE.royal.view); // ロイヤル（7.1.0）も同じ見た目（9.2.2〜）
 // 沈黙（8.1.3〜 描き直し。本家の配色を参考にした、オリジナルの絵柄）：黒い枠・明るい灰色の面に、灰色の卵形と交差した2本の鎖。出目の点は黒（白い縁）
 V('dice', 'silence', { c2: '#9a9da4', rim: ['#121316', '#4b4e56'],
   deco(p, g, d, b) { const { ctx, S } = p; ctx.save(); const m = 0.06 * S; p.roundRect(b.x + m, b.y + m, b.w - 2 * m, b.fh - 2 * m, 0.08 * S); ctx.clip();
@@ -8975,7 +9009,7 @@ return { PREFIX, DEF, get conf() { return Object.assign({}, conf); }, setConf, h
 </script>
 <script>
 // ===== 音の部品 rdx_audio（8.11.0〜。本筋が持ち主。直すときは部品の VERSION を上げて CHANGES に。エンジンではない） =====
-// ===== rdx_audio 1.0.0：ランダムダイスの効果音と BGM の部品（2026-12-13。リリース版 0.19.14 で release_se.js・release_bgm.js の芯を切り出した） =====
+// ===== rdx_audio 1.2.0：ランダムダイスの効果音と BGM の部品（2026-12-13。リリース版 0.19.14 で release_se.js・release_bgm.js の芯を切り出した。1.0.1 は 2026-12-14・1.1.1 は 2026-12-15・1.2.0 は 2026-12-16） =====
 // 本筋・アナザー・リリース版で同じものを使うための部品。エンジン（RD）の盤面の合図を g.on(合図) で聞いて鳴らすだけ（エンジンの状態は読むだけで、書き換えない）。
 //   この部品は、リリース版のもの（RDR・SAVE・release_*）を一切使わない。外に出すのは window.RDX_AUDIO の1つだけ。
 //   データ（どの場面でどの音・どのボスでどの曲）と、設定の置き場所・音源の置き場所・自分の盤面は、使う側が attach で渡す。
@@ -9011,9 +9045,19 @@ return { PREFIX, DEF, get conf() { return Object.assign({}, conf); }, setConf, h
 // 版：1.0.0（2026-12-13）リリース版 0.19.13 の release_se.js（data/se.js 1.9.0 の項目：skill・boss・src・enemy・fx・note・both・noCap・delay・first・die・also）と
 //     release_bgm.js（data/bgm.js 1.2.0：ホームの曲・デスウェーブの速さ）の芯をそのまま移した。聞こえる音は 0.19.13 と同じ。
 //     1.1.0（2026-12-15・本筋 8.12.0）：聞く合図に skillFired（妨害を飛ばした瞬間。エンジンが撃った盤面と受ける盤面の両方に出す）を足し、場面の skill を skillFired でも使えるように
+//     1.1.1（2026-12-15・リリース版 0.21.0）：本筋の 1.1.0 に、リリース版の 1.0.1（下）を足した版（本筋の 1.1.0 には 1.0.1 が入っていない。本筋に返す）
+//     1.2.0（2026-12-16・リリース版 0.21.2）：効果音：合図が出ない盤面（オンライン協力のゲスト。game.match.role 'guest'）の見張り（guestWatch）。
+//       ゲストの盤面には bossSkill・enemySpawn・matchEnd が出ない（ボスのスキル・分裂・試合の終わりはホストが決め、効き目だけが届く）。届く盤面を読んで、同じ場面を同じ決まりで鳴らす：
+//       ・ボスのスキル：届く敵の一覧（game.enemies）のボス（kind boss・mini）の cast が増えたら、その bossType で bossSkill（中身 { boss, type }）
+//       ・スライムの分裂：届く敵の一覧に新しい id の kind slime が出たら enemySpawn（中身 { enemy }）
+//       ・試合の終わり：game.over が立ったら matchEnd（中身はホストと同じ { winner: null, coop: true, wave }。場面の when もホストと同じに見る）
+//       ゲストのときだけ動く。見張りを始めた時点の盤面は鳴らさない（覚えるだけ）。その合図が本当に出たら、その合図の見張りはやめる（二重にしない）。
+//       postStep と、画面の seFollow（150 ミリ秒ごと。終わった試合は postStep が出ないため）から見る。ホスト・対戦・練習の鳴り方は 1.1.1 と同じ
+// 版：1.0.1（2026-12-14。リリース版 0.20.1）BGM：waveStart が出ない盤面（オンライン協力のゲスト）でも、ウェーブ・ボスが変わったら曲を合わせる（postStep で 0.25 秒おき。why 'poll'）。
+//     waveStart が出る盤面（ホスト・対戦・練習）は今までと同じ切り替え（二重にしない）。試合が終わった盤面で鳴っていたら止める（overCheck。matchEnd が出ない盤面のため）。
 var RDX_AUDIO = (typeof window !== 'undefined' && window.RDX_AUDIO) || (function () {
 'use strict';
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const HAS_DOM = typeof document !== 'undefined';
 let O = null;                       // attach の opt（付いていなければ null）
 let D = {}, SC = {}, SO = {};       // 効果音のデータ（data/se.js）・場面・音
@@ -9090,7 +9134,7 @@ const last = {}, win = {}, blockUntil = {};
 let gWin = { t: -1e9, n: 0 };
 const pending = {};   // group → { id, prio, rate }
 let flushQueued = false;
-const stats = { played: {}, dropped: {}, total: 0, perSec: [], curSec: null };
+const stats = { played: {}, dropped: {}, total: 0, perSec: [], curSec: null, guest: { bossSkill: {}, enemySpawn: 0, matchEnd: 0 } };   // guest：ゲストの見張りが拾った合図の数（1.2.0〜。bossSkill はボスの種類ごと）
 function countSec(now) { const s = Math.floor(now / 1000); if (stats.curSec !== s) { if (stats.curSec != null) stats.perSec.push(stats.cur || 0); stats.curSec = s; stats.cur = 0; } stats.cur++; }
 // 場面 id を鳴らす候補にする（同じ瞬間の同じ group は、prio の大きい1つだけ）。opt：{ pips }
 function trigger(id, opt) {
@@ -9152,6 +9196,7 @@ function listen(game, side, opt) {
   };
   const ok2 = (s, p) => match(s, p) && ok(s, p);
   const pipsOf = (ev, p) => !p ? 0 : ev === 'merge' ? (p.pips | 0) + 1 : p.die ? p.die.pips | 0 : 0;
+  const real = {}, fire = (ev, p) => { for (const id of evs[ev] || []) if (ok2(SC[id], p)) trigger(id, { pips: pipsOf(ev, p) }); };
   for (const ev of Object.keys(evs)) {
     const ids = evs[ev];
     if (ev === 'charging') {   // 充電中：0.5 秒（ゲームの時間）ごとに、充電のダイスが充電モードかを見る（状態は読むだけ）
@@ -9178,7 +9223,7 @@ function listen(game, side, opt) {
       continue;
     }
     if (ev === 'fx' || ev === 'note') continue;   // 下でまとめて見る
-    offs.push(game.on(ev, p => { for (const id of ids) if (ok2(SC[id], p)) trigger(id, { pips: pipsOf(ev, p) }); }));   // 何も返さない
+    offs.push(game.on(ev, p => { real[ev] = true; fire(ev, p); }));   // 何も返さない。real：本当に出た合図（ゲストの見張りはその合図をやめる。1.2.0〜）
   }
   // 演出の一覧（game.fx）・記録（game.events）に足されたものを、1歩ごとに読む（エンジンの状態は変えない）
   const fxIds = evs.fx || [], noteIds = evs.note || [];
@@ -9191,20 +9236,64 @@ function listen(game, side, opt) {
         if (Ev.length) seq = Math.max(seq, Ev[Ev.length - 1].seq || 0); }
     }));
   }
-  return () => { for (const f of offs) try { f(); } catch (e) {} };
+  // 合図が出ない盤面（オンライン協力のゲスト）の見張り（1.2.0〜）。相手の盤面（other）には付けない
+  let poll = null;
+  if (!other && (evs.bossSkill || evs.enemySpawn || evs.matchEnd)) {
+    // ボスのスキル：盤面の ws.skills（エンジンは bossSkill のたびに、スキルを受ける盤面の ws.skills を +1。ゲストにはホストから届く）が増えた数だけ鳴らす。
+    //   ボスの種類は、自分の入口（lane）のボスで cast が増えたもの。倒れる瞬間に使ったスキル（cast の変化が届かない）は、いま消えた自分の入口のボス、なければ最後に見た自分の入口のボス
+    // スライムの分裂：新しい id の kind slime が出て、同じときにこの盤面の ws.kills が増えていたら（分裂の合図は倒した盤面に出る）、出た数だけ鳴らす
+    let base = false, wasOver = false, lastSk = 0, lastK = 0, credit = 0, lastType = null, killT = -1e9; const wait = []; const casts = new Map(), slimes = new Set(), present = new Map();
+    const wsv = k => (game.ws && game.ws[k]) | 0;
+    poll = () => {
+      if (!isGuest(game)) return;
+      const es = Array.isArray(game.enemies) ? game.enemies : [], over = !!game.over, gs = game.match && game.match.games, me = Array.isArray(gs) ? Math.max(0, gs.indexOf(game)) : 0;
+      const mine = e => (e.lane == null ? 0 : e.lane) === me;   // 自分の入口の敵（エンジンはボスのスキルを games[e.lane] の盤面にかける。ボスラッシュでは相方の入口のボスも一覧に来る）
+      const sk = wsv('skills'), kl = wsv('kills'), dSk = sk >= lastSk ? sk - lastSk : sk, dK = kl >= lastK ? kl - lastK : kl; lastSk = sk; lastK = kl;   // ws はウェーブごとに 0 から
+      const now = new Map(); for (const e of es) if (e && e.id != null) now.set(e.id, e);
+      if (!base) { base = true; wasOver = over; for (const e of es) { if (!e) continue; if (e.bossType && mine(e)) { casts.set(e.id, e.cast | 0); lastType = e.bossType; } if (e.kind === 'slime') slimes.add(e.id); } present.clear(); for (const [k, e] of now) present.set(k, e); return; }   // 始めた時点は覚えるだけ
+      const boss = (type, e) => { stats.guest.bossSkill[type] = (stats.guest.bossSkill[type] || 0) + 1; fire('bossSkill', { boss: e, type, guest: true }); };
+      if (!real.bossSkill) {
+        credit += dSk;
+        for (const e of es) {
+          if (!e || !e.bossType || !mine(e) || (e.kind !== 'boss' && e.kind !== 'mini')) continue;
+          const c = e.cast | 0, c0 = casts.has(e.id) ? casts.get(e.id) : 0; casts.set(e.id, Math.max(c, c0)); lastType = e.bossType;
+          for (let k = c0; k < c; k++) { credit--; if (!over) boss(e.bossType, e); }
+        }
+        if (credit > 0) {   // cast の変化が届かなかった分：いま消えた自分の入口のボス（倒れる瞬間のスキル）
+          for (const [id, e] of present) { if (credit <= 0) break; if (now.has(id) || !e.bossType || !mine(e) || (e.kind !== 'boss' && e.kind !== 'mini')) continue; credit--; if (!over) boss(e.bossType, e); }
+          if (credit > 0 && !now.size && lastType) { while (credit > 0) { credit--; if (!over) boss(lastType, null); } }
+        }
+        if (credit < 0 && dSk === 0 && !es.some(e => e && e.bossType && mine(e))) credit = 0;
+      }
+      const t = +game.t || 0; if (dK > 0) killT = t;
+      for (const e of es) if (e && e.kind === 'slime' && !slimes.has(e.id)) { slimes.add(e.id); wait.push({ e, t }); }
+      for (let i = 0; i < wait.length;) { const w = wait[i];   // 撃破の数と新しいスライムは、届く順が前後する：前後 SPLIT_WIN 秒のうちに ws.kills が増えていれば、この盤面が倒した分裂
+        if (Math.abs(killT - w.t) <= SPLIT_WIN) { wait.splice(i, 1); if (!real.enemySpawn && !over) { stats.guest.enemySpawn++; fire('enemySpawn', { enemy: w.e, guest: true }); } }
+        else if (t - w.t > SPLIT_WIN) wait.splice(i, 1); else i++; }
+      if (over && !wasOver && !real.matchEnd) stats.guest.matchEnd++, fire('matchEnd', { winner: null, coop: true, wave: (game.match && game.match.wave) || game.wave, guest: true });
+      wasOver = over; present.clear(); for (const [k, e] of now) present.set(k, e);
+    };
+    offs.push(game.on('postStep', () => { try { poll(); } catch (e) {} }));
+  }
+  const offAll = () => { for (const f of offs) try { f(); } catch (e) {} };
+  offAll.poll = () => { if (poll) try { poll(); } catch (e) {} };
+  return offAll;
 }
+// オンライン協力のゲストの盤面か（1.2.0〜）：ボスのスキル・分裂・試合の終わりを、ホストが決めて効き目だけを届ける盤面
+const SPLIT_WIN = 0.3;   // ゲストの見張り：スライムの分裂と撃破の数のずれを待つ秒（ゲームの時間）
+function isGuest(g) { return !!(g && g.match && g.match.role === 'guest'); }
 // 自分の盤面に付け、対戦なら相手の盤面にも both の場面だけ付ける（協力の相方の盤面には付けない）
 function listenMine(g, side) {
   const offs = [listen(g, side)], M = g.match;
   if (M && !g.coop && Array.isArray(M.games)) for (const o of M.games) if (o && o !== g) offs.push(listen(o, side, { other: true }));
-  return () => offs.forEach(f => f());
+  const off = () => offs.forEach(f => f()); off.poll = offs[0].poll; return off;   // poll：ゲストの見張りを今すぐ見る（1.2.0〜。seFollow から）
 }
 // 画面の場面（'ui:tap' など）。mute のあいだは鳴らさない
 function ui(name) { if (muted()) return; const ev = 'ui:' + name; for (const id of Object.keys(SC)) if (SC[id].ev === ev) trigger(id); }
 
-const SE = { check: seCheck, ERRORS: [], SYNTHS, EVENTS, UI_EVENTS, settings: seSettings, enabled: seEnabled, attach: listen, attachMine: listenMine, listen, listenMine, ui, trigger, flush, stats,
+const SE = { check: seCheck, ERRORS: [], SYNTHS, EVENTS, UI_EVENTS, isGuest, settings: seSettings, enabled: seEnabled, attach: listen, attachMine: listenMine, listen, listenMine, ui, trigger, flush, stats,
   setClock(f) { clock = f || (() => performance.now()); }, setSink(f) { sink = f; },
-  reset() { for (const o of [last, win, blockUntil, pending, stats.played, stats.dropped]) for (const k of Object.keys(o)) delete o[k]; gWin = { t: -1e9, n: 0 }; stats.total = 0; stats.perSec = []; stats.curSec = null; stats.cur = 0; } };
+  reset() { for (const o of [last, win, blockUntil, pending, stats.played, stats.dropped]) for (const k of Object.keys(o)) delete o[k]; gWin = { t: -1e9, n: 0 }; stats.total = 0; stats.guest = { bossSkill: {}, enemySpawn: 0, matchEnd: 0 }; stats.perSec = []; stats.curSec = null; stats.cur = 0; } };
 
 // ######################## BGM の芯 ########################
 function bgmCheck() {
@@ -9278,7 +9367,14 @@ function bListen(game) {
   if (!game || typeof game.on !== 'function') return () => {};
   const offs = [];
   const syncRate = () => { const I = dwInfo(game); setRate(I.rate, { wave: game.wave, level: I.level, en: I.en, death: I.on }); };
-  offs.push(game.on('waveStart', p => { syncRate(); want(trackOf(p && p.bossType), { wave: p ? p.wave : game.wave, boss: p ? p.bossType : null, coop: p && p.coop || null, why: 'waveStart' }); }));
+  // 1.0.1〜：waveStart で合わせたウェーブ・ボス（seen）。waveStart が出ない盤面（オンライン協力のゲスト：ウェーブはホストから届くだけ）でも、
+  //   postStep で 0.25 秒おきに見て、変わっていたら合わせる（why 'poll'）。waveStart が出たら seen をそのときの盤面の値にするので、二重に切り替えない。速さ（デスウェーブ）はそのまま
+  let seen = { w: game.wave, b: game.bossType }, pollAt = -Infinity;
+  offs.push(game.on('waveStart', p => { seen = { w: game.wave, b: game.bossType }; syncRate(); want(trackOf(p && p.bossType), { wave: p ? p.wave : game.wave, boss: p ? p.bossType : null, coop: p && p.coop || null, why: 'waveStart' }); }));
+  offs.push(game.on('postStep', () => {
+    if (game.over || !(game.t - pollAt >= 0.25 || game.t < pollAt)) return; pollAt = game.t;
+    const w = game.wave, b = game.bossType; if (w === seen.w && b === seen.b) return;
+    seen = { w, b }; if (w >= 1 && b) want(trackOf(b), { wave: w, boss: b, why: 'poll' }); }));
   for (const ev of ['matchEnd', 'gameOver']) offs.push(game.on(ev, p => { want(null, { wave: game.wave, boss: null, why: ev }); setRate(1, null); }));
   // 付けた時点で試合が進んでいれば、今の次のボスに合わせる（最初の waveStart を聞きのがしても鳴る）
   syncRate();
@@ -9286,9 +9382,11 @@ function bListen(game) {
   return () => { for (const f of offs) try { f(); } catch (e) {} setRate(1, null); };
 }
 function stop(why) { want(null, { wave: null, boss: null, why: why || 'leave' }); }
+// 1.0.1〜：試合が終わった盤面なのに曲が鳴っていたら止める（matchEnd・gameOver が出ない盤面：オンライン協力のゲスト。why 'over'）。出る盤面ではもう止まっているので何もしない
+function overCheck(game) { if (game && game.over && cur) want(null, { wave: game.wave, boss: null, why: 'over' }); }
 
 const BGM = { check: bgmCheck, CHK: { err: [], warn: [] }, settings: bgmSettings, enabled: bgmEnabled, trackOf, homeTrack, get HOME() { return HOME; }, dwInfo, rateLog, rate: () => rate, setRateSink(f) { rateSink = f; },
-  attach: bListen, listen: bListen, stop, want, log, current: () => cur,
+  attach: bListen, listen: bListen, stop, overCheck, want, log, current: () => cur,
   setSink(f) { bSink = f; }, setClock(f) { bClock = f || (() => performance.now()); }, reset() { cur = null; log.length = 0; rateLog.length = 0; rate = 1; } };
 
 // ######################## 付ける・外す ########################
@@ -9429,7 +9527,7 @@ let seCur = null, seOff = null;
 function seFollow() {
   const G = getGame(), g = G.game, side = G.side | 0, on = seEnabled() && !muted();
   const key = on && g ? g : null;
-  if (key === seCur && (!key || seCur._rdxSeSide === side)) return;
+  if (key === seCur && (!key || seCur._rdxSeSide === side)) { if (seOff && seOff.poll) seOff.poll(); return; }   // 1.2.0〜：ゲストの見張り（終わった試合は postStep が出ない）
   if (seOff) { seOff(); seOff = null; }
   seCur = key; if (key) { key._rdxSeSide = side; seOff = listenMine(key, side); }
 }
@@ -9507,7 +9605,7 @@ function bgmFollow() {
   const G = getGame(), g = G.game, inBattle = !!G.inBattle, mute = muted();
   const key = bgmEnabled() && !mute && inBattle && g ? g : null;
   if (key !== watchG) { if (bOff) { bOff(); bOff = null; } watchG = key; if (key) bOff = bListen(key); }
-  if (key) return;
+  if (key) { overCheck(key); return; }
   const t = bgmEnabled() && !mute && !inBattle ? homeTrack() : null;
   if (t !== cur) want(t, { wave: null, boss: null, why: t ? 'home' : mute ? 'mute' : !bgmEnabled() ? 'off' : 'leave' });
 }
@@ -9975,7 +10073,8 @@ function mode(){ return $('cMode').value; }
 const isBattle = m => m!=='practice';
 const isRandom = m => m==='rpvai' || m==='raivai' || m==='rpool' || m==='crpvai' || m==='craivai';
 const aiVsAi = m => m==='aivai' || m==='raivai' || m==='rpool' || m==='caivai' || m==='craivai';
-const isCoop = m => m==='cpvai' || m==='caivai' || m==='crpvai' || m==='craivai' || m==='pro'; // 協力モード（8.0.0〜）。相方の設定は「相手」の欄、味方プール（8.1.0〜）のときはプールから
+let proKind = (()=>{ try{ const k=localStorage.getItem('rd_protab'); return ['assassin','rta','recover'].includes(k)?k:'assassin'; }catch(e){ return 'assassin'; } })(); // プロイベントのタブ（9.1.0〜）
+const isCoop = m => m==='cpvai' || m==='caivai' || m==='crpvai' || m==='craivai' || (m==='pro' && proKind==='assassin'); // 協力モード（8.0.0〜）。相方の設定は「相手」の欄、味方プール（8.1.0〜）のときはプールから
 const bothPool = m => m==='rpool'; // 自分側もプールから（3.7.0〜）
 // 折りたたみの見出しに、いまの選択を小さく出す
 function syncSummaries(){
@@ -10012,7 +10111,8 @@ function newGame(){
   if(ai) lastAiMemory=ai.memory;
   ai = null; oppAi = null;
   curEntry = null; selfEntry = null;
-  if (m==='practice') {
+  if (m==='practice' || (m==='pro' && proKind!=='assassin')) {
+    if (m==='pro') cfg = proSoloCfg(cfg); // 陰陽RTA・陰陽復帰（9.1.0〜）：条件は固定
     match = null; oppGame = null;
     game = new Game(cfg); rec = saveRec ? new RD.Recorder(game) : null;
   } else {
@@ -10369,6 +10469,7 @@ function drawBoard(g, main, agent){
     const BV=e.bossType&&BOSSES[e.bossType]&&BOSSES[e.bossType].view;
     if(BV&&BV.draw){ // ボスの姿：本体は名前を書かない（上のHPバーに出る）。小ボス・分裂体・転移ボスは姿の下にHP（縁取りつき）（3.4.0〜）
       if(e.kind==='boss'){ // ボス本体：HPを姿の上に重ねて出す（ほかのモンスターと同じ。金色）（3.12.3〜）
+        if(PRO.on && PRO.kind==='recover' && !e.cast) proShield(X(x), Y(y), e.d/2*S*ENEMY_VIS); // 改造ナイト：無敵のあいだは光る枠と盾（9.1.0〜）
         const txt=numFull(e.hp), fs=fitFont(txt, 0.3*S*NUM_FS*1.15, 1.3*S, '900');
         hpText(txt, X(x), Y(y)+fs*0.36, fs, '#ffe08a', 'rgba(10,12,18,.95)', Math.max(1.5,fs*0.22)); continue; }
       const txt=numFull(e.hp), ty=Y(y)+(FLIP?-1:1)*(e.d/2*S*ENEMY_VIS+0.08*S);
@@ -10469,7 +10570,7 @@ function drawBoard(g, main, agent){
   if(g.boss&&g.boss.alive){const b=g.boss;const w=4.6*S;const x0=Math.min(X(0.2),X(4.8)),y0=g.coop?Y(0.02):FLIP?Y(4.25)-0.16*S:Y(4.25);
     ctx.fillStyle='#333';ctx.fillRect(x0,y0,w,0.16*S);ctx.fillStyle='#ff5d5d';ctx.fillRect(x0,y0,w*Math.max(0,b.hp/b.maxHp),0.16*S);
     ctx.fillStyle=TH.label;ctx.font=`bold ${0.17*S}px sans-serif`;ctx.textAlign='left';
-    ctx.fillText(`${BOSSES[g.bossType].name}  ${numFull(b.hp)} / ${numFull(b.maxHp)}  ${b.nextSkill!=null?`次のスキル ${Math.max(0,b.nextSkill-g.t).toFixed(1)}s`:'スキルなし'}`,x0,y0-0.05*S);ctx.textAlign='center';}
+    ctx.fillText(`${PRO.on&&PRO.kind==='recover'?(b.cast?'改造ナイト':'改造ナイト（無敵）'):BOSSES[g.bossType].name}  ${numFull(b.hp)} / ${numFull(b.maxHp)}  ${b.nextSkill!=null?`次のスキル ${Math.max(0,b.nextSkill-g.t).toFixed(1)}s`:'スキルなし'}`,x0,y0-0.05*S);ctx.textAlign='center';}
   if(g.over && !OVERLAY){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.font=`bold ${0.45*S}px sans-serif`;
     let txt;
     if(g.match){ const m=g.match; txt = m.winner==null ? `${g.wave}W で終了` : (m.winner===g.side ? `勝利（${g.wave}W）` : `敗北（${g.wave}W）`); if(!main) txt='相手：'+txt; }
@@ -10879,6 +10980,13 @@ function numFull(n){ return String(Math.max(0,Math.round(n))); }
 function fitFont(txt, fs, maxW, weight){ ctx.font=`${weight||'bold'} ${fs}px sans-serif`; const w=ctx.measureText(txt).width; if(w>maxW){ fs*=maxW/w; ctx.font=`${weight||'bold'} ${fs}px sans-serif`; } return fs; }
 // 文字の中心 x を、キャンバスからはみ出さない位置に寄せる（いまのフォントで）
 function inCanvasX(txt, x){ const h=ctx.measureText(txt).width/2+2; return Math.max(h, Math.min(W-h, x)); }
+// 陰陽復帰の改造ナイト：1回目のスキルまでの無敵を、光る輪と盾の印で出す（9.1.0〜。見た目だけ）
+function proShield(cx, cy, r){ const t=performance.now()/1000, R=r*1.35, a=0.6+0.25*Math.sin(t*6);
+  ctx.save(); ctx.lineWidth=Math.max(2,0.07*S); ctx.strokeStyle=`rgba(120,220,255,${a})`; ctx.shadowColor='rgba(120,220,255,.95)'; ctx.shadowBlur=0.25*S;
+  ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.stroke(); ctx.shadowBlur=0;
+  const sx=cx+R*0.72, sy=cy-R*0.72, h=0.34*S; // 右上の盾
+  ctx.beginPath(); ctx.moveTo(sx, sy-h*0.55); ctx.lineTo(sx+h*0.45, sy-h*0.35); ctx.quadraticCurveTo(sx+h*0.42, sy+h*0.35, sx, sy+h*0.6); ctx.quadraticCurveTo(sx-h*0.42, sy+h*0.35, sx-h*0.45, sy-h*0.35); ctx.closePath();
+  ctx.fillStyle='#4fb6ff'; ctx.fill(); ctx.lineWidth=Math.max(1.5,0.03*S); ctx.strokeStyle='#e8f6ff'; ctx.stroke(); ctx.restore(); }
 // 協力の転移モンスター（9.0.0〜）：上がとがったしずく形の体に渦の模様と「Sp」。青＝転移、紫＝ボス転移（e.bossMeta）。見た目だけ
 const SPMON_COL={ n:{ hi:'#7fdcff', mid:'#2f9fe8', lo:'#1d5fc4', rim:'#0f3f8a', sw:'rgba(190,240,255,.85)' },
                   b:{ hi:'#e59bff', mid:'#a647e8', lo:'#6a1fbf', rim:'#3d0d78', sw:'rgba(250,200,255,.85)' } };
@@ -12184,7 +12292,7 @@ function nRenderTop(){
 }
 function nCritPct(){ const v=curVer(), ss=RD.seasonOf({version:v, season:v===RD.MIX?readSeason():[]}); return 5+5*nDeck().t.filter(t=>nAvail(t)&&ss.includes(RD.aiType(nShown(t)))).length; }
 function nRenderHome(){
-  { const b=proBest(proKey(nDeck().t, curVer())); $('nProSub').textContent = b ? `最高記録 ${proFmt(b.t)}` : 'まだ記録がありません'; }
+  { const b=proBestNow(), nm=(PRO_KINDS.find(k=>k.id===proKind)||{}).name||''; $('nProSub').textContent = `${nm}：` + (b ? `最高記録 ${proFmt(b.t)}` : 'まだ記録がありません'); }
   $('nHeroFName').textContent=nFieldName(nDeck().field);
   nFieldThumb($('nHeroField'), nDeck().field);
   nDeck5($('nHeroDeck'), null);
@@ -12303,33 +12411,75 @@ function nShow(s){
   nRender(); if(s==='battle') resize();
 }
 // ---- 試合を始める ----
-// ======== プロイベント（9.0.0〜）。画面の側だけ（エンジンは変えない） ========
+// ======== プロイベント（9.0.0〜、9.1.0 でタブ分け）。画面の側だけ（エンジンは変えない） ========
+//   仕様：claude/プロイベントモード_仕様（案）.md（暗殺のプロ）・claude/プロイベント_タブ分け・陰陽復帰・陰陽RTA_仕様（案）.md
+//   タブ（proKind）：'assassin'＝暗殺のプロ（9.0.0 のもの）・'rta'＝陰陽RTA・'recover'＝陰陽復帰のプロ（コンボのプロは準備中）
+// ---- 暗殺のプロ ----
 //   相方：陰陽だけのデッキ。始まると 0.1秒ごとに1個、出目3を8個・出目2を7個（順番とマスは試合のシードから）。SP は使わない。そのあと何もしない（AI なし）。
 //   終わり：相方の盤面に出目7の陰陽が11個になった瞬間。そのときの試合の時間（M.t）が記録。敵に通されたら記録なし。
 //   記録：デッキ（並べ替えて同じなら同じ）と本家バージョンごとの最短タイム。localStorage の rd_proevent（セーブではない）
-const PRO={ on:false, done:false, k:0, order:null, rng:null, t:0, n7:0, rec:null, newT:0 };
-const PRO_KEY='rd_proevent', PRO_N=15, PRO_GOAL=11, PRO_GAP=0.1, PRO_SP=2500, PRO_W=11;
 //   始まり：開始SP 2500・11ウェーブから。11ウェーブは帯（とBGM）にスネークを予告するがスネークは来ない（次のボスはふつうどおり15ウェーブのナイト）。
 //   11ウェーブの撃破SPは1ウェーブと同じ10。12ウェーブからはふつうの協力と同じ（30。ボスを越えるごとに+10）
+// ---- 陰陽RTA・陰陽復帰のプロ（9.1.0〜）：1人の試合（練習と同じ土台）。デッキ・クラス・会心・フィールドは固定（PRO_FIX）
+//   RTA：開始SP 100万。楽園の会心マスの陰陽が出目★で、そのマスで極の調和（その行と列の7マスがすべて陰陽）になった瞬間に終わり。短いほうが良い。負けたら記録なし
+//   復帰：ライフ9・開始SP 100・通常ウェーブは30秒（スピード・中ボスなし）・撃破SP 150 固定（9.1.2〜）・ボスは毎ウェーブ改造ナイト（1回目のスキルまで無敵）・倒すと SP 1000。
+//         記録は通常ウェーブを耐えた時間の合計（ボスの演出・ボス戦は数えない）。負けた瞬間が記録。長いほうが良い
+//   記録：localStorage の rd_proevent2 = { yyRTA:{t,at}, yyRecover:{t,w,at} }
+const PRO={ on:false, kind:'assassin', done:false, k:0, order:null, rng:null, t:0, n7:0, rec:null, newT:0 };
+const PRO_KEY='rd_proevent', PRO_KEY2='rd_proevent2', PRO_N=15, PRO_GOAL=11, PRO_GAP=0.1, PRO_SP=2500, PRO_W=11, PRO_RW=30;
+const PRO_KINDS=[ { id:'assassin', name:'暗殺のプロ' }, { id:'combo', name:'コンボのプロ', soon:true }, { id:'rta', name:'陰陽RTA' }, { id:'recover', name:'陰陽復帰のプロ' } ];
+// 9.1.2〜 陰陽復帰は 陰陽 6.5.0・HP 6.5.0 の式・通常盤（フィールドなし）・撃破SP 150（ユーザー指定）。条件が変わったので記録の鍵も分けた（yyRecover@2）
+const PRO_FIXES={ rta:{ deck:['yinyang_710','switch','royal','joker','nutrient'], field:'paradise_710', fieldLv:20, cd:2500, hp:'6.0.5', info:'神々の楽園（7.1.0）・陰陽は7.1.0・HPは6.0.5の式' },
+  recover:{ deck:['yinyang_650','switch','royal','joker','nutrient'], field:'paradise', fieldLv:20, cd:2500, hp:'6.5.0', info:'神々の楽園（通常版）・陰陽は6.5.0・HPは6.5.0の式' } }; // 9.1.3：「通常盤」は楽園の通常版のこと（9.1.2 はフィールドなしにしていた）
+const proFix=()=>PRO_FIXES[proKind]||PRO_FIXES.rta;
+const PRO_RECOVER_SP=150;
+const PRO_REC2={ rta:'yyRTA', recover:'yyRecover@3' }; // 9.1.3〜（@2＝9.1.2 のフィールドなし、無印＝9.1.0〜9.1.1 は使わない） // 9.1.0〜9.1.1 の陰陽復帰の記録（yyRecover）は条件が違うので使わない
+function proSetKind(k){ proKind=k; try{ localStorage.setItem('rd_protab', k); }catch(e){} }
+function proFixCls(){ const c={}; for(const t of proFix().deck) c[t]=DICE[t].rar==='L'?11:15; return c; } // 伝説はクラス11・ほか（スイッチも）15
+// 陰陽RTA・陰陽復帰の試合の設定（固定。カバンの設定は使わない。シードだけ引き継ぐ）
+function proSoloCfg(c){
+  const base=RD.defaultConfig(), rec=proKind==='recover', F=proFix();
+  return Object.assign(base, { seed:c.seed, version:RD.MIX, hpSpec:F.hp, season:[], deck:F.deck.slice(), cls:proFixCls(), startLv:{}, traits:{},
+    cd:F.cd, field:F.field, fieldLv:F.fieldLv, bossMode: rec?'knight':'random', dwRandom:0, startWave:1,
+    deathWave: rec ? 99999 : base.deathWave, // 陰陽復帰：HP 6.5.0 でもデスウェーブは来ない（仕様）
+    startSp: rec?100:1000000, startLife: rec?9:base.startLife });
+}
 function proYin(v){ const y=RD.diceFor('yinyang', v); return y && DICE[y] && RD.availableIn(DICE[y], v) ? y : null; }
 function proSide(c){ const y=proYin(c.version)||'yinyang';
   return { deck:[y], cls:{[y]:RD.classMaxIn(y, c.version)}, startLv:{[y]:1}, traits:{}, cd:c.cd, field:c.field, fieldLv:c.fieldLv }; }
 function proReset(){
-  PRO.on = mode()==='pro' && !!match && !onl.sess; PRO.done=false; PRO.k=0; PRO.t=0; PRO.n7=0; PRO.rec=null; clearTimeout(PRO.newT);
+  PRO.kind=proKind;
+  PRO.on = mode()==='pro' && !onl.sess && (PRO.kind==='assassin' ? !!match : !match); PRO.done=false; PRO.k=0; PRO.t=0; PRO.n7=0; PRO.rec=null; clearTimeout(PRO.newT);
   document.body.classList.toggle('pro-on', PRO.on); $('proRes').classList.remove('act');
+  proGap();
   if(!PRO.on) return;
+  $('spd').value='1'; // 速さは×1だけ（9.0.2〜）
+  if(PRO.kind==='recover') return proRecoverSetup(game);
+  if(PRO.kind!=='assassin') return;
   PRO.rng=RD.makeRng(((match.seed^0x5eed9a17)>>>0)||1);
   const a=[]; for(let i=0;i<8;i++) a.push(3); for(let i=0;i<7;i++) a.push(2);
   for(let i=a.length-1;i>0;i--){ const j=Math.floor(PRO.rng()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
   PRO.order=a; PRO.y=oppGame.cfg.deck[0];
-  $('spd').value='1'; // 速さは×1だけ（9.0.2〜）
   // 11ウェーブ：帯の予告はスネーク・撃破SPは10（画面の側から試合の値を書くだけ。エンジンは同じ）
   const M=match;
   if(M.wave===PRO_W){ for(const G of M.games) G.bossType='snake'; M.spUnit=10; }
   game.on('waveStart', p=>{ if(match===M && p && p.wave>PRO_W) M.spUnit = 10 + 10*M.bossWavesDone; }); // 12ウェーブから元どおり
 }
-// 相方のダイスを、時間が来た分だけ置く（試合の時間 0.0・0.1・…・1.4 秒）
+// 陰陽復帰：試合の値とフィルター（エンジンの公開の仕組み addFilter・on を使う。エンジンの中身は同じ）
+function proRecoverSetup(g){
+  const fix=()=>{ if(g.phase!=='wave') return; // 通常ウェーブ：30秒。湧きは最初の30秒ぶんだけ、ふつうのモンスターだけ（中ボス→ふつう、高速は出さない）
+    g.T=PRO_RW; g.bossAt=g.waveStart+PRO_RW;
+    g.spawnPlan=g.spawnPlan.filter(p=>p.at < g.bossAt-1e-9 && p.kind!=='fast').map(p=>p.kind==='normal'?p:Object.assign({}, p, { kind:'normal' })); };
+  fix(); g.on('waveStart', fix);
+  g.addFilter('killSP', v=>v>0?PRO_RECOVER_SP:v); // 撃破SP は 150 固定（9.1.2〜。9.1.0 は 100）
+  g.addFilter('bossSP', ()=>1000);          // 改造ナイトを倒すと 1000
+  g.addFilter('damage', (v, c)=>c && c.enemy && c.enemy.kind==='boss' && !c.enemy.cast ? 0 : v); // 改造ナイト：1回目のスキルまで無敵
+}
+// 陰陽復帰：通常ウェーブを耐えた時間の合計（通常ウェーブのあいだだけ進む）
+function proRecoverTime(g){ return PRO_RW*(g.wave-1) + (g.phase==='wave' ? Math.max(0, Math.min(PRO_RW, g.t-g.waveStart)) : PRO_RW); }
+// 相方のダイスを、時間が来た分だけ置く（試合の時間 0.0・0.1・…・1.4 秒）。暗殺のプロだけ
 function proPlace(){
+  if(PRO.kind!=='assassin') return;
   const P=oppGame; if(!P || PRO.k>=PRO_N) return;
   while(PRO.k<PRO_N && match.t >= PRO.k*PRO_GAP - 1e-9){
     const em=[]; for(let i=0;i<15;i++) if(!P.board[i]) em.push(i);
@@ -12338,41 +12488,98 @@ function proPlace(){
   }
 }
 function proCount(){ const P=oppGame; let n=0; if(P) for(const d of P.board) if(d && d.pips>=7 && RD.aiType(d.type)==='yinyang') n++; return n; }
+// 陰陽RTA：楽園の会心マスに出目★の陰陽があり、そのマスの行（5マス）と列（3マス）がすべて陰陽（極の調和）なら真
+function proRtaHit(g){
+  const P=g.vars.paradise||{}, yy=i=>{ const d=g.board[i]; return !!d && RD.aiType(d.type)==='yinyang'; };
+  for(const k of Object.keys(P)){ const i=+k, d=g.board[i]; if(!d || d.pips<7 || !yy(i)) continue;
+    const r=Math.floor(i/5), c=i%5; let ok=true;
+    for(let j=0;j<5&&ok;j++) if(!yy(r*5+j)) ok=false;
+    for(let j=0;j<3&&ok;j++) if(!yy(j*5+c)) ok=false;
+    if(ok) return true; }
+  return false;
+}
+function proTimeNow(){ return PRO.kind==='recover' ? proRecoverTime(game) : (match ? match.t : game.t); }
 function proCheck(){
-  PRO.n7=proCount();
-  if(PRO.done || PRO.n7<PRO_GOAL) return false;
-  PRO.done=true; PRO.t=match.t;
+  if(PRO.done) return true;
+  let hit=false;
+  if(PRO.kind==='assassin'){ PRO.n7=proCount(); hit = PRO.n7>=PRO_GOAL; }
+  else if(PRO.kind==='rta') hit = !game.over && proRtaHit(game);
+  else if(PRO.kind==='recover') hit = game.over;
+  if(!hit) return false;
+  PRO.done=true; PRO.t=proTimeNow();
   try{ if(typeof RDX_AUDIO!=='undefined') RDX_AUDIO.ui('proClear'); }catch(e){}
-  const key=proKey(game.cfg.deck, game.cfg.version), b=proBest(key), isNew=!b || Math.floor(PRO.t*100+1e-6)/100 < b.t - 1e-9;
-  PRO.rec={ t:PRO.t, key, prev:b?b.t:null, isNew };
-  if(isNew) proSave(key, PRO.t);
+  const t2=Math.floor(PRO.t*100+1e-6)/100;
+  if(PRO.kind==='assassin'){
+    const key=proKey(game.cfg.deck, game.cfg.version), b=proBest(key), isNew=!b || t2 < b.t - 1e-9;
+    PRO.rec={ t:PRO.t, prev:b?b.t:null, isNew }; if(isNew) proSave(key, PRO.t);
+  } else {
+    const b=proBest2(PRO.kind), isNew=!b || (PRO.kind==='rta' ? t2 < b.t - 1e-9 : t2 > b.t + 1e-9);
+    PRO.rec={ t:PRO.t, prev:b?b.t:null, isNew, w:game.wave };
+    if(isNew) proSave2(PRO.kind, PRO.t, game.wave);
+  }
   return true;
 }
 function proKey(deck, v){ return deck.map(t=>String(t)).sort().join(',')+'|'+v; }
 function proAll(){ try{ return JSON.parse(localStorage.getItem(PRO_KEY))||{}; }catch(e){ return {}; } }
 function proBest(key){ const o=proAll()[key]; return o && isFinite(o.t) ? o : null; }
 function proSave(key, t){ const all=proAll(); all[key]={ t:Math.floor(t*100+1e-6)/100, at:Date.now() }; try{ localStorage.setItem(PRO_KEY, JSON.stringify(all)); }catch(e){} }
+function proAll2(){ try{ return JSON.parse(localStorage.getItem(PRO_KEY2))||{}; }catch(e){ return {}; } }
+function proBest2(kind){ const o=proAll2()[PRO_REC2[kind]]; return o && isFinite(o.t) ? o : null; }
+function proSave2(kind, t, w){ const all=proAll2(), o={ t:Math.floor(t*100+1e-6)/100, at:Date.now() }; if(kind==='recover') o.w=w; all[PRO_REC2[kind]]=o; try{ localStorage.setItem(PRO_KEY2, JSON.stringify(all)); }catch(e){} }
+// ホーム・窓に出す、選んでいるタブの最高記録
+function proBestNow(){ return proKind==='assassin' ? proBest(proKey(nDeck().t, curVer())) : proBest2(proKind); }
 // 分:秒.小数2けた（01:14.85）。小数2けたは切り捨て
 function proFmt(t){ const cs=Math.max(0,Math.floor(t*100+1e-6)), m=Math.floor(cs/6000), s=Math.floor(cs/100)%60, c=cs%100; return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}.${String(c).padStart(2,'0')}`; }
-function proHud(){ if(!PRO.on) return; const tx=proFmt(PRO.done?PRO.t:match.t), el=$('proTimer'); if(el.textContent!==tx) el.textContent=tx;
+// 陰陽RTA・陰陽復帰（1人の試合）：盤面の上に余白を入れて、盤面・召喚ボタン・PU を協力（暗殺のプロ）と同じ位置にする（9.1.1〜）
+//   協力のキャンバスは高さ 7.5 単位、1人は 4.8 単位で、下の端（自分の盤面）からの位置は同じ。差の 2.7 単位ぶんを上に空ける
+function proGap(){ const w=$('proGapBox'); if(!w) return;
+  const on=PRO.on && PRO.kind!=='assassin', h = on ? Math.round(views.main.S*(UY1_COOP-UY1_STD) + 1)+'px' : '0px'; // +1：上の帯の線の1px（協力と合わせる）
+  if(w.style.height!==h) w.style.height=h; }
+function proHud(){ proGap(); if(!PRO.on) return; const tx=proFmt(PRO.done?PRO.t:proTimeNow()), el=$('proTimer'); if(el.textContent!==tx) el.textContent=tx;
   // 9.0.3〜：盤面の下の端（自分の盤面の枠より下）に重ねる。画面の高さは協力と同じ（スクロールしない）。文字の大きさは盤面の幅に合わせる
   const fs=Math.round(Math.max(14, Math.min(34, cv.clientWidth*0.066)))+'px'; if(el.style.fontSize!==fs) el.style.fontSize=fs; }
+const PRO_LEAD={
+  assassin:'協力のタイムアタック。相方の盤面は始まるとすぐ陰陽でいっぱいになり、相方はそのあと何もしません。<br>暗殺などで相方の陰陽の出目を上げ、<b>出目★の陰陽を11個</b>にするまでの時間を競います。開始SP 2500・11ウェーブから。敵は協力と同じに来ます（通したら記録なし）。',
+  rta:'1人のタイムアタック（練習と同じ敵が来ます）。開始SP <b>100万</b>。<br>楽園の会心マスに<b>出目★の陰陽</b>を置き、そのマスで<b>極の調和</b>（そのマスの行と列がすべて陰陽）を作るまでの時間を競います。負けたら記録なし。',
+  recover:'1人の耐久。ライフ <b>9</b>・開始SP 100。通常ウェーブは<b>30秒</b>（ふつうのモンスターだけ・撃破SP 150）、そのあと毎ウェーブ<b>改造ナイト</b>（1回目のスキルまで無敵。倒すと SP 1000）。<br>通常ウェーブを耐えた時間の合計を競います（ボス戦のあいだは数えません）。',
+};
 function nRenderPro(){
-  nDeckTabs($('nProTabs'), '<canvas id="nProField"></canvas>');
-  nFieldThumb($('nProField'), nDeck().field);
-  nDeck5($('nProDeck'), ()=>{ nClose(); nShow('bag'); });
-  const b=proBest(proKey(nDeck().t, curVer())); $('nProBest').textContent = b ? proFmt(b.t) : '--:--.--';
-  $('nProGo').disabled = !proYin(curVer());
+  if(!PRO_KINDS.some(k=>k.id===proKind&&!k.soon)) proSetKind('assassin');
+  $('nProKinds').innerHTML=PRO_KINDS.map(k=>`<button data-k="${k.id}" class="${k.id===proKind?'act':''}${k.soon?' soon':''}"${k.soon?' disabled':''}>${k.name}${k.soon?'<small>準備中</small>':''}</button>`).join('');
+  $('nProKinds').querySelectorAll('button:not([disabled])').forEach(b=>b.onclick=()=>{ proSetKind(b.dataset.k); nRenderPro(); nRenderHome(); });
+  $('nProLead').innerHTML=PRO_LEAD[proKind];
+  const fixed=proKind!=='assassin';
+  $('nProTabs').style.display = fixed ? 'none' : '';
+  $('nProFix').style.display = fixed ? '' : 'none';
+  if(fixed){
+    nFieldThumb($('nProFixField'), proFix().field);
+    const cls=proFixCls();
+    $('nProDeck').innerHTML=proFix().deck.map(t=>`<div class="n-slot" title="${esc(DICE[t].name)}"><canvas data-t="${t}"></canvas><span>クラス ${cls[t]}</span></div>`).join('');
+    nIcons($('nProDeck'));
+    $('nProFixInfo').textContent=`${proFix().info}・会心ダメージ ${proFix().cd}%`;
+  } else {
+    nDeckTabs($('nProTabs'), '<canvas id="nProField"></canvas>');
+    nFieldThumb($('nProField'), nDeck().field);
+    nDeck5($('nProDeck'), ()=>{ nClose(); nShow('bag'); });
+  }
+  const b=proBestNow(); $('nProBest').textContent = b ? proFmt(b.t)+(proKind==='recover'&&b.w?`（W${b.w}）`:'') : '--:--.--';
+  $('nProBestL').textContent = fixed ? '最高記録' : 'このデッキの最高記録';
+  $('nProGo').disabled = proKind==='assassin' && !proYin(curVer());
+  $('nProNote').textContent = fixed ? '条件はみんな同じ（固定）です。記録はこのブラウザに残ります。速さは×1だけです。'
+    : 'ルール（本家バージョン）は対戦モードの窓の「ルール」と同じものを使います。記録はこのブラウザに、デッキ（と本家バージョン）ごとに残ります。';
 }
 function proShowResult(){
   const R=PRO.rec, box=$('prDeck');
   box.innerHTML=game.cfg.deck.map(t=>`<canvas data-t="${t}"></canvas>`).join('');
   [...box.children].forEach(c=>{ try{ iconDie(c, game, c.dataset.t); }catch(e){} });
-  const T=$('prTime'), N=$('prNew'); N.classList.remove('on'); clearTimeout(PRO.newT);
+  const T=$('prTime'), N=$('prNew'), Wv=$('prW'); N.classList.remove('on'); clearTimeout(PRO.newT);
+  Wv.textContent = PRO.kind==='recover' && R ? `W${R.w}` : '';
   if(R){ T.textContent=proFmt(R.t); T.classList.remove('none');
-    $('prMsg').textContent = R.isNew ? '相方の陰陽 ★11 達成！' : `最高記録 ${proFmt(R.prev)}`;
+    const done = PRO.kind==='assassin' ? '相方の陰陽 ★11 達成！' : PRO.kind==='rta' ? '極の調和 ★ 達成！' : `${R.w}ウェーブまで耐えた！`;
+    $('prMsg').textContent = R.isNew ? done : `最高記録 ${proFmt(R.prev)}`;
     if(R.isNew) PRO.newT=setTimeout(()=>N.classList.add('on'), 600); }
-  else { T.textContent='記録なし'; T.classList.add('none'); $('prMsg').textContent=`相方の陰陽 ★${proCount()} / ${PRO_GOAL} で終了`; }
+  else { T.textContent='記録なし'; T.classList.add('none');
+    $('prMsg').textContent = PRO.kind==='assassin' ? `相方の陰陽 ★${proCount()} / ${PRO_GOAL} で終了` : '極の調和 ★ の前に負けました'; }
   $('proRes').classList.add('act');
 }
 function nStart(m){
@@ -12459,7 +12666,7 @@ function nInit(){
   $('nCo').onclick=()=>{ nOpen('mCoop'); nRenderCo(); };
   $('nCoAi').onclick=()=>openOpp('cpvai');
   $('nPro').onclick=()=>{ nOpen('mPro'); nRenderPro(); };
-  $('nProGo').onclick=()=>{ if(!proYin(curVer())){ nToast('この本家バージョンには陰陽がありません'); return; } nStart('pro'); };
+  $('nProGo').onclick=()=>{ if(proKind==='assassin' && !proYin(curVer())){ nToast('この本家バージョンには陰陽がありません'); return; } nStart('pro'); };
   $('prOk').onclick=()=>{ $('proRes').classList.remove('act'); clearTimeout(PRO.newT); nShow('home'); nRender(); };
   $('nCoQuick').onclick=()=>nStart('crpvai');
   $('nCoWatch').onclick=()=>openOpp('caivai');
