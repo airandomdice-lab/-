@@ -1080,7 +1080,7 @@ const PU_COST = [0, 100, 200, 400, 700]; // Lv1→2:100 …
 const TRACK_LEN = 12.0;
 const AI_API_VERSION = 1; // 自動操作AIの観測・操作の形式の版（互換が崩れる変更で上げる）
 const SIM_NAME = 'AIRandomDicesim';
-const SIM_VERSION = '9.2.2';      // シミュレータ本体の版。エンジン・仕様を変えたら必ず上げる（REPLAY_GUIDE §6）
+const SIM_VERSION = '9.2.3';      // シミュレータ本体の版。エンジン・仕様を変えたら必ず上げる（REPLAY_GUIDE §6）
 const REPLAY_FORMAT_VERSION = 1;  // リプレイ（記録ファイル）の形式の版（練習 rd-replay）
 const BATTLE_REPLAY_FORMAT_VERSION = 1; // 対戦リプレイ（rd-replay-battle）の形式の版
 const COOP_REPLAY_FORMAT_VERSION = 1;   // 協力リプレイ（rd-replay-coop）の形式の版（8.0.0〜）
@@ -12444,6 +12444,9 @@ function proSoloCfg(c){
     deathWave: rec ? 99999 : base.deathWave, // 陰陽復帰：HP 6.5.0 でもデスウェーブは来ない（仕様）
     startSp: rec?100:1000000, startLife: rec?9:base.startLife });
 }
+// プロイベント中は、右下の一時停止ボタンを「降参してホームへ」（🏳）に入れ替える（9.2.3〜）。試合は止めない。押したらすぐ降参してホームへ（記録なし）
+function proMenuBtn(){ const b=$('nMenu'); b.textContent = PRO.on ? '🏳' : '⏸'; b.title = PRO.on ? '降参してホームへ' : 'メニュー'; }
+function proGiveUp(){ PRO.on=false; clearTimeout(PRO.newT); document.body.classList.remove('pro-on'); proMenuBtn(); proGap(); $('nMenuHome').onclick(); }
 function proYin(v){ const y=RD.diceFor('yinyang', v); return y && DICE[y] && RD.availableIn(DICE[y], v) ? y : null; }
 function proSide(c){ const y=proYin(c.version)||'yinyang';
   return { deck:[y], cls:{[y]:RD.classMaxIn(y, c.version)}, startLv:{[y]:1}, traits:{}, cd:c.cd, field:c.field, fieldLv:c.fieldLv }; }
@@ -12451,7 +12454,7 @@ function proReset(){
   PRO.kind=proKind;
   PRO.on = mode()==='pro' && !onl.sess && (PRO.kind==='assassin' ? !!match : !match); PRO.done=false; PRO.k=0; PRO.t=0; PRO.n7=0; PRO.rec=null; clearTimeout(PRO.newT);
   document.body.classList.toggle('pro-on', PRO.on); $('proRes').classList.remove('act');
-  proGap();
+  proGap(); proMenuBtn();
   if(!PRO.on) return;
   $('spd').value='1'; // 速さは×1だけ（9.0.2〜）
   if(PRO.kind==='recover') return proRecoverSetup(game);
@@ -13093,6 +13096,7 @@ function onlInit() {
   // 試合中のメニュー・結果（オンラインのときだけ動きを変える）
   const menu0 = $('nMenu').onclick, home0 = $('nMenuHome').onclick, again0 = $('nResAgain').onclick, rhome0 = $('nResHome').onclick;
   $('nMenu').onclick = () => {
+    if (PRO.on) return proGiveUp(); // プロイベント：一時停止の代わりに「降参してホームへ」（9.2.3〜。止めて考える時間を作らせない）
     const o = !!onl.sess;
     document.querySelectorAll('#mMenu .n-row, #nMenuAI, #nMenuRestart').forEach(e => e.style.display = o ? 'none' : '');
     if (!o) { $('nMenuHome').textContent = '降参してホームへ'; return menu0(); }
