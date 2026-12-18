@@ -1163,8 +1163,8 @@ const INIT_CLASS = { N: 1, R: 3, H: 5, L: 7, D: 15 }; // D：デーモン（ア�
 const PU_COST = [0, 100, 200, 400, 700]; // Lv1→2:100 …
 const TRACK_LEN = 12.0;
 const AI_API_VERSION = 1; // 自動操作AIの観測・操作の形式の版（互換が崩れる変更で上げる）
-const SIM_NAME = 'AnotherRD';       // アナザーランダムダイス（AIRandomDicesim 6.0.0τ から分岐。0.1.0〜 名前を分けた。0.8.2〜 本筋 7.1.7、0.13.0〜 本筋 8.1.1 を取り込み。0.14.0〜 限界突破。0.14.1〜 本筋 8.1.4 の見た目。0.15.0〜 本筋 8.2.2、0.16.0〜 本筋 8.3.1 を取り込み。0.16.1〜 全体のHPの倍率 hpScale。0.17.0〜 本筋 8.5.2 を取り込み。0.17.1〜 EXダイスの数値を性能値の表に。0.18.0〜 本筋 8.6.0、0.18.1〜 本筋 8.6.1 を取り込み。0.19.0〜 パープルクラブEX。0.19.1〜 本筋 8.6.2、0.20.0〜 本筋 8.7.0（オンライン協力）、0.20.1〜 本筋 8.7.1、0.21.0〜 本筋 8.8.0、0.22.0〜 本筋 8.9.0、0.22.1〜 本筋 8.9.1、0.22.2〜 本筋 8.9.2、0.23.0〜 本筋 8.10.1 を取り込み。1.1.0〜 本筋 8.11.0（音・PU は最初の召喚のあとから）。1.2.0〜 本筋 8.12.1、1.2.1〜 本筋 8.12.2（伝説の枠の飾り。EXにも）。1.2.2〜 ダイスの描画サイズ 0.75。1.3.0〜 本筋 8.12.7（陰陽 7.1.0・ドラッグの描画）。1.3.1〜 本筋 8.12.7 の差し替え（ドラッグの先読みを控えめに）。1.4.0〜 本筋 9.0.6（プロイベントは入れない）。1.5.0〜 本筋 9.1.3 のプロイベントをエンジンに内蔵（画面からは選べない）。1.5.1〜 本筋 9.1.4（効果音の部品 rdx_audio 1.2.0：オンライン協力のゲストでも鳴る）。1.6.0〜 本筋 9.2.2（プラズマシールドEX・ロイヤル 7.1.0）。1.6.1〜 プロイベントの終わりの効果音（効果音の見本 1.3・RD.proOnDone）
-const SIM_VERSION = '1.6.1';      // シミュレータ本体の版。エンジン・仕様を変えたら必ず上げる（REPLAY_GUIDE §6）
+const SIM_NAME = 'AnotherRD';       // アナザーランダムダイス（AIRandomDicesim 6.0.0τ から分岐。0.1.0〜 名前を分けた。0.8.2〜 本筋 7.1.7、0.13.0〜 本筋 8.1.1 を取り込み。0.14.0〜 限界突破。0.14.1〜 本筋 8.1.4 の見た目。0.15.0〜 本筋 8.2.2、0.16.0〜 本筋 8.3.1 を取り込み。0.16.1〜 全体のHPの倍率 hpScale。0.17.0〜 本筋 8.5.2 を取り込み。0.17.1〜 EXダイスの数値を性能値の表に。0.18.0〜 本筋 8.6.0、0.18.1〜 本筋 8.6.1 を取り込み。0.19.0〜 パープルクラブEX。0.19.1〜 本筋 8.6.2、0.20.0〜 本筋 8.7.0（オンライン協力）、0.20.1〜 本筋 8.7.1、0.21.0〜 本筋 8.8.0、0.22.0〜 本筋 8.9.0、0.22.1〜 本筋 8.9.1、0.22.2〜 本筋 8.9.2、0.23.0〜 本筋 8.10.1 を取り込み。1.1.0〜 本筋 8.11.0（音・PU は最初の召喚のあとから）。1.2.0〜 本筋 8.12.1、1.2.1〜 本筋 8.12.2（伝説の枠の飾り。EXにも）。1.2.2〜 ダイスの描画サイズ 0.75。1.3.0〜 本筋 8.12.7（陰陽 7.1.0・ドラッグの描画）。1.3.1〜 本筋 8.12.7 の差し替え（ドラッグの先読みを控えめに）。1.4.0〜 本筋 9.0.6（プロイベントは入れない）。1.5.0〜 本筋 9.1.3 のプロイベントをエンジンに内蔵（画面からは選べない）。1.5.1〜 本筋 9.1.4（効果音の部品 rdx_audio 1.2.0：オンライン協力のゲストでも鳴る）。1.6.0〜 本筋 9.2.2（プラズマシールドEX・ロイヤル 7.1.0）。1.6.1〜 プロイベントの終わりの効果音（効果音の見本 1.3・RD.proOnDone）。1.6.2〜 本筋 9.2.4（養分の合成でも守護者が強化。アヤの養分も）
+const SIM_VERSION = '1.6.2';      // シミュレータ本体の版。エンジン・仕様を変えたら必ず上げる（REPLAY_GUIDE §6）
 const REPLAY_FORMAT_VERSION = 1;  // リプレイ（記録ファイル）の形式の版（練習 rd-replay）
 const BATTLE_REPLAY_FORMAT_VERSION = 1; // 対戦リプレイ（rd-replay-battle）の形式の版
 const COOP_REPLAY_FORMAT_VERSION = 1;   // 協力リプレイ（rd-replay-coop）の形式の版（8.0.0〜）
@@ -4300,7 +4300,8 @@ defineDice('nutrient', { name: '養分', rar: 'L', color: '#3f9a48', atk: [10, 1
   mergeResultType: () => 'nutrient',
   actions: [{ id: 'feed', order: 50, result: 'feed', label: '養分', hint: '養分で出目+1',
     match: (g, a, b) => a.type === 'nutrient' && b.type !== 'nutrient' && a.pips === b.pips && a.pips < 7,
-    run(g, from, to, a, b) { g.board[from] = null; g.onRemoved(a, 'merge'); g.onRemoved(b, 'info'); g.board[to] = g.newDie(b.type, a.pips + 1); } }] });
+    run(g, from, to, a, b) { g.board[from] = null; g.onRemoved(a, 'merge'); g.onRemoved(b, 'info'); g.board[to] = g.newDie(b.type, a.pips + 1);
+      if (DICE.guardian && g.cfg.deck.includes('guardian')) DICE.guardian.anyMerge(g, { from, to, feed: true }); } }] }); // 9.2.4〜：養分の合成でも、重ねられた側（to）の周囲8マスの守護者が2段階［強化］（ふつうの合成と同じ。ユーザー指定）
 
 defineDice('summon', { name: '召喚', rar: 'L', color: '#35a866', atk: [10, 10, 10], spd: [1.5, 0],
   desc: '前方。合成すると、空きマスにランダムなダイスを1つ召喚する（出目は1〜合成前の出目−1）。',
@@ -5996,7 +5997,7 @@ defineDice('cog', { name: '歯車', rar: 'H', color: '#8b919b', atk: [300, 0, 50
 
 // 守護者（伝説。8.2.1〜。ユーザーのスクリーンショットと動画から）：前方。攻撃力＝基本攻撃力×(1＋段階別攻撃力強化)^段階（掛け算で重なる）
 //   ・自分のダイスがスキルを受ける（バブルで防いだときは除く）たびに、すべての守護者が1段階［強化］。スキルを受けたのが守護者なら、その守護者は段階0に戻る
-//   ・守護者の周囲8マスにある他のダイスが合成されると（合成される側＝ドラッグしない側が周囲8マスにあるとき。8.2.2〜）、その守護者が2段階［強化］
+//   ・守護者の周囲8マスにある他のダイスが合成されると（合成される側＝ドラッグしない側が周囲8マスにあるとき。8.2.2〜）、その守護者が2段階［強化］。養分の合成（重ねられた側）も同じ（9.2.4〜）
 //   ・段階の上限は出目。合成・出目の変化で新しいダイスになると段階0から
 //   値：基本攻撃力 [100,10,20]・攻撃速度 0.8・段階別攻撃力強化 [125%,+1%,0]（クラス10で130・128%。段階1で296、出目7・段階7で41637）
 defineDice('guardian', { name: '守護者', rar: 'L', color: '#7fae3e', atk: [100, 10, 20], spd: [0.8, 0], step: [1.25, 0.01, 0],
@@ -6757,7 +6758,8 @@ defineDice(AXA, { name: 'アヤのダイス', rar: 'D', ex: true, costMul: [1, 0
     // アヤの養分：同じ出目のダイスへ。アヤのダイスなら種類を変えずに出目+1、アヤ以外はふつうの養分と同じ
     { id: 'ax_aya_feed', order: 11.8, result: 'feed', label: '養分', hint: '養分で出目+1',
       match: (g, a, b) => a.type === axaX('nutrient') && b.type !== a.type && a.pips === b.pips && a.pips < 7,
-      run(g, from, to, a, b) { g.board[from] = null; g.onRemoved(a, 'merge'); g.onRemoved(b, 'info'); g.board[to] = g.newDie(axaIs(b) ? axaKeep(g, b.type) : b.type, a.pips + 1); } },
+      run(g, from, to, a, b) { g.board[from] = null; g.onRemoved(a, 'merge'); g.onRemoved(b, 'info'); g.board[to] = g.newDie(axaIs(b) ? axaKeep(g, b.type) : b.type, a.pips + 1);
+        if (DICE.guardian && g.cfg.deck.includes('guardian')) DICE.guardian.anyMerge(g, { from, to, feed: true }); } }, // 1.6.2〜：本筋 9.2.4 の養分と同じく、重ねられた側の周囲8マスの守護者が2段階［強化］
     // アヤのダイスどうし（種類が違う・同じ出目）：合成して初期出現率から抽選。同じ種類は共通の合成（mergeResultType）
     { id: 'ax_aya_merge', order: 21.5, result: 'merge', label: '合成',
       match: (g, a, b) => a.type !== b.type && a.pips === b.pips && a.pips < 7 && axaIs(a) && axaIs(b),
@@ -14480,9 +14482,9 @@ for (const id of Object.keys(DECKS)) {
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.22.9';
+RD.RELEASE_VERSION = '0.22.10';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
-RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '1.6.1', fp: '3bc5a517f7eb2e91', hash: '574e846660bb3c1e' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
+RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '1.6.2', fp: '3ba39c81e5eb06d8', hash: '6feed5f32c57bbac' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
 </script>
 <script>
 var RDR_DATA = (typeof RDR_DATA !== 'undefined' && RDR_DATA) || {};
@@ -15111,7 +15113,7 @@ RDR_DATA_FILE('catch', { version: '1.1.0', date: '2026-12-15' }, {
 //   pu：POWER UP で上がるもの。書いていなければ、st の中で PUごと の値があるものを「名前 +値」で並べる（なければ defaults.puNone）
 //   battle・coop：対戦・協力での違い。どちらも書いていなければ defaults.same
 //   特性：エンジンのダイスの traits（名前・desc）をそのまま出す（ここには書かない）
-RDR_DATA_FILE('dice_info', { version: '0.4.2', date: '2026-12-17' }, {
+RDR_DATA_FILE('dice_info', { version: '0.4.3', date: '2026-12-18' }, {
   defaults: {
     merge: '同じ種類・同じ出目のダイスどうしで合成でき、出目が1つ上のランダムなダイスになる。',
     puNone: 'POWER UPで上がる性能はない。',
@@ -15326,7 +15328,7 @@ RDR_DATA_FILE('dice_info', { version: '0.4.2', date: '2026-12-17' }, {
       coop: '協力では、2人の砂がまとめて共有の通路に効く。特性「砂嵐」の砂埃は、相方の盤面で敵の受けるダメージを増やす。' },
     guardian: { desc: '自分のダイスがスキルを受けたり、周りで合成したりすると[強化]され、攻撃力が大きく上がる。',
       st: [['atk', '基本攻撃力', 'atk', ''], ['spd', '攻撃速度', 'spd', 's'], ['tgt', '攻撃対象', '=前方'], ['buff', '段階ごとの攻撃力強化', 'step', '%'], ['count', '段階の上限', '=出目']],
-      detail: ['自分のダイスがボス・相手のスキルを受けると、すべての守護者が1段階強化。', '周り8マスでダイスを合成すると、その守護者が2段階強化。', '攻撃力＝攻撃力×(1＋強化)^段階。守護者自身がスキルを受けると段階0に戻る。'] },
+      detail: ['自分のダイスがボス・相手のスキルを受けると、すべての守護者が1段階強化。', '周り8マスでダイスを合成すると、その守護者が2段階強化（養分を重ねたときも、重ねた先が周り8マスなら同じ）。', '攻撃力＝攻撃力×(1＋強化)^段階。守護者自身がスキルを受けると段階0に戻る。'] },
     bubble: { desc: '合成すると、出目の数だけ自分のランダムなダイスを[バブル]で包む。バブルのダイスは会心率が上がり、スキルを1回防ぐ。',
       st: [['atk', '基本攻撃力', 'atk', ''], ['spd', '攻撃速度', 'spd', 's'], ['tgt', '攻撃対象', '=前方'], ['crit', 'バブルの会心率増加', 'crit', '%'], ['count', 'バブルを付ける数', '=出目の数'], ['count', '防ぐ回数', '=1回']],
       detail: ['バブルは、ボスや相手のスキル（暗殺・ロイヤル・沈黙・ix10など）を1回防いで割れる。', 'バブルの会心率は、ほかの会心率アップとは重ならず大きいほうが効く。'],
@@ -15572,8 +15574,9 @@ RDR_DATA_FILE('bgm', { version: '1.2.0', date: '2026-12-12' }, {
 // 版 1.6.0・2026-12-11。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // versions：新しい版から順に。items は友人に見せる短い文（作業の細かい話は CHANGES_Release に書く）
-RDR_DATA_FILE('changes', { version: '1.41.0', date: '2026-12-18' }, {
+RDR_DATA_FILE('changes', { version: '1.42.0', date: '2026-12-18' }, {
   versions: [
+    { version: '0.22.10', date: '2026-12-18', items: ['🛡 守護者：養分を重ねたときも、重ねた先が守護者の周り8マスなら、守護者が2段階強化されるようになりました（ふつうの合成と同じ）', '🌐 オンラインで遊ぶときは、相手も 0.22.10 以上にしてください'] },
     { version: '0.22.9', date: '2026-12-18', items: ['🔮 協力やイベントでも、光のプリズムでスキルがもう1回出たときにプリズムが光るようになりました'] },
     { version: '0.22.8', date: '2026-12-18', items: ['🔊 イベントのクリアの音を、本番の音に変えました'] },
     { version: '0.22.7', date: '2026-12-18', items: [
