@@ -31746,7 +31746,7 @@ for (const id of Object.keys(DECKS)) makeAgent(id, DECKS[id]);
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.24.0';
+RD.RELEASE_VERSION = '0.24.2';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
 RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '1.8.1', fp: '2e3de09707f9a472', hash: 'eebbfd4a4a3dc132' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
 </script>
@@ -32960,8 +32960,14 @@ RDR_DATA_FILE('bgm', { version: '1.2.0', date: '2026-12-12' }, {
 // 版 1.6.0・2026-12-11。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // versions：新しい版から順に。items は友人に見せる短い文（作業の細かい話は CHANGES_Release に書く）
-RDR_DATA_FILE('changes', { version: '1.47.0', date: '2026-12-19' }, {
+RDR_DATA_FILE('changes', { version: '1.49.0', date: '2026-12-19' }, {
   versions: [
+    { version: '0.24.2', date: '2026-12-19', items: [
+      '🎉 イベント：挑戦が終わったら（結果の窓のボタン・メニューの降参）、ホームではなくイベントの画面に戻るようになりました',
+    ] },
+    { version: '0.24.1', date: '2026-12-19', items: [
+      '🎁 イベント：フィールドを祝福にしたとき、祝福のレベル（1〜20）を選べるようになりました（ホームの祝福のレベルとは別に覚えます）',
+    ] },
     // 0.24.0：協力の味方の決め方の作り直し。味方のミス（ウェーブで味方が崩れていく仕組み）は告知しない（CHANGES だけ）
     { version: '0.24.0', date: '2026-12-19', items: [
       '🤝 協力のクイックマッチ：味方に「環境編成」のデッキが 54種類 増えました！ 陰陽・コンボ・月太陽・月守護・月過熱・月充電・野良サポ など、いま強いと言われる編成の味方が来ます',
@@ -33517,7 +33523,7 @@ RDR_DATA_FILE('ai_files', { version: '1.5.0', date: '2026-12-19' }, { list:
 const SAVE = (function () {
 'use strict';
 const KEY = 'rdr_save', KEY_BROKEN = 'rdr_save_broken', KEY_PREV = 'rdr_save_prev';
-const FORMAT = 14;                // 保存の形の版（中身の形を変えたら上げて、MIGRATIONS に直し方を足す。tools/fixtures に見本を足す）。2：連勝数 streak（0.7.0）。3：フィールドスキン skins（0.9.0）。4：shop・bag・rank・gachaLog・seenVersion（0.12.0）。5：bag.useTemp（0.13.0）。6：traits（0.14.0）。7：楽園・パープルクラブのスキンを新しい版のIDに読み替え（0.15.0）。8：chaos・rewards・exBag、楽園の受け取りの記録を skin_t9500 にも（0.16.0）。9：settings（効果音の入り切り・音量。0.19.0）。10：settings.bgm（音楽の入り切り・音量・ホームの曲。0.19.1）。11：paidCoop（報酬を払ったオンライン協力の試合 start.id。0.19.4）。12：events（イベントの記録・共通の報酬の受け取り。0.22.0）。13：evDeck（イベントのデッキ。ホームのデッキとは別。0.22.1）。14：evField（イベントのフィールド。0.22.4）
+const FORMAT = 15;                // 保存の形の版（中身の形を変えたら上げて、MIGRATIONS に直し方を足す。tools/fixtures に見本を足す）。2：連勝数 streak（0.7.0）。3：フィールドスキン skins（0.9.0）。4：shop・bag・rank・gachaLog・seenVersion（0.12.0）。5：bag.useTemp（0.13.0）。6：traits（0.14.0）。7：楽園・パープルクラブのスキンを新しい版のIDに読み替え（0.15.0）。8：chaos・rewards・exBag、楽園の受け取りの記録を skin_t9500 にも（0.16.0）。9：settings（効果音の入り切り・音量。0.19.0）。10：settings.bgm（音楽の入り切り・音量・ホームの曲。0.19.1）。11：paidCoop（報酬を払ったオンライン協力の試合 start.id。0.19.4）。12：events（イベントの記録・共通の報酬の受け取り。0.22.0）。13：evDeck（イベントのデッキ。ホームのデッキとは別。0.22.1）。14：evField（イベントのフィールド。0.22.4）。15：evBlessLv（イベントの祝福のレベル。0.24.1）
 const CODE_FORMAT = 1;            // セーブコードの形式の版
 const CODE_PREFIX = 'RDR-';
 const SECRET = 'rdr•another-random-dice•release•save';   // 検査値の鍵（変えると今までのコードが読めなくなる）
@@ -33566,6 +33572,8 @@ const MIGRATIONS = {
   12: d => { d.evDeck = []; return d; },
   // 版13 → 版14（0.22.4）：イベントのフィールド evField（イベントの画面で選ぶ。レベルは 20。空なら data/events.js の bag.field）
   13: d => { d.evField = ''; return d; },
+  // 版14 → 版15（0.24.1）：イベントの祝福のレベル evBlessLv（0＝いちばん上〔data/events.js の bag.fieldLv＝20〕。1〜で選んだレベル）
+  14: d => { d.evBlessLv = 0; return d; },
 };
 
 const now = () => Date.now();
@@ -33705,7 +33713,8 @@ function fresh() {
     settings: freshSettings(),    // 好みの設定（0.19.0〜。効果音 se。0.19.1〜 音楽 bgm）
     paidCoop: [],                 // 報酬を払ったオンライン協力の試合の start.id（0.19.4〜。新しい順に PAID_MAX まで）
     events: {},                   // イベントの記録（0.22.0〜）
-    evField: '',                  // イベントのフィールド（0.22.4〜。スキンの ID。空なら data/events.js の bag.field。レベルはいつも 20）
+    evField: '',                  // イベントのフィールド（0.22.4〜。スキンの ID。空なら data/events.js の bag.field。レベルは 20。祝福だけ evBlessLv）
+    evBlessLv: 0,                 // イベントの祝福のレベル（0.24.1〜。0＝いちばん上。1〜で選んだレベル。上限は release_event.js が bag.fieldLv で止める）
     evDeck: [],                   // イベントのデッキ（0.22.1〜。ダイスID 5つ。ホームのデッキとは別。空なら data/events.js の最初のデッキ）
     seenVersion: '',              // 最後に見た本体の版（0.12.0〜。変更点を1回だけ出す。空なら初めて遊ぶ人）
   };
@@ -33738,7 +33747,8 @@ function normalize(d) {
   r.shop = normShop(o.shop); r.bag = normBag(o.bag); r.rank = normRank(o.rank); r.gachaLog = normGachaLog(o.gachaLog);
   r.seenVersion = str(o.seenVersion, '', 32);
   r.chaos = normChaos(o.chaos); r.rewards = normRewards(o.rewards); r.exBag = normExBag(o.exBag); r.settings = normSettings(o.settings); r.paidCoop = normPaid(o.paidCoop); r.events = normEvents(o.events);
-  r.evField = typeof o.evField === 'string' && o.evField.length <= 64 ? o.evField : '';   // 中身（選べるフィールドか）は release_event.js が見る
+  r.evField = typeof o.evField === 'string' && o.evField.length <= 64 ? o.evField : '';
+  r.evBlessLv = int(o.evBlessLv, 0, 0, 99);   // 0.24.1〜   // 中身（選べるフィールドか）は release_event.js が見る
   r.evDeck = Array.isArray(o.evDeck) ? [...new Set(o.evDeck.filter(x => typeof x === 'string' && x && x.length <= 64))].slice(0, 5) : [];   // 中身（カバンにあるか・系統の重なり）は release_event.js が見る
   r.traits = {}; const tr = isObj(o.traits) ? o.traits : {};
   for (const k of Object.keys(tr)) { const L = arr(tr[k]).filter(x => typeof x === 'string').slice(0, 8); if (L.length) r.traits[String(k).slice(0, 64)] = [...new Set(L)]; }
@@ -37686,7 +37696,7 @@ if (typeof module !== 'undefined' && module.exports && typeof document === 'unde
 //   - 日にち未定（start・end が null）のイベントは、#rdrtest で開いたときだけ出して遊べる（テスト。記録・報酬は本物のセーブに入る）。
 const RDR_EVENT = (function () {
 'use strict';
-const VERSION = '1.2.0';   // 1.2.0（0.22.4）：フィールドを選べる（レベル20）・状態はアプリを開いたときの時刻で決める   // 1.1.0（0.22.1）：イベントのカバン・デッキ
+const VERSION = '1.4.0';   // 1.4.0（0.24.2）：試合が終わったらイベントの画面へ戻る（ボタンの文字）   // 1.3.0（0.24.1）：祝福のレベルを選べる（1〜20。セーブの evBlessLv）   // 1.2.0（0.22.4）：フィールドを選べる（レベル20）・状態はアプリを開いたときの時刻で決める   // 1.1.0（0.22.1）：イベントのカバン・デッキ
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 const E = () => (typeof RD !== 'undefined' ? RD : null);
 const S = () => SAVE.get();
@@ -37761,11 +37771,17 @@ function setDeck(a) { if (!deckOk(a)) return false; SAVE.update(d => { d.evDeck 
 function place(k, t) { const a = deck(); if (!inBag(t) || k < 0 || k > 4) return false; const j = a.findIndex(x => fam(x) === fam(t));
   if (j === k) return true; if (j >= 0) a[j] = a[k]; a[k] = t; return setDeck(a); }
 
-// ---------- イベントのフィールド（0.22.4〜。レベルはいつも bag.fieldLv＝20） ----------
+// ---------- イベントのフィールド（0.22.4〜。レベルは bag.fieldLv＝20。0.24.1〜 祝福だけはレベルを選べる） ----------
 function fieldList() { const B = BAG(), R = E(), L = Array.isArray(B.fields) ? B.fields : ((RDR.CONFIG.skins || {}).list || ['none']); return L.filter(f => R.FIELDS[f]); }
 function field(d) { d = d || S(); const L = fieldList(), B = BAG(); return L.includes(d.evField) ? d.evField : L.includes(B.field) ? B.field : L[0]; }
 function setField(f) { if (!fieldList().includes(f)) return false; SAVE.update(d => { d.evField = f; }); return true; }
-const fieldLv = () => { const v = BAG().fieldLv; return v == null ? 20 : v | 0; };
+const maxLv = () => { const v = BAG().fieldLv; return v == null ? 20 : v | 0; };
+// 0.24.1〜：レベルを選べるフィールド（スキンの pickLevel。祝福）か
+const pickable = f => (((RDR.CONFIG.skins || {}).pickLevel) || []).includes(f);
+// フィールドのレベル：ふつうは bag.fieldLv（20）。祝福は選んだレベル（evBlessLv。0・範囲の外はいちばん上）
+function fieldLv(f, d) { d = d || S(); f = f || field(d); const top = maxLv(), b = d.evBlessLv | 0; return pickable(f) && b >= 1 && b <= top ? b : top; }
+function blessLv(d) { return fieldLv('blessing', d); }
+function setBlessLv(n) { n = Math.max(1, Math.min(maxLv(), n | 0)); SAVE.update(d => { d.evBlessLv = n >= maxLv() ? 0 : n; }); return blessLv(); }
 
 // ---------- 記録（セーブ） ----------
 function evRec(d, id) { const ev = d.events || (d.events = {}); return ev[id] || (ev[id] = { best: null, bestDeck: '', plays: 0, decks: {}, common: {} }); }
@@ -37815,7 +37831,7 @@ function make(cfg, id) {
   const ev = byId(id || cur), R = E(), B = BAG(), dk = deck();
   // 0.22.1〜：デッキ・クラス・クリダメ・フィールドはイベントのカバンから（ホームのデッキ・持ち物・特性・スキン・期限付きは使わない）
   cfg = Object.assign({}, cfg, { deck: dk.slice(), cls: Object.fromEntries(dk.map(t => [t, clsOf(t)])), startLv: Object.fromEntries(dk.map(t => [t, 1])), traits: {},
-    cd: critOf(), field: field(), fieldLv: fieldLv() });   // 0.22.4〜：フィールドはイベントの画面で選んだもの（レベル 20）
+    cd: critOf(), field: field(), fieldLv: fieldLv() });   // 0.22.4〜：フィールドはイベントの画面で選んだもの（レベル 20。0.24.1〜 祝福は選んだレベル）
   delete cfg._rdrNoReward;
   if (RDR.playerSwap) RDR.playerSwap(cfg);   // 0.22.3〜：プレイヤーだけの差し替え（ロイヤル → 7.1.0 など。記録のデッキは元の ID のまま）
   const P = R.proConfig(ev.kind, cfg), M = new R.CoopMatch({ cfg: P.cfg, sides: [{}, P.partner], seed: P.cfg.seed, host: 0 });
@@ -37856,7 +37872,7 @@ function check() {
 }
 const ERRORS = check();
 
-return { VERSION, ERRORS, check, events, byId, sessionNow, fieldList, field, setField, fieldLv, _setSession(t) { T0 = t == null ? now() : t; }, bagIds, inBag, clsOf, critOf, deck, setDeck, place, deckOk, status, playable, visible, claimOpen, deckKey, fmtT, fmtS, deckTiers, deckPay, nextTier, recOf, record, recordInto, grant,
+return { VERSION, ERRORS, check, events, byId, sessionNow, fieldList, field, setField, fieldLv, maxLv, pickable, blessLv, setBlessLv, _setSession(t) { T0 = t == null ? now() : t; }, bagIds, inBag, clsOf, critOf, deck, setDeck, place, deckOk, status, playable, visible, claimOpen, deckKey, fmtT, fmtS, deckTiers, deckPay, nextTier, recOf, record, recordInto, grant,
   commonList, claimCommon, claimAll, active, make, finish, get cur() { return cur; }, set cur(v) { cur = v; }, _setTest(f) { testOn = f; } };
 })();
 if (typeof module !== 'undefined' && module.exports && typeof document === 'undefined') module.exports = RDR_EVENT;
@@ -37928,6 +37944,8 @@ const CSS = `
 .ev-rules span.k{background:rgba(255,214,107,.18);border-color:#ffd66b66;color:#ffe9a8}
 .ev-fld{display:flex;align-items:center;gap:8px;width:100%;margin-top:8px;border:2px solid #5a68d8;border-radius:12px;background:rgba(255,255,255,.08);color:#fff;padding:5px 8px;text-align:left}
 .ev-fld canvas{width:64px;height:40px;border-radius:6px;flex:none;box-shadow:0 0 0 1px #ffffff40}.ev-fld span{flex:1;font-size:13px}.ev-fld small{display:block;font-size:10.5px;color:#aab2e8}.ev-fld b{font-size:15px}.ev-fld i{font-style:normal;font-size:12px;color:#ffd66b;font-weight:900}
+.ev-lv{display:flex;align-items:center;gap:6px;margin-top:6px;padding:4px 8px;border-radius:10px;background:rgba(255,255,255,.08);color:#fff;font-size:13px;font-weight:900}.ev-lv span{flex:1}
+.ev-lv button{width:34px;height:30px;border:none;border-radius:8px;background:#5a6ad8;color:#fff;font-size:17px;font-weight:900;padding:0}.ev-lv button:disabled{background:#6a7090;opacity:.6}.ev-lv select{font-size:15px;font-weight:900;padding:3px 6px;border-radius:8px}
 .ev-fpick{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:6px}
 .ev-fpick button{border:2px solid #3a46b0;border-radius:10px;background:rgba(255,255,255,.08);color:#fff;padding:4px;min-width:0}.ev-fpick button.on{border-color:#ffd66b;box-shadow:0 0 10px #ffd66b88}
 .ev-fpick canvas{width:100%;aspect-ratio:16/10;border-radius:6px;display:block}.ev-fpick b{display:block;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
@@ -38047,6 +38065,7 @@ function renderEvent(box, ev) {
     + `<div class="ev-slots">${dk.map((t, k) => `<button class="ev-slot${k === sl ? ' on' : ''}" data-k="${k}"><canvas data-t="${esc(t)}"></canvas><small>クラス ${EV.clsOf(t)}</small></button>`).join('')}</div>`
     + (sl >= 0 ? `<div class="ev-note">${k1(sl)}番目に入れるダイスをタップ（デッキにあるダイスなら入れ替え）</div><div class="ev-pick">${EV.bagIds().map(t => `<button class="r${RDR.rarityOf(t)}${dk.includes(t) ? ' in' : ''}" data-t="${esc(t)}"><canvas data-t="${esc(t)}"></canvas><b>${esc(DN(t))}</b><small>クラス ${EV.clsOf(t)}</small></button>`).join('')}</div>` : '')
     + `<button class="ev-fld" id="evFld"><canvas data-f="${esc(fd)}"></canvas><span><small>フィールド</small><b>${esc(RDR.fieldName(fd))}</b> レベル ${EV.fieldLv()}</span><i>${view.fpick ? '▲' : '変える ▼'}</i></button>`
+    + (EV.pickable(fd) ? `<div class="ev-lv"><span>${esc(RDR.fieldName(fd))}のレベル</span><button id="evLvM"${EV.fieldLv() <= 1 ? ' disabled' : ''}>−</button><select id="evLv">${Array.from({ length: EV.maxLv() }, (_, k) => k + 1).map(n => `<option value="${n}"${n === EV.fieldLv() ? ' selected' : ''}>${n}</option>`).join('')}</select><button id="evLvP"${EV.fieldLv() >= EV.maxLv() ? ' disabled' : ''}>＋</button></div>` : '')   // 0.24.1〜：祝福のレベルを選ぶ
     + (view.fpick ? `<div class="ev-fpick">${EV.fieldList().map(x => `<button class="${x === fd ? 'on' : ''}" data-f="${esc(x)}"><canvas data-f="${esc(x)}"></canvas><b>${esc(RDR.fieldName(x))}</b></button>`).join('')}</div><div class="ev-note">${esc(RDR.fieldDesc(fd))}</div>` : '')
     + `<div class="ev-rules"><span class="k">全ダイス解放</span><span>伝説 クラス10</span><span>ほか クラス15</span><span>クリダメ ${f(EV.critOf())}%</span><span>フィールド Lv${EV.fieldLv()}</span><span>特性なし</span><span>EX なし</span></div>`
     + `<div class="ev-nx"><span>このデッキのベスト <b>${EV.fmtT(mine ? mine.best : null)}</b></span>${nx ? `<span>次の報酬 <b class="g">${EV.fmtS(nx.s)}以内</b> 💎${f(nx.gems)}</span>` : ''}</div>`
@@ -38064,6 +38083,7 @@ function renderEvent(box, ev) {
   paintAll(box);
   $('evFld').onclick = () => { view.fpick = !view.fpick; view.slot = null; render(); };
   box.querySelectorAll('.ev-fpick button').forEach(b => b.onclick = () => { EV.setField(b.dataset.f); view.fpick = false; render(); });
+  if ($('evLv')) { $('evLv').onchange = () => { EV.setBlessLv(+$('evLv').value); render(); }; $('evLvM').onclick = () => { EV.setBlessLv(EV.fieldLv() - 1); render(); }; $('evLvP').onclick = () => { EV.setBlessLv(EV.fieldLv() + 1); render(); }; }
   $('evBack').onclick = () => { view.id = null; render(); };
   $('evGo').onclick = () => play(ev.id);
   box.querySelectorAll('.ev-slot').forEach(b => b.onclick = () => { view.slot = +b.dataset.k === sl ? null : +b.dataset.k; view.fpick = false; render(); });
@@ -38131,8 +38151,22 @@ function timerTick() {
   requestAnimationFrame(timerTick);
 }
 requestAnimationFrame(timerTick);
-window.RDR_EVENT_UI = { proFmt, render, play, resultHtml, navSync, view };
-function init() { navSync(); setTimeout(navSync, 500); }
+// ---------- 戻り先のボタンの文字（0.24.2〜） ----------
+//   イベントの試合が終わったら（結果の窓の「ホーム」・試合中のメニューの「降参して…」）、イベントの画面へ戻る（行き先は画面の書き換え R190）。
+//   ここは窓が開いたときにボタンの文字を書くだけ。イベントでない試合では、書き換えた文字だけを元に戻す（オンラインの「ホーム（部屋を出る）」などには触らない）
+const BACK = { nResHome: ['ホーム', 'イベントへ戻る'], nMenuHome: ['降参してホームへ', '降参してイベントへ戻る'] };
+function evMatch() { try { const St = window.RDR_UI && window.RDR_UI.state ? window.RDR_UI.state() : null; return !!(St && St.match && St.match._rdrEvent); } catch (e) { return false; } }
+function backLabels() {
+  const on = evMatch();
+  for (const id of Object.keys(BACK)) { const b = $(id); if (!b) continue; const [home, ev] = BACK[id];
+    if (on) { if (b.textContent !== ev) b.textContent = ev; } else if (b.textContent === ev) b.textContent = home; }
+}
+function watchBack() {
+  if (typeof MutationObserver === 'undefined') return;
+  for (const id of ['mResult', 'mMenu']) { const w = $(id); if (w) new MutationObserver(() => { if (w.classList.contains('act')) backLabels(); }).observe(w, { attributes: true, attributeFilter: ['class'] }); }
+}
+window.RDR_EVENT_UI = { proFmt, render, play, resultHtml, navSync, view, backLabels };
+function init() { navSync(); setTimeout(navSync, 500); watchBack(); }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
@@ -43995,7 +44029,7 @@ function nInit(){
     $('nMenuFull').style.display=$('bFull').style.display; nOpen('mMenu'); };
   $('nMenuRestart').onclick=()=>nStart(mode());
   $('nMenuFull').onclick=()=>$('bFull').click();
-  $('nMenuHome').onclick=()=>{ if(match&&!match.coop&&!match.over&&mode()==='rpvai'&&window.RDR_REWARD) window.RDR_REWARD.battleQuit(match, game); nClose(); aiOn=false; ai=null; oppAi=null; syncAIBtn(); nShow('home'); };
+  $('nMenuHome').onclick=()=>{ if(match&&!match.coop&&!match.over&&mode()==='rpvai'&&window.RDR_REWARD) window.RDR_REWARD.battleQuit(match, game); nClose(); aiOn=false; ai=null; oppAi=null; syncAIBtn(); nShow((match && match._rdrEvent) ? 'event' : 'home'); /* リリース版 0.24.2〜：イベントの試合からはイベントの画面へ */ };
   $('nResAgain').onclick=()=>nStart(mode());
   $('nResHome').onclick=()=>$('nMenuHome').onclick();
   // 設定
