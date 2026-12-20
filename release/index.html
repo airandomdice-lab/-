@@ -1163,8 +1163,8 @@ const INIT_CLASS = { N: 1, R: 3, H: 5, L: 7, D: 15 }; // D：デーモン（ア�
 const PU_COST = [0, 100, 200, 400, 700]; // Lv1→2:100 …
 const TRACK_LEN = 12.0;
 const AI_API_VERSION = 1; // 自動操作AIの観測・操作の形式の版（互換が崩れる変更で上げる）
-const SIM_NAME = 'AnotherRD';       // アナザーランダムダイス（AIRandomDicesim 6.0.0τ から分岐。0.1.0〜 名前を分けた。0.8.2〜 本筋 7.1.7、0.13.0〜 本筋 8.1.1 を取り込み。0.14.0〜 限界突破。0.14.1〜 本筋 8.1.4 の見た目。0.15.0〜 本筋 8.2.2、0.16.0〜 本筋 8.3.1 を取り込み。0.16.1〜 全体のHPの倍率 hpScale。0.17.0〜 本筋 8.5.2 を取り込み。0.17.1〜 EXダイスの数値を性能値の表に。0.18.0〜 本筋 8.6.0、0.18.1〜 本筋 8.6.1 を取り込み。0.19.0〜 パープルクラブEX。0.19.1〜 本筋 8.6.2、0.20.0〜 本筋 8.7.0（オンライン協力）、0.20.1〜 本筋 8.7.1、0.21.0〜 本筋 8.8.0、0.22.0〜 本筋 8.9.0、0.22.1〜 本筋 8.9.1、0.22.2〜 本筋 8.9.2、0.23.0〜 本筋 8.10.1 を取り込み。1.1.0〜 本筋 8.11.0（音・PU は最初の召喚のあとから）。1.2.0〜 本筋 8.12.1、1.2.1〜 本筋 8.12.2（伝説の枠の飾り。EXにも）。1.2.2〜 ダイスの描画サイズ 0.75。1.3.0〜 本筋 8.12.7（陰陽 7.1.0・ドラッグの描画）。1.3.1〜 本筋 8.12.7 の差し替え（ドラッグの先読みを控えめに）。1.4.0〜 本筋 9.0.6（プロイベントは入れない）。1.5.0〜 本筋 9.1.3 のプロイベントをエンジンに内蔵（画面からは選べない）。1.5.1〜 本筋 9.1.4（効果音の部品 rdx_audio 1.2.0：オンライン協力のゲストでも鳴る）。1.6.0〜 本筋 9.2.2（プラズマシールドEX・ロイヤル 7.1.0）。1.6.1〜 プロイベントの終わりの効果音（効果音の見本 1.3・RD.proOnDone）。1.6.2〜 本筋 9.2.4（養分の合成でも守護者が強化。アヤの養分も）。1.6.3〜 本筋 9.2.5（ロイヤルで変えられた合図 obs.hits）。1.7.0〜 原子EX・スーパー原子・航海日記EX（試験的）。1.8.0〜 量子・陽子のダイス。1.8.1〜 本筋 9.2.6（転移の見た目）
-const SIM_VERSION = '1.8.1';      // シミュレータ本体の版。エンジン・仕様を変えたら必ず上げる（REPLAY_GUIDE §6）
+const SIM_NAME = 'AnotherRD';       // アナザーランダムダイス（AIRandomDicesim 6.0.0τ から分岐。0.1.0〜 名前を分けた。0.8.2〜 本筋 7.1.7、0.13.0〜 本筋 8.1.1 を取り込み。0.14.0〜 限界突破。0.14.1〜 本筋 8.1.4 の見た目。0.15.0〜 本筋 8.2.2、0.16.0〜 本筋 8.3.1 を取り込み。0.16.1〜 全体のHPの倍率 hpScale。0.17.0〜 本筋 8.5.2 を取り込み。0.17.1〜 EXダイスの数値を性能値の表に。0.18.0〜 本筋 8.6.0、0.18.1〜 本筋 8.6.1 を取り込み。0.19.0〜 パープルクラブEX。0.19.1〜 本筋 8.6.2、0.20.0〜 本筋 8.7.0（オンライン協力）、0.20.1〜 本筋 8.7.1、0.21.0〜 本筋 8.8.0、0.22.0〜 本筋 8.9.0、0.22.1〜 本筋 8.9.1、0.22.2〜 本筋 8.9.2、0.23.0〜 本筋 8.10.1 を取り込み。1.1.0〜 本筋 8.11.0（音・PU は最初の召喚のあとから）。1.2.0〜 本筋 8.12.1、1.2.1〜 本筋 8.12.2（伝説の枠の飾り。EXにも）。1.2.2〜 ダイスの描画サイズ 0.75。1.3.0〜 本筋 8.12.7（陰陽 7.1.0・ドラッグの描画）。1.3.1〜 本筋 8.12.7 の差し替え（ドラッグの先読みを控えめに）。1.4.0〜 本筋 9.0.6（プロイベントは入れない）。1.5.0〜 本筋 9.1.3 のプロイベントをエンジンに内蔵（画面からは選べない）。1.5.1〜 本筋 9.1.4（効果音の部品 rdx_audio 1.2.0：オンライン協力のゲストでも鳴る）。1.6.0〜 本筋 9.2.2（プラズマシールドEX・ロイヤル 7.1.0）。1.6.1〜 プロイベントの終わりの効果音（効果音の見本 1.3・RD.proOnDone）。1.6.2〜 本筋 9.2.4（養分の合成でも守護者が強化。アヤの養分も）。1.6.3〜 本筋 9.2.5（ロイヤルで変えられた合図 obs.hits）。1.7.0〜 原子EX・スーパー原子・航海日記EX（試験的）。1.8.0〜 量子・陽子のダイス。1.8.1〜 本筋 9.2.6（転移の見た目）。1.8.2〜 オメガのダイスの名前を「とあ」に（ID ax_omega はそのまま）。1.8.3〜 エンチャントの合成の経験値を√w倍。1.8.4〜 本筋 9.2.7（台風の3段階目も0.1秒の連射）
+const SIM_VERSION = '1.8.4';      // シミュレータ本体の版。エンジン・仕様を変えたら必ず上げる（REPLAY_GUIDE §6）
 const REPLAY_FORMAT_VERSION = 1;  // リプレイ（記録ファイル）の形式の版（練習 rd-replay）
 const BATTLE_REPLAY_FORMAT_VERSION = 1; // 対戦リプレイ（rd-replay-battle）の形式の版
 const COOP_REPLAY_FORMAT_VERSION = 1;   // 協力リプレイ（rd-replay-coop）の形式の版（8.0.0〜）
@@ -4258,7 +4258,7 @@ defineDice('blizzard', { name: '吹雪', rar: 'L', color: '#9fd3f0', atk: [30, 5
   } });
 
 defineDice('typhoon', { name: '台風', rar: 'L', until: '7.1.0', color: '#6f8fb8', atk: [20, 3, 30], spd: [0.6, 0], st1: [4, 0.5, 0], st2: [1, 0.5, 0], charge: 6,
-  desc: '前方。充電6秒 → 連射（間隔0.1秒）→ 会心確定、を繰り返す。',
+  desc: '前方。充電6秒 → 連射（間隔0.1秒）→ 会心確定の連射（間隔0.1秒）、を繰り返す。',
   init(g, d) { d.typh = 0; d.typhPhase = 0; },
   observe(g, d) {
     const lim = d.typhPhase === 0 ? this.charge : d.typhPhase === 1 ? g.stat('typhoon', 'st1') : g.stat('typhoon', 'st2');
@@ -4269,7 +4269,7 @@ defineDice('typhoon', { name: '台風', rar: 'L', until: '7.1.0', color: '#6f8fb
     const lim = d.typhPhase === 0 ? this.charge : d.typhPhase === 1 ? g.stat('typhoon', 'st1') : g.stat('typhoon', 'st2');
     if (d.typh >= lim) { d.typh = 0; d.typhPhase = (d.typhPhase + 1) % 3; }
   },
-  baseInterval(g, d) { return d.typhPhase === 1 ? 0.1 : g.defaultBaseInterval('typhoon'); },
+  baseInterval(g, d) { return d.typhPhase >= 1 ? 0.1 : g.defaultBaseInterval('typhoon'); }, // 2段階目・3段階目は0.1秒の連射（9.2.7〜 3段階目も）
   onFire(g, i, d, shot) { if (d.typhPhase === 2) shot.crate = 1; } });
 // 台風（7.1.0。5.0.0〜、スクリーンショット：クラス10で 攻撃力20・攻撃速度0.546秒・1段階6.1秒・2段階3.1秒、PUで −0.018秒・+0.7秒・+0.7秒）
 //   攻撃力20（PU+30。クラスでは増えない）、攻撃速度 0.6秒 −0.018×(クラス−7)、1段階 4秒・2段階 1秒（どちらもクラス+0.7秒）。PUで速度・持続は変わらない（5.0.1 で訂正）。
@@ -4285,7 +4285,7 @@ defineDice('typhoon_710', Object.assign({}, DICE.typhoon, { id: 'typhoon_710', s
     const lim = d.typhPhase === 0 ? this.charge : d.typhPhase === 1 ? g.stat('typhoon_710', 'st1') : g.stat('typhoon_710', 'st2');
     if (d.typh >= lim) { d.typh = 0; d.typhPhase = (d.typhPhase + 1) % 3; }
   },
-  baseInterval(g, d) { return d.typhPhase === 1 ? 0.1 : Math.max(0.05, g.defaultBaseInterval('typhoon_710') + this.spdPU * (g.lv('typhoon_710') - 1)); } }));
+  baseInterval(g, d) { return d.typhPhase >= 1 ? 0.1 : Math.max(0.05, g.defaultBaseInterval('typhoon_710') + this.spdPU * (g.lv('typhoon_710') - 1)); } }));
 
 defineDice('growth', { name: '成長', rar: 'L', color: '#7a5fd6', atk: [10, 5, 10], spd: [2.0, 0], grow: [15, -1, 0],
   desc: '前方。一定時間で、出目+1のランダムなダイスに変わる（出目7で止まる。封印中は進まない）。',
@@ -4992,16 +4992,18 @@ const AX_EN_MOVE = { id: 'ax_en_move', result: 'ax_en_move', label: '移動（�
 Object.assign(AX_ACT_LABELS, { ax_en_place: 'エンチャントテーブルに置く', ax_en_remove: 'エンチャントテーブルから外す', ax_en_apply: 'エンチャント', ax_en_move: '移動（エンチャント）' });
 defineDice(EN, { name: 'エンチャントのダイス（β）', rar: 'L', ex: true, color: '#5b3a9e', buff: true, atk: [0, 0, 0], spd: [1.0, 0],
   holeCell: 16, holeCells: [16, 17, 18, 19, 20, 21, 22], aiHole: false, holeName: 'エンチャントテーブル',
-  desc: '［β・試作］攻撃しない。関わる合成でレベルと経験値（合成前の出目 d で +2^(d−1)）。エンチャントテーブルに置いたダイスへ、経験値を使ってエンチャントを付与する（経験値11以上）。',
+  desc: '［β・試作］攻撃しない。関わる合成でレベルと経験値（合成前の出目 d・ウェーブ w で +2^(d−1)×√w。端数は貯める）。エンチャントテーブルに置いたダイスへ、経験値を使ってエンチャントを付与する（経験値11以上）。',
   kinds: EN_KINDS,
   setup(g) {
-    g.vars.axEnch = { lv: 0, xp: 0, table: null, pats: null, applied: 0 };
+    g.vars.axEnch = { lv: 0, xp: 0, frac: 0, table: null, pats: null, applied: 0 };
     g.addFilter('baseAtk', (v, c) => c && c.d && c.d.axEn && c.d.axEn.atk ? v + 100 * c.d.axEn.atk : v);
     g.addFilter('damage', (v, c) => c && c.die && c.die.axEn && c.die.axEn.fdmg ? v * (1 + Math.pow(c.die.axEn.fdmg, 0.8) / 100) : v);
     g.addFilter('critDmg', (v, c) => c && c.die && c.die.axEn && c.die.axEn.cdmg ? v + 10 * c.die.axEn.cdmg : v);
     g.addFilter('buffs', (out, c) => { const d = c && g.board[c.i]; if (d && d.axEn && d.axEn.spd) out.spd = Math.max(out.spd, Math.min(0.95, out.spd + 0.015 * d.axEn.spd)); return out; });
   },
-  onMerge(g, m) { const E = g.vars.axEnch; if (!E) return; const add = Math.pow(2, Math.max(0, m.pips - 1)); E.lv += add; E.xp += add;
+  onMerge(g, m) { const E = g.vars.axEnch; if (!E) return; // 2^(d−1)×√w（1.8.3〜。w＝ウェーブ数）。端数は貯めて1を超えたら足す。レベルも同じだけ
+    E.frac = (E.frac || 0) + Math.pow(2, Math.max(0, m.pips - 1)) * Math.sqrt(Math.max(1, g.wave || 1));
+    const add = Math.floor(E.frac + 1e-9); E.frac -= add; if (add <= 0) return; E.lv += add; E.xp += add;
     g.addFx('axEnGain', { n: E.lv, text: `+${add}` }, 1.0); },
   deckTick(g) { const E = g.vars.axEnch; if (E && E.table != null && !g.board[E.table]) E.table = null; }, // マスが空になったらテーブルから外れる
   immuneDie(g, d) { return !!(d && d.axEn && d.axEn.immov); }, // 不動：すべての妨害を受けない
@@ -5094,14 +5096,14 @@ defineDice(EN, { name: 'エンチャントのダイス（β）', rar: 'L', ex: t
 // =====================================================================
 const OM = 'ax_omega', OM_MAX = 200, OM_RATE_MAX = 30; // OM_RATE_MAX：極の調和の攻撃回数×指数の上限（0.11.1〜）
 const omegaCenters = g => { const out = []; for (let i = 0; i < 15; i++) { const d = g.board[i]; if (!d || d.type !== OM) continue; const ln = g.lineStatus(i, OM); if (ln.col && ln.row) out.push({ cell: i, id: d.id, pips: d.pips }); } return out; };
-const OM_DRAG = { id: 'ax_omega_drag', order: 11.8, result: 'ax_omega_drag', label: 'オメガ：中央でダイスを消す', hint: '中央で消す', showFrom: true,
+const OM_DRAG = { id: 'ax_omega_drag', order: 11.8, result: 'ax_omega_drag', label: 'とあ：中央でダイスを消す', hint: '中央で消す', showFrom: true,
   match(g, a, b, from, to) { return a.type === OM && !(b.type === OM && b.pips === a.pips) && (ln => ln.col && ln.row)(g.lineStatus(from, OM)); },
   run(g, from, to, a, b) { g.onRemoved(b, 'info'); g.board[to] = null; const p = (6 + b.pips - a.pips) / 100;
-    if (a.pips < 7 && p > 0 && g.rng() < p) { a.pips++; const V = g.vars.axOmega; V.idx = Math.min(OM_MAX, V.idx + 1); g.note(`オメガ：中央の出目+1（${a.pips}）・指数 ${V.idx}`); g.addFx('axOmegaUp', { cell: from }, 0.8); }
+    if (a.pips < 7 && p > 0 && g.rng() < p) { a.pips++; const V = g.vars.axOmega; V.idx = Math.min(OM_MAX, V.idx + 1); g.note(`とあ：中央の出目+1（${a.pips}）・指数 ${V.idx}`); g.addFx('axOmegaUp', { cell: from }, 0.8); }
     g.addFx('axOmegaEat', { cell: to }, 0.5); } };
-defineAction(OM_DRAG); Object.assign(AX_ACT_LABELS, { ax_omega_drag: 'オメガ：中央で消す' });
-defineDice(OM, { name: 'オメガ', rar: 'L', ex: true, color: '#7a3fe0', atk: [15, 2, 5], spd: [1.0, 0], V: [2.0, 0.25, 0.30], H: [1.2, 0.2, 0.2],
-  desc: 'EX。前方。縦一列がオメガでそろうと攻撃力、横一列がそろうと攻撃速度が上がる。両方（極の調和）で攻撃力×出目×10、オメガ指数に応じた追加攻撃と割合ダメージ。妨害で極の調和が全部なくなると指数が上がり、盤面が崩れる。',
+defineAction(OM_DRAG); Object.assign(AX_ACT_LABELS, { ax_omega_drag: 'とあ：中央で消す' });
+defineDice(OM, { name: 'とあ', rar: 'L', ex: true, color: '#7a3fe0', atk: [15, 2, 5], spd: [1.0, 0], V: [2.0, 0.25, 0.30], H: [1.2, 0.2, 0.2],
+  desc: 'EX。前方。縦一列がとあでそろうと攻撃力、横一列がそろうと攻撃速度が上がる。両方（極の調和）で攻撃力×出目×10、とあ指数に応じた追加攻撃と割合ダメージ。妨害で極の調和が全部なくなると指数が上がり、盤面が崩れる。',
   setup(g) { g.vars.axOmega = { idx: 1, prev: [] }; },
   isCenter(g, i) { const ln = g.lineStatus(i, OM); return ln.col && ln.row; },
   onFire(g, i, d, shot) { shot.ln = g.lineStatus(i, OM); shot.axHarm = shot.ln.col && shot.ln.row; }, // 列の状態は発射時点の値
@@ -5138,7 +5140,7 @@ defineDice(OM, { name: 'オメガ', rar: 'L', ex: true, color: '#7a3fe0', atk: [
       const down = g.shuffle(g.diceCells().filter(i => g.board[i].pips >= 2)).slice(0, cells.length); // 3. 出目2以上から同じ個数を−1
       for (const i of down) { g.reducePips(i); g.addFx('axOmegaDown', { cell: i }, 0.7); }
       g.addFx('axOmegaBreak', { cell: prev[0].cell }, 0.9);
-      g.note(`オメガ：妨害で極の調和がなくなった（出目${p}）→ 指数 ${V.idx}・種類の変化 ${cells.length}個・出目−1 ${down.length}個`);
+      g.note(`とあ：妨害で極の調和がなくなった（出目${p}）→ 指数 ${V.idx}・種類の変化 ${cells.length}個・出目−1 ${down.length}個`);
       V.prev = omegaCenters(g); return;
     }
     if (!prev.length && now.length) g.addFx('axOmegaHarm', { cells: now.map(c => c.cell) }, 0.9);
@@ -31746,9 +31748,9 @@ for (const id of Object.keys(DECKS)) makeAgent(id, DECKS[id]);
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.24.3';
+RD.RELEASE_VERSION = '0.25.0';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
-RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '1.8.1', fp: '2e3de09707f9a472', hash: 'eebbfd4a4a3dc132' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
+RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '1.8.4', fp: 'f92348edd227524e', hash: 'f94ca74cbae47fd0' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
 </script>
 <script>
 var RDR_DATA = (typeof RDR_DATA !== 'undefined' && RDR_DATA) || {};
@@ -32258,10 +32260,10 @@ RDR_DATA_FILE('coop_pool', { version: '2.0.0', date: '2026-12-19' }, {
 // 版 0.1.0・2026-12-10。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // いまは空。EXの調整のときに { ダイスのID: { 上書きする値 } } を書く（エンジンの関数は書き換えない。性能値の表・classMin・fixedClass まで）
-RDR_DATA_FILE('release_ex', { version: '0.2.0', date: '2026-12-19' }, {
+RDR_DATA_FILE('release_ex', { version: '0.2.1', date: '2026-12-20' }, {
   // name：表示名。descReplace：説明の文字の置きかえ（[前, 後] を上から順に）。0.14.0〜
   dice: {
-    ax_omega: { name: 'とあのダイス', descReplace: [['オメガ指数', 'とあ指数'], ['オメガ', 'とあのダイス']] },   // 0.14.0：オメガを「とあのダイス」に（ユーザー決定）
+    ax_omega: { name: 'とあのダイス', descReplace: [['オメガ指数', 'とあ指数'], ['オメガ', 'とあのダイス'], ['列がとあで', '列がとあのダイスで']] },   // 0.24.4〜：エンジン 1.8.4 で説明の名前が「とあ」になった   // 0.14.0：オメガを「とあのダイス」に（ユーザー決定）
     ax_atom_ex: { name: '原子', descReplace: [['EX。', '']] },   // 0.23.3〜：プレイヤーの原子は原子EX（data/player.js）。表示名は今までどおり「原子」（ユーザー決定）
   },
 });
@@ -32334,7 +32336,8 @@ RDR_DATA_FILE('shop', { version: '1.2.0', date: '2026-12-15' }, {
 //   field：はじめのフィールド（セーブの evField が空・選べないとき。'none'＝基本）。fieldLv：フィールドのレベル（全部のフィールドがこのレベル）。
 //   fields：選べるフィールド（null ならスキンの一覧 data/skins.js の list ぜんぶ）。deckDefault：はじめのデッキ（セーブの evDeck が空・使えないとき）
 //   開催：start・end は日本時間。状態（これから・開催中・終了）は、アプリを開いたときの時刻で決まり、アプリを閉じるまで変わらない（release_event.js）
-RDR_DATA_FILE('events', { version: '1.2.1', date: '2026-12-17' }, {
+//   1.3.0（0.25.0。「プロイベント_仕様（案）」0.3）：暗殺のプロの共通の報酬に 6分30秒〜3分の段を足した。品物の種類に gems（ガチャ石 n）と diceSkin（ダイスのスキン id。data/dice_skins.js。持っていれば何も起きない）
+RDR_DATA_FILE('events', { version: '1.3.0', date: '2026-12-20' }, {
   bag: { cls: { L: 10, other: 15 }, field: 'none', fieldLv: 20, fields: null, deckDefault: ['assassin', 'joker', 'growth', 'sun', 'moon'] },
   events: [
     {
@@ -32358,6 +32361,23 @@ RDR_DATA_FILE('events', { version: '1.2.1', date: '2026-12-17' }, {
         { s: 900, items: [{ kind: 'chest', n: 2 }] },
         { s: 600, items: [{ kind: 'die', id: 'assassin', n: 3 }] },
         { s: 420, items: [{ kind: 'chest', n: 3 }, { kind: 'stone', rar: 'L', n: 1 }] },
+        // 0.25.0〜（仕様 0.3）：6分30秒〜3分
+        { s: 390, items: [{ kind: 'die', id: 'assassin', n: 1 }] },
+        { s: 360, items: [{ kind: 'stone', rar: 'L', n: 1 }] },
+        { s: 330, items: [{ kind: 'die', id: 'assassin', n: 1 }] },
+        { s: 300, items: [{ kind: 'stone', rar: 'L', n: 1 }] },
+        { s: 290, items: [{ kind: 'gems', n: 1000 }] },
+        { s: 280, items: [{ kind: 'gems', n: 1000 }] },
+        { s: 270, items: [{ kind: 'gems', n: 1000 }] },
+        { s: 260, items: [{ kind: 'gems', n: 1000 }] },
+        { s: 250, items: [{ kind: 'gems', n: 1000 }] },
+        { s: 240, items: [{ kind: 'stone', rar: 'L', n: 5 }, { kind: 'diceSkin', id: 'assassin_rabbit' }] },
+        { s: 230, items: [{ kind: 'gems', n: 2000 }] },
+        { s: 220, items: [{ kind: 'gems', n: 2000 }] },
+        { s: 210, items: [{ kind: 'gems', n: 2000 }] },
+        { s: 200, items: [{ kind: 'gems', n: 2000 }] },
+        { s: 190, items: [{ kind: 'gems', n: 2000 }] },
+        { s: 180, items: [{ kind: 'stone', rar: 'L', n: 10 }] },
       ],
     },
   ],
@@ -32379,6 +32399,28 @@ RDR_DATA_FILE('player', { version: '1.2.0', date: '2026-12-19' }, {
   fields: { plasma: 'plasma_ex', journal: 'ax_journal_ex' },
   opp: { dice: { atom_650: 'ax_atom_ex' }, fields: { journal: 'ax_journal_ex' } },
   names: { ax_purple_ex: 'パープルクラブ', plasma_ex: 'プラズマシールド', ax_journal_ex: '五番目の航海日記' },
+});
+// ---- data/dice_skins.js ----
+// ===== リリース版のデータ：ダイスのスキン（0.25.0〜。「ダイスのスキン_仕様（案）」0.3） =====
+// 版 1.0.0・2026-12-20。数値と一覧だけを書く（動き・絵は release_skin.js）。make_release.py が data/_order.json の順に埋め込む。
+// 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
+//
+// ダイスのスキン：ダイスの見た目だけを変える（性能は変わらない）。フィールドのスキン（data/skins.js）とは別のもの。
+//   持っているスキンは、カバンのダイスの詳しい情報から、いつでもただで付け外しできる。ダイスを持っていなくてもスキンは持てる。
+//   出す場所：自分のダイスを表すところだけ（カバン・編成・自分の盤面・PU・オンラインの相手から見た自分のダイス）。
+//   ガチャの結果・ショップ・トロフィーの道・報酬の絵・AI の相手・味方のダイスは標準のまま。
+//
+// list：[{ id, die, name, how, draw, desc }]
+//   id    スキンの ID（セーブの diceSkins に入る。一度決めたら変えない・使い回さない）
+//   die   付けるダイスの ID（獲得できるダイスの ID。プレイヤーだけの差し替え〔data/player.js〕のあとの ID にも付く）
+//   name  名前。how：手に入れ方の説明（持っていないときに 🔒 と出す）。desc：スキンの窓に出す短い説明
+//   draw  描き方の名前（release_skin.js の DRAW の中の名前。2つ目からは、ここに1件と、release_skin.js に描き方を1つ足す）
+RDR_DATA_FILE('dice_skins', { version: '1.0.0', date: '2026-12-20' }, {
+  list: [
+    { id: 'assassin_rabbit', die: 'assassin', name: '暗殺のうさぎ', draw: 'rabbit',
+      how: 'イベント「暗殺のプロ」の共通の報酬（4分以内）',
+      desc: '2本の短剣が耳になったうさぎ。伝説の飾りが、うさぎの顔・毛の房としっぽ・耳の形の羽根・前足になります。' },
+  ],
 });
 // ---- data/catch.js ----
 // ===== リリース版のデータ：ダイスのキャッチフレーズ（0.14.0〜。プロジェクトの「ダイスのキャッチフレーズ」） =====
@@ -32501,7 +32543,7 @@ RDR_DATA_FILE('catch', { version: '1.1.0', date: '2026-12-15' }, {
 //   pu：POWER UP で上がるもの。書いていなければ、st の中で PUごと の値があるものを「名前 +値」で並べる（なければ defaults.puNone）
 //   battle・coop：対戦・協力での違い。どちらも書いていなければ defaults.same
 //   特性：エンジンのダイスの traits（名前・desc）をそのまま出す（ここには書かない）
-RDR_DATA_FILE('dice_info', { version: '0.5.0', date: '2026-12-19' }, {
+RDR_DATA_FILE('dice_info', { version: '0.5.1', date: '2026-12-20' }, {
   defaults: {
     merge: '同じ種類・同じ出目のダイスどうしで合成でき、出目が1つ上のランダムなダイスになる。',
     puNone: 'POWER UPで上がる性能はない。',
@@ -32628,7 +32670,7 @@ RDR_DATA_FILE('dice_info', { version: '0.5.0', date: '2026-12-19' }, {
     moon: { desc: '攻撃しない。上下左右のダイスの攻撃速度を上げる。盤面の月が3・5・7個のとき[活性]し、隣のダイスをもっと強くする。',
       st: [['tgt', '効果の対象', '=上下左右のダイス'], ['spd', '攻撃速度増加（出目1つあたり）', [0.07, 0.01, 0.02], '%'], ['count', '活性の個数', '=3・5・7個'], ['spd', '活性中の攻撃速度', '=×1.03'], ['crit', '活性中の会心率', '=+出目×5%'], ['atk', '活性中の攻撃力', '=+出目×10%']],
       detail: ['攻撃速度増加＝(出目1つあたり)×出目。PUの分（+2%ずつ）は出目によらず足される。', '光などの速さアップとは重ならず、大きいほうが効く。'] },
-    typhoon: { desc: '[充電]→[連射]→[会心確定]を繰り返す。連射のあいだは0.1秒ごとに撃ち、会心確定のあいだはすべての攻撃が会心になる。',
+    typhoon: { desc: '[充電]→[連射]→[会心確定]を繰り返す。連射と会心確定のあいだは0.1秒ごとに撃ち、会心確定のあいだはすべての攻撃が会心になる。',
       st: [['atk', '基本攻撃力', 'atk', ''], ['spd', '攻撃速度', 'spd', 's'], ['tgt', '攻撃対象', '=前方'], ['time', '充電の時間', '=6s'], ['time', '連射の時間', 'st1', 's'], ['spd', '連射の間隔', '=0.1s'], ['crit', '会心確定の時間', 'st2', 's']],
       detail: ['充電の6秒は、ふつうの攻撃速度で撃つ。', '連射・会心確定の時間はクラスで延びる。'] },
     scope: { desc: '攻撃しない。上下左右のダイスが攻撃するとき、確率でほかの敵にも追加の弾を撃つ。',
@@ -32963,8 +33005,17 @@ RDR_DATA_FILE('bgm', { version: '1.2.0', date: '2026-12-12' }, {
 // 版 1.6.0・2026-12-11。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // versions：新しい版から順に。items は友人に見せる短い文（作業の細かい話は CHANGES_Release に書く）
-RDR_DATA_FILE('changes', { version: '1.49.0', date: '2026-12-19' }, {
+RDR_DATA_FILE('changes', { version: '1.51.0', date: '2026-12-20' }, {
   versions: [
+    { version: '0.25.0', date: '2026-12-20', items: [
+      '🗡 暗殺のプロの共通の報酬が増えました（6分30秒〜3分。4分以内で「暗殺のうさぎ」スキン）',
+      '🐰 ダイスのスキン：カバンのダイスの詳しい情報から付け替えられます（いまは暗殺のうさぎだけ）',
+    ] },
+    { version: '0.24.4', date: '2026-12-20', items: [
+      '🌀 台風：会心確定のあいだも、連射と同じ0.1秒ごとに撃つようになりました（強化）',
+      '🌐 オンラインは、相手も 0.24.4 にしないとつながりません',
+    ] },
+    // 0.24.3（対戦相手の原子・航海日記も EX に）は告知しない
     { version: '0.24.2', date: '2026-12-19', items: [
       '🎉 イベント：挑戦が終わったら（結果の窓のボタン・メニューの降参）、ホームではなくイベントの画面に戻るようになりました',
     ] },
@@ -33526,7 +33577,7 @@ RDR_DATA_FILE('ai_files', { version: '1.5.0', date: '2026-12-19' }, { list:
 const SAVE = (function () {
 'use strict';
 const KEY = 'rdr_save', KEY_BROKEN = 'rdr_save_broken', KEY_PREV = 'rdr_save_prev';
-const FORMAT = 15;                // 保存の形の版（中身の形を変えたら上げて、MIGRATIONS に直し方を足す。tools/fixtures に見本を足す）。2：連勝数 streak（0.7.0）。3：フィールドスキン skins（0.9.0）。4：shop・bag・rank・gachaLog・seenVersion（0.12.0）。5：bag.useTemp（0.13.0）。6：traits（0.14.0）。7：楽園・パープルクラブのスキンを新しい版のIDに読み替え（0.15.0）。8：chaos・rewards・exBag、楽園の受け取りの記録を skin_t9500 にも（0.16.0）。9：settings（効果音の入り切り・音量。0.19.0）。10：settings.bgm（音楽の入り切り・音量・ホームの曲。0.19.1）。11：paidCoop（報酬を払ったオンライン協力の試合 start.id。0.19.4）。12：events（イベントの記録・共通の報酬の受け取り。0.22.0）。13：evDeck（イベントのデッキ。ホームのデッキとは別。0.22.1）。14：evField（イベントのフィールド。0.22.4）。15：evBlessLv（イベントの祝福のレベル。0.24.1）
+const FORMAT = 16;                // 保存の形の版（中身の形を変えたら上げて、MIGRATIONS に直し方を足す。tools/fixtures に見本を足す）。2：連勝数 streak（0.7.0）。3：フィールドスキン skins（0.9.0）。4：shop・bag・rank・gachaLog・seenVersion（0.12.0）。5：bag.useTemp（0.13.0）。6：traits（0.14.0）。7：楽園・パープルクラブのスキンを新しい版のIDに読み替え（0.15.0）。8：chaos・rewards・exBag、楽園の受け取りの記録を skin_t9500 にも（0.16.0）。9：settings（効果音の入り切り・音量。0.19.0）。10：settings.bgm（音楽の入り切り・音量・ホームの曲。0.19.1）。11：paidCoop（報酬を払ったオンライン協力の試合 start.id。0.19.4）。12：events（イベントの記録・共通の報酬の受け取り。0.22.0）。13：evDeck（イベントのデッキ。ホームのデッキとは別。0.22.1）。14：evField（イベントのフィールド。0.22.4）。15：evBlessLv（イベントの祝福のレベル。0.24.1）。16：diceSkins（ダイスのスキン。0.25.0）
 const CODE_FORMAT = 1;            // セーブコードの形式の版
 const CODE_PREFIX = 'RDR-';
 const SECRET = 'rdr•another-random-dice•release•save';   // 検査値の鍵（変えると今までのコードが読めなくなる）
@@ -33577,6 +33628,8 @@ const MIGRATIONS = {
   13: d => { d.evField = ''; return d; },
   // 版14 → 版15（0.24.1）：イベントの祝福のレベル evBlessLv（0＝いちばん上〔data/events.js の bag.fieldLv＝20〕。1〜で選んだレベル）
   14: d => { d.evBlessLv = 0; return d; },
+  // 版15 → 版16（0.25.0）：ダイスのスキン diceSkins（持っているスキン owned・ダイスごとに付けているスキン use。空で始める）
+  15: d => { d.diceSkins = { owned: [], use: {} }; return d; },
 };
 
 const now = () => Date.now();
@@ -33618,6 +33671,11 @@ function normEvents(o) { o = isObj(o) ? o : {}; const r = {};
     const C = isObj(x.common) ? x.common : {}; for (const k of Object.keys(C).slice(0, 100)) E.common[String(k).slice(0, 32)] = int(C[k], 0, 0);
     r[String(id).slice(0, 64)] = E; }
   return r; }
+// ダイスのスキン（版16〜。0.25.0）：owned は文字の ID（64文字まで・重なりなし・200まで）、use は { ダイスID: スキンID }（文字だけ）
+function normDiceSkins(o) { o = isObj(o) ? o : {}; const owned = [], use = {};
+  for (const x of Array.isArray(o.owned) ? o.owned : []) if (typeof x === 'string' && x && x.length <= 64 && !owned.includes(x) && owned.length < 200) owned.push(x);
+  const U = isObj(o.use) ? o.use : {}; for (const k of Object.keys(U).slice(0, 200)) if (typeof U[k] === 'string' && U[k] && U[k].length <= 64 && k.length <= 64) use[k] = U[k];
+  return { owned, use }; }
 // 報酬を払ったオンライン協力の試合（0.19.4〜）：文字の id（40文字まで）を新しい順に PAID_MAX まで
 const PAID_MAX = 50;
 function normPaid(a) { if (!Array.isArray(a)) return []; const out = []; for (const x of a) if (typeof x === 'string' && x && x.length <= 40 && !out.includes(x)) out.push(x); return out.slice(0, PAID_MAX); }
@@ -33717,7 +33775,8 @@ function fresh() {
     paidCoop: [],                 // 報酬を払ったオンライン協力の試合の start.id（0.19.4〜。新しい順に PAID_MAX まで）
     events: {},                   // イベントの記録（0.22.0〜）
     evField: '',                  // イベントのフィールド（0.22.4〜。スキンの ID。空なら data/events.js の bag.field。レベルは 20。祝福だけ evBlessLv）
-    evBlessLv: 0,                 // イベントの祝福のレベル（0.24.1〜。0＝いちばん上。1〜で選んだレベル。上限は release_event.js が bag.fieldLv で止める）
+    evBlessLv: 0,
+    diceSkins: { owned: [], use: {} },   // ダイスのスキン（0.25.0〜）：owned＝持っているスキンの ID、use＝{ ダイスID: 付けているスキンの ID }（中身が使えるかは release_skin.js が見る。知らない ID も消さない）                 // イベントの祝福のレベル（0.24.1〜。0＝いちばん上。1〜で選んだレベル。上限は release_event.js が bag.fieldLv で止める）
     evDeck: [],                   // イベントのデッキ（0.22.1〜。ダイスID 5つ。ホームのデッキとは別。空なら data/events.js の最初のデッキ）
     seenVersion: '',              // 最後に見た本体の版（0.12.0〜。変更点を1回だけ出す。空なら初めて遊ぶ人）
   };
@@ -33751,7 +33810,8 @@ function normalize(d) {
   r.seenVersion = str(o.seenVersion, '', 32);
   r.chaos = normChaos(o.chaos); r.rewards = normRewards(o.rewards); r.exBag = normExBag(o.exBag); r.settings = normSettings(o.settings); r.paidCoop = normPaid(o.paidCoop); r.events = normEvents(o.events);
   r.evField = typeof o.evField === 'string' && o.evField.length <= 64 ? o.evField : '';
-  r.evBlessLv = int(o.evBlessLv, 0, 0, 99);   // 0.24.1〜   // 中身（選べるフィールドか）は release_event.js が見る
+  r.evBlessLv = int(o.evBlessLv, 0, 0, 99);
+  r.diceSkins = normDiceSkins(o.diceSkins);   // 0.24.1〜   // 中身（選べるフィールドか）は release_event.js が見る
   r.evDeck = Array.isArray(o.evDeck) ? [...new Set(o.evDeck.filter(x => typeof x === 'string' && x && x.length <= 64))].slice(0, 5) : [];   // 中身（カバンにあるか・系統の重なり）は release_event.js が見る
   r.traits = {}; const tr = isObj(o.traits) ? o.traits : {};
   for (const k of Object.keys(tr)) { const L = arr(tr[k]).filter(x => typeof x === 'string').slice(0, 8); if (L.length) r.traits[String(k).slice(0, 64)] = [...new Set(L)]; }
@@ -36553,7 +36613,7 @@ function look(s) {
   return { em: '❔', name: s.item, sub: '', rar: 'N' };
 }
 const icHtml = L => L.die ? `<canvas data-t="${esc(L.die)}"></canvas>${L.tm ? '<span class="tm">⏳</span>' : ''}` : `<span>${L.em}</span>`;
-const paint = el => el.querySelectorAll('canvas[data-t]').forEach(c => icon(c, c.dataset.t));
+const paint = el => { el.querySelectorAll('canvas[data-t]').forEach(c => icon(c, c.dataset.t)); if (window.RDR_DSKIN_UI) window.RDR_DSKIN_UI.paintAll(el); };   // 0.25.0〜：ダイスのスキンの絵（data-dskin）
 
 // ---------- 窓 ----------
 function win(html, bind) {
@@ -36599,6 +36659,7 @@ async function buyUI(i) {
 }
 function gotCell(g) {
   if (g.kind === 'gems') return `<div class="rR">${IC('gems')}ガチャ石 ${f(g.n)}</div>`;
+  if (g.kind === 'diceSkin') { const k = window.RDR_DSKIN && RDR_DSKIN.byId(g.id); return `<div class="rL"><canvas data-dskin="${esc(g.id)}" data-p="5"></canvas><br>ダイスのスキン<br>${esc(k ? k.name : g.id)}<br>${g.isNew ? 'NEW！' : 'もう持っています'}</div>`; }   // 0.25.0〜
   if (g.kind === 'skin') return `<div class="rL">${IC('skin')}<br>フィールドスキン<br>${esc(RDR.fieldName ? RDR.fieldName(g.id) : (RD.FIELDS[g.id] && RD.FIELDS[g.id].label || g.id).replace(/（.*$/, ''))}${g.isNew ? '<br>NEW！' : ''}</div>`;   // 0.16.0〜：トロフィーの道の楽園
   if (g.kind === 'stone') return `<div class="r${g.rar}"><span class="em">${stoneEm(g.rar)}</span>${RNAME[g.rar]}の原石 ×${g.n}</div>`;
   if (g.kind === 'classUp') return `<div class="rH"><span class="em">${IC('classUp')}</span>クラスアップ原石 ×${g.n}</div>`;
@@ -36612,6 +36673,7 @@ function showGot(got, title, opt) {   // opt.z：窓の重なり順（トロフ�
   win(`<h3>🎉 ${esc(title)}<button data-x>OK</button></h3><div class="got">${by.map(g => gotCell(g) + '').join('')}</div>`
     + (got.some(g => g.kind === 'temp') ? '<p class="mut">期限付きダイスはカバンにたまります。「持っているアイテム」から開けると、そこから24時間使えます。</p>' : '')
     + (got.some(g => g.kind === 'stone' || g.kind === 'classUp') ? '<p class="mut">原石・クラスアップ原石は「持っているアイテム」か、ダイスの詳細から使えます。</p>' : '')
+    + (got.some(g => g.kind === 'diceSkin' && g.isNew) ? '<p class="mut">ダイスのスキンは、カバンでダイスをタップした窓の「ダイスのスキン」から付けられます。</p>' : '')
     + `<div class="bb"><button data-x>OK</button></div>`);
   if (opt && opt.z) $('shWin').style.zIndex = String(opt.z);
 }
@@ -36805,6 +36867,348 @@ function init() {
 }
 window.RDR_SHOP = { render, items, bagBar, detail, markCards, markSlots, homeNote, matchStart, check, testHtml, testBind, setOfs, showGot };
 init();
+})();
+</script>
+<script>
+// ===== リリース版：ダイスのスキン（RDR_DSKIN。0.25.0〜。「ダイスのスキン_仕様（案）」0.3・「暗殺_うさぎデザイン」1.0） =====
+// エンジンには触らない。スキンの一覧は data/dice_skins.js、持ち物はセーブの diceSkins（release_save.js の版16〜）。
+// 前半（芯）は DOM に頼らない（Node でもエンジン＋SAVE＋RDR の後に読めば動く）。後半は絵（うさぎ）と画面（カバンのスキンの欄・窓）。
+//
+// 描き分け（エンジンの画面の書き換え R191・R192 から呼ぶ）：
+//   drawDie が view を決めるときに RDR_DSKIN.view(V0, d, who) を呼ぶ。who：1＝自分の盤面・自分の絵（g===game）、2＝オンラインの相手（g===oppGame）、0＝それ以外
+//   スキンを付けるダイスなら、元の view を継いだ「スキンの view」（スキンごとに1つ。台の作り置き tileBlit の鍵が元の view と違うので混ざらない）を返す。
+//   スキンの view の rdrSkin.tile が paintTile の伝説の飾り（内枠と竜の顔・竜の枠の飾り）の代わりを描き、glyph が記号を描く。
+//   出さない場所：window.RDUI.iconDie（ガチャ・ショップ・トロフィーの道・報酬の絵などリリース版の絵）はスキンなし（NOSKIN）。AI の相手・味方は who が 0
+// オンライン：ゲストは side の合図に skins、ホストは start に rdrSkins（[ホスト, ゲスト]）を足して送る（R081・R083・R194）。相手の地図は PEER。知らないスキンは標準
+const RDR_DSKIN = (function () {
+'use strict';
+const VERSION = '1.0.1';   // 1.0.1：うさぎをデザイン 1.1 に（集中線なし・内枠はエンジンのまま・飾りの線 1.8 倍・顔は竜の顔と同じ大きさ）
+const E = () => (typeof RD !== 'undefined' ? RD : null);
+const S = () => SAVE.get();
+const list = () => (((typeof RDR !== 'undefined' && RDR.DATA && RDR.DATA.dice_skins) || {}).list) || [];
+const byId = id => (typeof id === 'string' && list().find(x => x.id === id)) || null;
+const pdie = t => (typeof RDR !== 'undefined' && RDR.playerDie ? RDR.playerDie(t) : t);
+// そのダイス（試合の ID でも。原子EX → 原子 など、プレイヤーだけの差し替えのあとの ID）に付けられるスキン
+const fits = (k, t) => !!k && (k.die === t || pdie(k.die) === t);
+const forDie = t => list().filter(k => fits(k, t));
+const ds = d => (d && d.diceSkins) || { owned: [], use: {} };
+const owned = (id, d) => ds(d || S()).owned.includes(id);
+// そのダイスに付けているスキン（持っていて、そのダイスのスキンのときだけ。なければ null＝標準）
+function useOf(t, d) { d = d || S(); const id = ds(d).use[t], k = byId(id); return k && k.die === t && owned(id, d) ? id : null; }
+// 付ける（id が空・null なら外す）。持っていないスキン・ほかのダイスのスキンは付けられない
+function setUse(t, id) {
+  if (id) { const k = byId(id); if (!k || k.die !== t || !owned(id)) return false; }
+  SAVE.update(d => { if (!d.diceSkins) d.diceSkins = { owned: [], use: {} }; if (id) d.diceSkins.use[t] = id; else delete d.diceSkins.use[t]; });
+  return true;
+}
+// もらう（d を直接書き換える。イベントの共通の報酬など）。持っていれば何も起きない（isNew: false）
+function grant(d, id) {
+  if (!d.diceSkins) d.diceSkins = { owned: [], use: {} };
+  const had = d.diceSkins.owned.includes(id); if (!had && byId(id)) d.diceSkins.owned.push(id);
+  return [{ kind: 'diceSkin', id, isNew: !had && !!byId(id) }];
+}
+// 自分の地図 { ダイスID: スキンID }（付けていて持っているものだけ）。deck を渡せばそのダイスだけ
+function mineMap(deck, d) { d = d || S(); const out = {}, U = ds(d).use;
+  for (const t of Object.keys(U)) { if (deck && !deck.some(x => x === t || x === pdie(t))) continue; if (useOf(t, d)) out[t] = U[t]; }
+  return out; }
+// 受け取った地図を確かめる（文字だけ・20 件まで。知らないスキンも残す〔描くときに標準になる〕）
+function clean(m) { const out = {}; if (!m || typeof m !== 'object' || Array.isArray(m)) return out;
+  for (const k of Object.keys(m).slice(0, 20)) if (typeof m[k] === 'string' && k.length <= 64 && m[k].length <= 64) out[k] = m[k];
+  return out; }
+// 地図から、そのダイス（試合の ID）に描くスキン（データ）。なければ null
+function skinFor(t, map) { if (!map) return null; for (const die of Object.keys(map)) { const k = byId(map[die]); if (k && k.die === die && fits(k, t)) return k; } return null; }
+// データの検査
+function check() { const err = [], ids = new Set(), R = E();
+  for (const k of list()) {
+    if (!k.id || ids.has(k.id)) err.push(`ダイスのスキン：id「${k.id}」がない・重なっている`); ids.add(k.id);
+    if (!R || !R.DICE[k.die]) err.push(`ダイスのスキン ${k.id}：ダイス「${k.die}」がない`);
+    if (!k.name || !k.how) err.push(`ダイスのスキン ${k.id}：名前・手に入れ方がない`);
+    if (!DRAW[k.draw]) err.push(`ダイスのスキン ${k.id}：描き方「${k.draw}」がない`);
+  }
+  return err; }
+
+// ---------- 描き分け（画面から呼ぶ） ----------
+let NOSKIN = 0, FORCE, FMAP = null, PEER = {};
+const VCACHE = new WeakMap();
+function skinView(V0, k) {
+  let m = VCACHE.get(V0); if (!m) VCACHE.set(V0, m = new Map());
+  let V = m.get(k.id); if (V) return V;
+  const D = DRAW[k.draw]; if (!D) return V0;
+  V = Object.create(V0); V.rdrSkin = { id: k.id, tile: D.tile }; if (D.glyph) V.glyph = D.glyph;
+  m.set(k.id, V); return V;
+}
+// drawDie から（d：描くダイス。who：1 自分・2 オンラインの相手・0 それ以外）
+function view(V0, d, who) {
+  if (!d) return V0;
+  let k = null;
+  if (FORCE !== undefined) k = FORCE ? byId(FORCE) : null;
+  else if (FMAP) k = skinFor(d.type, FMAP);
+  else if (NOSKIN > 0) return V0;
+  else if (who === 1) { const id = useOfT(d.type); k = id ? byId(id) : null; }
+  else if (who === 2) { if (!onlineNow()) return V0; k = skinFor(d.type, PEER); }   // 相手：オンラインの試合のときだけ（AI の相手・味方は標準）
+  return k && fits(k, d.type) && DRAW[k.draw] ? skinView(V0, k) : V0;
+}
+// 試合の ID から自分の付けているスキン（原子EX → 原子 のような差し替えのあとの ID でも）
+function useOfT(t) { const d = S(), U = ds(d).use; if (U[t]) return useOf(t, d); for (const b of Object.keys(U)) if (pdie(b) === t) return useOf(b, d); return null; }
+// いまオンラインの試合中か（エンジンの画面の window.RDUI.onlDebug.sess）
+function onlineNow() { try { const D = typeof window !== 'undefined' && window.RDUI && window.RDUI.onlDebug; return !!(D && D.sess && D.sess()); } catch (e) { return false; } }
+const setPeer = m => { PEER = clean(m); return PEER; };
+// f を呼ぶあいだだけ、決まったスキン（id。null＝標準）・決まった地図・スキンなしで描く
+function withForce(id, f) { const s = FORCE; FORCE = id || null; try { return f(); } finally { FORCE = s; } }
+function withMap(m, f) { const s = FMAP; FMAP = clean(m); try { return f(); } finally { FMAP = s; } }
+function withNoSkin(f) { NOSKIN++; try { return f(); } finally { NOSKIN--; } }
+
+let LW = 1;   // 飾りの輪郭の線の太さ（デザイン 1.1：試作の 1.8 倍。tile の中だけ 1.8）
+// ---------- 絵の道具（「伝説ダイス_枠の装飾_試作」と同じ。単位座標：ダイス＝0〜1） ----------
+function mixHex(a, b, k) { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b);
+  return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join(''); }
+const SHADE = (c, k) => k > 0 ? mixHex(c, '#ffffff', k) : mixHex(c, '#0d0f14', -k);
+function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function poly(ctx, q) { ctx.beginPath(); q.forEach((v, i) => i ? ctx.lineTo(v[0], v[1]) : ctx.moveTo(v[0], v[1])); ctx.closePath(); }
+function samplePath(start, segs, N) {
+  const raw = [start];
+  for (const s of segs) {
+    if (s[0] === 'L') { const [x0, y0] = raw[raw.length - 1]; for (let k = 1; k <= 12; k++) raw.push([x0 + (s[1] - x0) * k / 12, y0 + (s[2] - y0) * k / 12]); }
+    else { const [, cx, cy, r, a0, a1] = s; for (let k = 1; k <= 16; k++) { const a = a0 + (a1 - a0) * k / 16; raw.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); } }
+  }
+  const L = [0]; for (let i = 1; i < raw.length; i++) L.push(L[i - 1] + Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]));
+  const T = L[L.length - 1], out = []; let j = 1;
+  for (let i = 0; i < N; i++) { const dd = T * i / (N - 1); while (j < raw.length - 1 && L[j] < dd) j++; const k = (dd - L[j - 1]) / ((L[j] - L[j - 1]) || 1);
+    out.push([raw[j - 1][0] + (raw[j][0] - raw[j - 1][0]) * k, raw[j - 1][1] + (raw[j][1] - raw[j - 1][1]) * k]); }
+  return out;
+}
+function frameOf(pts, side) { const N = pts.length; return pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(N - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, tx = (b[0] - a[0]) / l, ty = (b[1] - a[1]) / l; return { x: p[0], y: p[1], tx, ty, nx: side * -ty, ny: side * tx }; }); }
+function bladeBand(ctx, pts, h, side, col) {
+  const F = frameOf(pts, side), N = F.length, out = [], inn = [], mid = [];
+  F.forEach((f, i) => { const w = h(i / (N - 1)); out.push([f.x + f.nx * w, f.y + f.ny * w]); inn.push([f.x - f.nx * w, f.y - f.ny * w]); mid.push([f.x + f.nx * w * 0.1, f.y + f.ny * w * 0.1]); });
+  ctx.save(); ctx.lineJoin = 'miter'; ctx.miterLimit = 8;
+  ctx.fillStyle = 'rgba(10,8,30,.3)'; ctx.translate(0.006, 0.012); poly(ctx, out.concat(inn.slice().reverse())); ctx.fill(); ctx.translate(-0.006, -0.012);
+  ctx.fillStyle = SHADE(col, 0.18); poly(ctx, out.concat(mid.slice().reverse())); ctx.fill();
+  ctx.fillStyle = SHADE(col, -0.18); poly(ctx, mid.concat(inn.slice().reverse())); ctx.fill();
+  ctx.strokeStyle = SHADE(col, 0.55); ctx.lineWidth = 0.006 * LW; ctx.beginPath(); out.forEach((v, i) => i ? ctx.lineTo(v[0], v[1]) : ctx.moveTo(v[0], v[1])); ctx.stroke();
+  ctx.strokeStyle = SHADE(col, -0.55); ctx.lineWidth = 0.011 * LW; poly(ctx, out.concat(inn.slice().reverse())); ctx.stroke();
+  ctx.restore();
+}
+
+// ---------- 暗殺のうさぎ（デザイン 1.1。design/rdr_assassin_rabbit_engine.js の部品。色は「顔だけ白」＝ST.final） ----------
+const RABBIT = (function () {
+  const P = Math.PI;
+  let ST = {};
+  const stFor = C => (ST = { line: mixHex(C, '#0d0f14', 0.35), pink: mixHex(C, '#ffffff', 0.45), eye: mixHex(C, '#0d0f14', 0.3), face: mixHex(C, '#ffffff', 0.88) });
+  const LN = col => ST.line || SHADE(col, -0.6);
+  function rabbitCrest(ctx, cx, cy, r, col) {
+    const dk = ST.line || mixHex(col, '#0d0f14', 0.5), lt = mixHex(col, '#ffffff', 0.35), pink = ST.pink || mixHex(col, '#ffffff', 0.62);
+    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    const ear = (sx, fold) => {
+      ctx.save(); ctx.translate(cx + sx * r * 0.22, cy - r * 0.3); ctx.rotate(sx * 0.28 + (fold ? sx * 0.25 : 0));
+      const L = r * (fold ? 0.72 : 0.82), W = r * 0.21;
+      ctx.fillStyle = lt; ctx.strokeStyle = dk; ctx.lineWidth = r * 0.09;
+      ctx.beginPath(); ctx.moveTo(-W, 0); ctx.bezierCurveTo(-W * 1.5, -L * 0.55, -W * 0.7, -L, 0, -L);
+      ctx.bezierCurveTo(W * 0.7, -L, W * 1.5, -L * 0.55, W, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = pink; ctx.beginPath(); ctx.moveTo(-W * 0.45, -L * 0.08); ctx.bezierCurveTo(-W * 0.75, -L * 0.55, -W * 0.3, -L * 0.85, 0, -L * 0.85);
+      ctx.bezierCurveTo(W * 0.3, -L * 0.85, W * 0.75, -L * 0.55, W * 0.45, -L * 0.08); ctx.closePath(); ctx.fill();
+      ctx.restore(); };
+    ear(-1, false); ear(1, true);
+    ctx.fillStyle = col; ctx.strokeStyle = dk; ctx.lineWidth = r * 0.1;
+    ctx.beginPath(); ctx.ellipse(cx, cy + r * 0.08, r * 0.52, r * 0.56, 0, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = mixHex(col, '#ffffff', 0.25);
+    for (const sx of [-1, 1]) { ctx.beginPath(); ctx.ellipse(cx + sx * r * 0.13, cy + r * 0.34, r * 0.15, r * 0.12, 0, 0, 7); ctx.fill(); }
+    ctx.fillStyle = pink; ctx.strokeStyle = dk; ctx.lineWidth = r * 0.05;
+    ctx.beginPath(); ctx.moveTo(cx - r * 0.09, cy + r * 0.2); ctx.lineTo(cx + r * 0.09, cy + r * 0.2); ctx.lineTo(cx, cy + r * 0.3); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = dk; ctx.lineWidth = r * 0.05; ctx.beginPath(); ctx.moveTo(cx, cy + r * 0.3); ctx.lineTo(cx, cy + r * 0.4); ctx.stroke();
+    ctx.strokeStyle = ST.eye || '#fff8e0'; ctx.lineWidth = r * 0.13;
+    for (const sx of [-1, 1]) { ctx.beginPath(); ctx.moveTo(cx + sx * r * 0.1, cy - r * 0.02); ctx.lineTo(cx + sx * r * 0.32, cy - r * 0.14); ctx.stroke(); }
+    ctx.restore();
+  }
+  function furTuft(ctx, f, L, w, col) {
+    const Pt = (u, v) => [f.x + f.tx * u + f.nx * v, f.y + f.ty * u + f.ny * v];
+    const A = Pt(-0.5 * L, -0.55 * w), B = Pt(-0.5 * L, 0.55 * w), C = Pt(0.25 * L, 1.0 * w), T = Pt(0.62 * L, 0.35 * w), Ee = Pt(0.35 * L, -0.55 * w);
+    const path = () => { ctx.beginPath(); ctx.moveTo(...A); ctx.lineTo(...B); ctx.quadraticCurveTo(...Pt(-0.05 * L, 1.05 * w), ...C);
+      ctx.quadraticCurveTo(...Pt(0.62 * L, 0.95 * w), ...T); ctx.quadraticCurveTo(...Pt(0.6 * L, -0.4 * w), ...Ee); ctx.closePath(); };
+    ctx.save(); ctx.lineJoin = 'round';
+    ctx.fillStyle = 'rgba(10,8,30,.25)'; ctx.translate(0.005, 0.01); path(); ctx.fill(); ctx.translate(-0.005, -0.01);
+    ctx.fillStyle = SHADE(col, -0.18); path(); ctx.fill();
+    ctx.save(); path(); ctx.clip(); ctx.fillStyle = SHADE(col, 0.25); ctx.beginPath(); ctx.moveTo(...B); ctx.lineTo(...C); ctx.lineTo(...T); ctx.lineTo(...Pt(0, 0.15 * w)); ctx.closePath(); ctx.fill(); ctx.restore();
+    ctx.strokeStyle = SHADE(col, 0.6); ctx.lineWidth = 0.005 * LW; ctx.beginPath(); ctx.moveTo(...Pt(-0.25 * L, 0.55 * w)); ctx.quadraticCurveTo(...Pt(0.15 * L, 0.7 * w), ...Pt(0.4 * L, 0.45 * w)); ctx.stroke();
+    ctx.strokeStyle = LN(col); ctx.lineWidth = 0.009 * LW; path(); ctx.stroke();
+    ctx.restore();
+  }
+  function earFeather(ctx, r, ang, len, w, col) {
+    ctx.save(); ctx.translate(r[0], r[1]); ctx.rotate(ang); ctx.lineJoin = 'round';
+    const path = () => { ctx.beginPath(); ctx.moveTo(0, -w * 0.4); ctx.bezierCurveTo(len * 0.35, -w * 1.15, len * 0.85, -w * 1.0, len, 0);
+      ctx.bezierCurveTo(len * 0.85, w * 1.0, len * 0.35, w * 1.15, 0, w * 0.4); ctx.closePath(); };
+    ctx.fillStyle = 'rgba(10,8,30,.28)'; ctx.translate(0.004, 0.01); path(); ctx.fill(); ctx.translate(-0.004, -0.01);
+    ctx.fillStyle = SHADE(col, -0.2); path(); ctx.fill();
+    ctx.save(); path(); ctx.clip(); ctx.fillStyle = SHADE(col, 0.2); ctx.fillRect(-0.1, -w * 2, len + 0.2, w * 2); ctx.restore();
+    ctx.fillStyle = ST.pink || mixHex(col, '#ffd6ea', 0.6); ctx.beginPath(); ctx.moveTo(len * 0.12, 0); ctx.bezierCurveTo(len * 0.35, -w * 0.5, len * 0.75, -w * 0.45, len * 0.88, 0);
+    ctx.bezierCurveTo(len * 0.75, w * 0.45, len * 0.35, w * 0.5, len * 0.12, 0); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = LN(col); ctx.lineWidth = 0.009 * LW; path(); ctx.stroke();
+    ctx.restore();
+  }
+  function rabbitPaw(ctx, cx, cy, ang, col, k) {
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang); ctx.scale(k, k); ctx.lineJoin = 'round';
+    const dk = LN(col), pad = ST.pink || mixHex(col, '#ffe0ee', 0.72), bone = mixHex(col, '#fff8e8', 0.8);
+    ctx.fillStyle = bone; ctx.strokeStyle = dk; ctx.lineWidth = 0.008 * LW;
+    for (const da of [-0.55, 0, 0.55]) { ctx.save(); ctx.rotate(da); ctx.beginPath(); ctx.moveTo(0.062, -0.01); ctx.quadraticCurveTo(0.09, -0.006, 0.1, 0.006); ctx.lineTo(0.062, 0.01); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
+    const g = ctx.createRadialGradient(-0.02, -0.02, 0.005, 0, 0, 0.07); g.addColorStop(0, SHADE(col, 0.4)); g.addColorStop(1, SHADE(col, 0.05));
+    ctx.fillStyle = g; ctx.strokeStyle = dk; ctx.lineWidth = 0.011 * LW;
+    ctx.beginPath(); ctx.ellipse(-0.008, 0, 0.05, 0.047, 0, 0, 7);
+    for (const da of [-0.55, 0, 0.55]) { const x = Math.cos(da) * 0.045, y = Math.sin(da) * 0.045; ctx.moveTo(x + 0.024, y); ctx.arc(x, y, 0.024, 0, 7); }
+    ctx.fill(); ctx.stroke(); ctx.fill();
+    ctx.fillStyle = pad;
+    ctx.beginPath(); ctx.ellipse(-0.014, 0, 0.022, 0.026, 0, 0, 7); ctx.fill();
+    for (const da of [-0.55, 0, 0.55]) { ctx.beginPath(); ctx.arc(Math.cos(da) * 0.047, Math.sin(da) * 0.047, 0.011, 0, 7); ctx.fill(); }
+    ctx.restore();
+  }
+  function cottonTail(ctx, x, y, r, col) {
+    ctx.save();
+    const path = () => { ctx.beginPath(); for (let k = 0; k < 9; k++) { const a = k * 2 * P / 9; ctx.moveTo(x + Math.cos(a) * r * 0.62 + r * 0.42, y + Math.sin(a) * r * 0.62); ctx.arc(x + Math.cos(a) * r * 0.62, y + Math.sin(a) * r * 0.62, r * 0.42, 0, 2 * P); } ctx.arc(x, y, r * 0.75, 0, 2 * P); };
+    ctx.fillStyle = 'rgba(10,8,30,.28)'; ctx.translate(0.005, 0.01); path(); ctx.fill(); ctx.translate(-0.005, -0.01);
+    ctx.strokeStyle = ST.line || SHADE(col, -0.55); ctx.lineWidth = 0.018 * LW; path(); ctx.stroke();
+    ctx.fillStyle = '#ffffff'; path(); ctx.fill();
+    ctx.fillStyle = mixHex(col, '#ffffff', 0.82); ctx.beginPath(); ctx.arc(x + r * 0.2, y + r * 0.22, r * 0.5, 0, 2 * P); ctx.fill();
+    ctx.restore();
+  }
+  function rabbitDeco(ctx, col, core) {
+    core = core || col;
+    const o = -0.006;
+    ctx.save(); ctx.translate(0.95, 0); ctx.scale(1.25, 1); ctx.translate(-0.95, 0);
+    const A = [1.035, 0.64], B = [0.975, 0.79];
+    const FE = [[0.0, 52, 0.27], [0.2, 70, 0.32], [0.4, 88, 0.36], [0.6, 106, 0.37], [0.8, 124, 0.34], [1.0, 142, 0.24]];
+    FE.forEach(([t, deg, len], k) => earFeather(ctx, [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t], deg * P / 180, len, 0.052, SHADE(col, k % 2 ? -0.1 : 0.04)));
+    bladeBand(ctx, [[1.06, 0.59], A, B], s => 0.016 + 0.01 * Math.sin(P * s), -1, SHADE(core, -0.3));
+    ctx.restore();
+    const path = [[0.4, o], [['L', 0.05, o], ['L', o, 0.05], ['L', o, 0.6]]];
+    bladeBand(ctx, samplePath(path[0], path[1], 10), s => 0.012 + 0.035 * (1 - s), +1, SHADE(core, -0.25));
+    const fine = frameOf(samplePath(path[0], path[1], 60), +1);
+    for (const s of [0.92, 0.78, 0.63, 0.48, 0.33, 0.19, 0.06]) { const f = fine[Math.round(s * 59)], k = 1 - 0.45 * s; furTuft(ctx, f, 0.15 * k, 0.08 * k, col); }
+    cottonTail(ctx, o, 0.64, 0.055, col);
+    rabbitPaw(ctx, 0.955, 0.045, -0.4, col, 1.4);
+    rabbitPaw(ctx, 0.045, 0.955, P * 0.8, col, 1.2);
+  }
+  // マーク B：2本の短剣が耳のうさぎ。エンジンが記号の前に globalAlpha 0.55 をかけるので、ここでは薄くしない
+  function glyphB(ctx, x, y, r, c) {
+    ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    const light = mixHex(c, '#ffffff', 0.68), mid = mixHex(c, '#ffffff', 0.4), edge = mixHex(c, '#ffffff', 0.15);
+    const hy = y + r * 0.5;
+    const blade = ang => { ctx.save(); ctx.translate(x, hy); ctx.rotate(ang);
+      ctx.fillStyle = light; ctx.strokeStyle = edge; ctx.lineWidth = r * 0.06;
+      ctx.beginPath(); ctx.moveTo(-r * 0.13, -r * 0.42); ctx.lineTo(-r * 0.2, -r * 1.05); ctx.lineTo(0, -r * 1.48); ctx.lineTo(r * 0.2, -r * 1.05); ctx.lineTo(r * 0.13, -r * 0.42); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = mid; ctx.lineWidth = r * 0.045; ctx.beginPath(); ctx.moveTo(0, -r * 1.32); ctx.lineTo(0, -r * 0.48); ctx.stroke();
+      ctx.fillStyle = mid; ctx.strokeStyle = edge; ctx.lineWidth = r * 0.05;
+      rr(ctx, -r * 0.3, -r * 0.46, r * 0.6, r * 0.12, r * 0.05); ctx.fill(); ctx.stroke();
+      ctx.restore(); };
+    blade(-0.36); blade(0.36);
+    ctx.fillStyle = mid; ctx.strokeStyle = edge; ctx.lineWidth = r * 0.06;
+    ctx.beginPath(); ctx.ellipse(x, hy, r * 0.4, r * 0.34, 0, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = r * 0.07;
+    for (const sx of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x + sx * r * 0.08, hy - r * 0.02); ctx.lineTo(x + sx * r * 0.24, hy - r * 0.1); ctx.stroke(); }
+    ctx.restore();
+  }
+  // 台の飾り（paintTile の伝説の部分＝内枠と竜の顔の差し替え。デザイン 1.1・design/rdr_assassin_rabbit_engine.js の RABBIT_ENGINE(1.8)）
+  //   台・縁・面（集中線なし）はエンジンのまま。内枠はエンジンの伝説と同じ。飾りはタイルの単位座標で線 1.8 倍。顔はエンジンの竜の顔と同じ場所・大きさ（px, y−0.01S・半径 0.14S）
+  const LWK = 1.8;
+  function tile(ctx, C, px, x, y, w, fh, rrr, rw, S) {
+    stFor(C);
+    rw = rw || w * 0.055; rrr = rrr || w * 0.13; S = S || w;
+    ctx.strokeStyle = mixHex(C, '#ffffff', 0.45); ctx.lineWidth = Math.max(1, rw * 0.35); rr(ctx, x + rw * 1.6, y + rw * 1.6, w - rw * 3.2, fh - rw * 3.2, rrr * 0.6); ctx.stroke();
+    LW = LWK;
+    try { ctx.save(); ctx.translate(x, y); ctx.scale(w, fh); rabbitDeco(ctx, C, C); ctx.restore(); }
+    finally { LW = 1; }
+    rabbitCrest(ctx, px, y - 0.01 * S, 0.14 * S, ST.face);
+  }
+  // 記号（view.glyph と同じ形：P,x,y,r,C。r＝0.24S）。手本の RABBIT_GLYPH のまま（濃さ 0.55 はエンジンがかける）
+  function glyph(p, x, y, r, C) { glyphB(p.ctx, x, y, r, C); }
+  return { tile, glyph, glyphB, rabbitCrest, rabbitDeco, stFor };
+})();
+// 描き方の一覧（data/dice_skins.js の draw）。2つ目からはここに足す
+const DRAW = { rabbit: RABBIT };
+
+return { VERSION, list, byId, forDie, owned, useOf, setUse, grant, mineMap, clean, skinFor, check, view, setPeer, withForce, withMap, withNoSkin, DRAW, mixHex,
+  get peer() { return PEER; } };
+})();
+if (typeof module !== 'undefined' && module.exports && typeof document === 'undefined') module.exports = RDR_DSKIN;
+if (typeof window !== 'undefined') window.RDR_DSKIN = RDR_DSKIN;
+if (typeof RD !== 'undefined') RD.RDR_DSKIN = RDR_DSKIN;
+
+// ===== 画面：カバンのダイスの詳しい情報の「ダイスのスキン」の欄と窓・絵を描く道具 =====
+(function () {
+if (typeof document === 'undefined') return;
+const K = RDR_DSKIN, $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const DN = t => ((RD.DICE[t] || {}).name) || t;
+let ORIG = null;   // エンジンの window.RDUI.iconDie（スキンなしで包む前）
+// 絵：mine＝自分の付けているスキン（カバン・編成と同じ）。force＝決まったスキン（null で標準）
+function iconMine(c, t, p) { if (!ORIG) return; try { ORIG(c, t, p); } catch (e) {} }
+function iconForce(c, t, id, p) { if (!ORIG) return; K.withForce(id, () => { try { ORIG(c, t, p); } catch (e) {} }); }
+function paintAll(root) {
+  if (!root) return;
+  root.querySelectorAll('canvas[data-dskin]').forEach(c => { const k = K.byId(c.dataset.dskin); if (k) iconForce(c, k.die, k.id, +c.dataset.p || 0); });
+  root.querySelectorAll('canvas[data-mine]').forEach(c => iconMine(c, c.dataset.mine, +c.dataset.p || 0));
+}
+const CSS = `
+#nDSkinBox .sb{display:flex;align-items:center;gap:8px;margin-top:6px;background:#fdeef6;border-radius:10px;padding:5px 8px}#nDSkinBox .lb{font-size:12px;font-weight:900;color:#7a2a5a}
+#nDSkinBox button{flex:1;display:flex;align-items:center;gap:6px;border:2px solid #e8b8d4;border-radius:10px;background:#fff;font-weight:900;font-size:13px;color:#5a1a40;padding:3px 8px}
+#nDSkinBox button.on{border-color:#c2398a;background:#fff2f9}#nDSkinBox canvas{width:30px;height:30px;flex:none}
+#dsWin{position:fixed;inset:0;z-index:99975;background:rgba(10,14,40,.6);display:flex;align-items:center;justify-content:center;padding:14px}
+#dsWin .in{background:#f6f7fc;color:#22284a;width:min(94vw,440px);max-height:86vh;overflow:auto;border-radius:16px;padding:10px 12px 14px}
+#dsWin h3{display:flex;justify-content:space-between;align-items:center;margin:2px 0 6px;font-size:17px}#dsWin h3 button{font-size:13px;padding:4px 12px;border-radius:9px;border:none;background:#e0475b;color:#fff;font-weight:900}
+#dsWin .mut{font-size:12px;color:#5a6290;margin:4px 0}
+#dsWin .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:8px}
+#dsWin .cd{position:relative;display:flex;flex-direction:column;align-items:center;border:3px solid #c7cbe6;border-radius:14px;background:#fff;padding:10px 6px 8px;font-weight:900;color:#2a3566}
+#dsWin .cd canvas{width:88px;height:88px}#dsWin .cd b{font-size:14px;margin-top:2px}#dsWin .cd small{font-size:11px;font-weight:700;color:#6a7090;text-align:center;line-height:1.35;margin-top:3px}
+#dsWin .cd.sel{border-color:#c2398a;box-shadow:0 0 0 3px #f6c3e0}#dsWin .cd.sel::after{content:'つけている';position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:#c2398a;color:#fff;font-size:10.5px;border-radius:8px;padding:1px 8px;white-space:nowrap}
+#dsWin .cd.lock{background:#eef0f6;color:#7a80a0}#dsWin .cd.lock canvas{filter:grayscale(.75) brightness(.9);opacity:.75}#dsWin .cd .lk{position:absolute;top:6px;right:8px;font-size:18px}
+`;
+function style() { if (style.on) return; style.on = true; const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }
+const toast = m => { const t = $('nToast'); if (!t) return; t.textContent = m; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => { t.style.display = 'none'; }, 2400); };
+let cur = null;
+// カバンのダイスの窓：特性の欄のすぐ下に「ダイスのスキン」の欄（スキンがあるダイスだけ）
+function box(t) {
+  style(); cur = t;
+  let el = $('nDSkinBox');
+  const tb = $('nDTraitBox');
+  if (!el) { el = document.createElement('div'); el.id = 'nDSkinBox'; }
+  if (tb && tb.parentNode && el.previousSibling !== tb) tb.parentNode.insertBefore(el, tb.nextSibling);
+  else if (!el.parentNode) { const icon = $('nDIcon'); const host = icon && icon.closest ? icon.closest('.n-win, .n-ov, div') : null; if (host) host.appendChild(el); }
+  const L = K.forDie(t).filter(k => k.die === t);
+  if (!L.length) { el.innerHTML = ''; return; }
+  const u = K.useOf(t), k = K.byId(u);
+  el.innerHTML = `<div class="sb"><span class="lb">ダイスのスキン</span><button id="dsBtn" class="${k ? 'on' : ''}"><canvas data-mine="${esc(t)}"></canvas><span>${k ? esc(k.name) : '標準'}</span></button></div>`;
+  paintAll(el); $('dsBtn').onclick = () => open(t);
+}
+// 窓の上のダイスの絵（エンジンの nDIcon）を描き直す
+function redrawIcon(t) { const ic = $('nDIcon'); if (ic) iconMine(ic, t); }
+function close() { const w = $('dsWin'); if (w) w.remove(); }
+function open(t) {
+  style(); close();
+  const L = K.forDie(t).filter(k => k.die === t), u = K.useOf(t), w = document.createElement('div'); w.id = 'dsWin';
+  w.innerHTML = `<div class="in"><h3>${esc(DN(t))} スキン<button data-x>✕</button></h3><p class="mut">持っているスキンは、いつでもただで付け外しできます（見た目だけ。性能は変わりません）。</p>`
+    + `<div class="cards"><button class="cd${!u ? ' sel' : ''}" data-id=""><canvas data-dskin-std="${esc(t)}"></canvas><b>標準</b><small>はじめの見た目</small></button>`
+    + L.map(k => { const own = K.owned(k.id); return `<button class="cd${u === k.id ? ' sel' : ''}${own ? '' : ' lock'}" data-id="${esc(k.id)}">${own ? '' : '<span class="lk">🔒</span>'}<canvas data-dskin="${esc(k.id)}" data-p="5"></canvas><b>${esc(k.name)}</b><small>${own ? esc(k.desc || '') : '手に入れ方：' + esc(k.how)}</small></button>`; }).join('')
+    + `</div></div>`;
+  document.body.appendChild(w);
+  w.addEventListener('click', e => { if (e.target === w) close(); });
+  w.querySelectorAll('[data-x]').forEach(b => b.onclick = close);
+  w.querySelectorAll('canvas[data-dskin-std]').forEach(c => iconForce(c, t, null, 5));
+  paintAll(w);
+  w.querySelectorAll('.cd').forEach(b => b.onclick = () => {
+    const id = b.dataset.id;
+    if (id && !K.owned(id)) { toast('まだ持っていません：' + K.byId(id).how); return; }
+    if (!K.setUse(t, id || null)) { toast('付けられません'); return; }
+    toast(id ? `「${K.byId(id).name}」を付けました` : '標準にしました');
+    close(); if (window.RDR_UI && window.RDR_UI.refresh) window.RDR_UI.refresh(); box(t); redrawIcon(t);
+  });
+}
+function init() {
+  // ガチャ・ショップ・トロフィーの道・報酬の絵（リリース版の絵）は window.RDUI.iconDie で描く：スキンなしにする
+  if (window.RDUI && window.RDUI.iconDie && !ORIG) { ORIG = window.RDUI.iconDie; window.RDUI.iconDie = (c, t, p) => K.withNoSkin(() => ORIG(c, t, p)); }
+  // カバンのダイスの窓：release_shop の detail・release_info の render のあとに欄を置く
+  const wrap = (o, k) => { if (!o || !o[k] || o[k]._ds) return; const f = o[k]; o[k] = function (t) { const r = f.apply(this, arguments); try { box(t); } catch (e) { console.warn('RDR_DSKIN', e); } return r; }; o[k]._ds = true; };
+  wrap(window.RDR_SHOP, 'detail'); wrap(window.RDR_INFO, 'render');
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+window.RDR_DSKIN_UI = { box, open, close, paintAll, iconMine, iconForce, init };
 })();
 </script>
 <script>
@@ -37754,7 +38158,7 @@ if (typeof module !== 'undefined' && module.exports && typeof document === 'unde
 //   - 日にち未定（start・end が null）のイベントは、#rdrtest で開いたときだけ出して遊べる（テスト。記録・報酬は本物のセーブに入る）。
 const RDR_EVENT = (function () {
 'use strict';
-const VERSION = '1.4.0';   // 1.4.0（0.24.2）：試合が終わったらイベントの画面へ戻る（ボタンの文字）   // 1.3.0（0.24.1）：祝福のレベルを選べる（1〜20。セーブの evBlessLv）   // 1.2.0（0.22.4）：フィールドを選べる（レベル20）・状態はアプリを開いたときの時刻で決める   // 1.1.0（0.22.1）：イベントのカバン・デッキ
+const VERSION = '1.5.0';   // 1.5.0（0.25.0）：共通の報酬の品物に gems・diceSkin。22段を見やすく（受け取り済み・先の段はたたむ）。編成のダイスはダイスのスキンで描く   // 1.4.0（0.24.2）：試合が終わったらイベントの画面へ戻る（ボタンの文字）   // 1.3.0（0.24.1）：祝福のレベルを選べる（1〜20。セーブの evBlessLv）   // 1.2.0（0.22.4）：フィールドを選べる（レベル20）・状態はアプリを開いたときの時刻で決める   // 1.1.0（0.22.1）：イベントのカバン・デッキ
 const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
 const E = () => (typeof RD !== 'undefined' ? RD : null);
 const S = () => SAVE.get();
@@ -37779,8 +38183,8 @@ const claimOpen = (ev, t) => { const st = status(ev, t); return st === 'open' ||
 // ---------- デッキ・タイム ----------
 const deckKey = deck => (deck || []).slice().sort().join(',');
 const fmtT = sec => { if (sec == null || !isFinite(sec)) return '—'; const m = Math.floor(sec / 60), s = sec - m * 60; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(1)}`; };
-// 段の名前：600 → 10分、270 → 4.5分、110 → 1分50秒
-const fmtS = s => s >= 60 && (s % 30) === 0 ? `${s / 60}分` : s >= 60 ? `${Math.floor(s / 60)}分${s % 60}秒` : `${s}秒`;
+// 段の名前：600 → 10分、270 → 4分30秒、110 → 1分50秒
+const fmtS = s => s >= 60 && (s % 60) === 0 ? `${s / 60}分` : s >= 60 ? `${Math.floor(s / 60)}分${s % 60}秒` : `${s}秒`;   // 0.25.0〜：270 → 4分30秒（前は 4.5分）
 const better = (ev, a, b) => b == null || (a != null && a < b);   // いまは 'less'（短いほどよい）だけ
 // タイム t が満たすデッキの段：{ tiers：[{ s, gems, items }], below：段の数（from 秒より下の step 秒ごと） }。t が null なら何もなし
 function deckTiers(ev, t) {
@@ -37860,6 +38264,7 @@ function record(id, deck, t, rnd) { const ev = byId(id); if (!ev) return null; l
 // 報酬のアイテムを入れる（d を直接書き換える）。die：そのダイスを n 個（RDR.give：持っていなければ解放、最大クラスなら捨てる）。ほかはトロフィー報酬と同じ（RDR.SHOP.grantItem）
 function grant(d, it, rnd) {
   if (it.kind === 'die') { const out = []; for (let k = 0; k < Math.max(1, it.n | 0 || 1); k++) out.push(Object.assign({ kind: 'dice', from: 'event' }, RDR.give(d, it.id))); return out; }
+  if (it.kind === 'diceSkin') return typeof RDR_DSKIN !== 'undefined' && RDR_DSKIN ? RDR_DSKIN.grant(d, it.id) : [];   // 0.25.0〜：ダイスのスキン（持っていれば何も起きない）
   return RDR.SHOP && RDR.SHOP.grantItem ? RDR.SHOP.grantItem(d, it, rnd) : [];
 }
 // 共通の報酬の状態：got（受け取った）・ready（受け取れる）・wait（まだ）・gone（終わって受け取れない）
@@ -37924,8 +38329,9 @@ function check() {
     if ((ev.time || {}).better !== 'less') err.push(`イベント ${ev.id}：time.better は 'less' だけ`);
     for (const x of (ev.deck || {}).tiers || []) if (!(x.s > 0) || !(x.gems >= 0)) err.push(`イベント ${ev.id}：デッキの段がおかしい ${JSON.stringify(x)}`);
     for (const x of ev.common || []) { if (!(x.s > 0)) err.push(`イベント ${ev.id}：共通の段がおかしい`);
-      for (const it of x.items || []) if (!['die', 'chest', 'stone', 'gems', 'classUp', 'legacy'].includes(it.kind) || (it.kind === 'die' && !(R && R.DICE[it.id]))) err.push(`イベント ${ev.id}：知らない報酬 ${JSON.stringify(it)}`); }
+      for (const it of x.items || []) if (!['die', 'chest', 'stone', 'gems', 'classUp', 'legacy', 'diceSkin'].includes(it.kind) || (it.kind === 'die' && !(R && R.DICE[it.id])) || (it.kind === 'gems' && !((it.n | 0) > 0)) || (it.kind === 'diceSkin' && !(typeof RDR_DSKIN !== 'undefined' && RDR_DSKIN && RDR_DSKIN.byId(it.id)))) err.push(`イベント ${ev.id}：知らない報酬 ${JSON.stringify(it)}`); }
   }
+  if (typeof RDR_DSKIN !== 'undefined' && RDR_DSKIN) for (const e of RDR_DSKIN.check()) err.push(e);   // 0.25.0〜：ダイスのスキンの一覧（data/dice_skins.js）
   return err;
 }
 const ERRORS = check();
@@ -38025,7 +38431,7 @@ const CSS = `
 .ev-sec span{background:linear-gradient(180deg,#fff7d1,#ffd66b 50%,#e59a1b);-webkit-background-clip:text;background-clip:text;color:transparent}
 .ev-sec button{font-size:12px;padding:5px 11px;border-radius:10px;border:none;background:linear-gradient(#5fe08a,#28a854);color:#fff;font-weight:900;border-bottom:3px solid #1a7a3a;animation:evPulse 2s ease-in-out infinite}
 .ev-cm{position:relative;display:flex;align-items:center;gap:8px;background:linear-gradient(90deg,rgba(30,36,100,.75),rgba(10,12,40,.75));border:2px solid #3a46b0;border-radius:14px;padding:7px 9px;margin-bottom:7px;overflow:hidden}
-.ev-cm .t{width:50px;flex:none;font-weight:900;text-align:center;font-size:16px;line-height:1.1}.ev-cm .t small{font-size:10px;color:#aab2e8}
+.ev-cm .t{width:62px;flex:none;font-weight:900;text-align:center;font-size:15px;line-height:1.1;letter-spacing:-.03em}.ev-cm .t small{font-size:10px;color:#aab2e8}
 .ev-cm .ics{display:flex;gap:2px;flex:none}.ev-cm .ics canvas,.ev-cm .ics svg{width:34px;height:34px;background:none}
 .ev-cm .it{flex:1;font-size:12px;line-height:1.35;min-width:0}
 .ev-cm button{flex:none;border:none;border-radius:10px;padding:7px 11px;font-weight:900;font-size:13px}
@@ -38033,6 +38439,8 @@ const CSS = `
 .ev-cm.ready button{background:linear-gradient(#ff7a8e,#d0304b);color:#fff;border-bottom:3px solid #801828}
 .ev-cm.got{border-color:#3fd46a88}.ev-cm.got .ics,.ev-cm.got .it{opacity:.55}.ev-cm.gone{opacity:.45}
 .ev-cm .st{font-size:12px;font-weight:900;color:#9fb0ff}.ev-cm.got .st{color:#5fe08a;border:2px solid #5fe08a;border-radius:8px;padding:1px 6px;transform:rotate(-6deg)}
+.ev-cmsum{font-size:12px;color:#c9d0ff;margin:-2px 2px 7px}.ev-cmsum b{color:#fff;font-size:14px}.ev-cmsum b.g{color:#ffd66b}
+.ev-fold{margin:2px 0 8px}.ev-fold>summary{cursor:pointer;font-size:12.5px;font-weight:900;color:#c9d0ff;background:rgba(255,255,255,.07);border:1px solid #3a46b0;border-radius:10px;padding:6px 10px;margin-bottom:6px;list-style:none}.ev-fold>summary::-webkit-details-marker{display:none}.ev-fold.got>summary{color:#5fe08a;border-color:#3fd46a88}.ev-fold[open]>summary{opacity:.8}
 .ev-row{position:relative;background:linear-gradient(90deg,rgba(30,36,100,.7),rgba(10,12,40,.7));border:1px solid #3a46b0;border-radius:14px;padding:8px 9px;margin-bottom:8px}
 .ev-row .hd{display:flex;align-items:center;gap:6px}.ev-row .bt{margin-left:auto;text-align:right;font-size:11.5px;color:#c9d0ff}.ev-row .bt b{font-size:19px;color:#fff}
 .ev-row .md{font-size:20px;flex:none}
@@ -38059,9 +38467,9 @@ function navSync() {   // 下のナビ：見えているボタンの数で列を
   nav.style.setProperty('grid-template-columns', bs.map(b => b.dataset.s === 'home' ? '1.15fr' : '1fr').join(' '), 'important');
 }
 const k1 = k => k + 1;
-const itemLabel = it => it.kind === 'die' ? `${DN(it.id)}×${it.n || 1}` : it.kind === 'chest' ? `伝説の宝箱${(it.n || 1) > 1 ? '×' + it.n : ''}` : it.kind === 'stone' ? `${({ N: 'ノーマル', R: 'レア', H: '英雄', L: '伝説' })[it.rar]}の原石${(it.n || 1) > 1 ? '×' + it.n : ''}` : it.kind === 'gems' ? `💎${f(it.n)}` : it.kind;
+const itemLabel = it => it.kind === 'die' ? `${DN(it.id)}×${it.n || 1}` : it.kind === 'chest' ? `伝説の宝箱${(it.n || 1) > 1 ? '×' + it.n : ''}` : it.kind === 'stone' ? `${({ N: 'ノーマル', R: 'レア', H: '英雄', L: '伝説' })[it.rar]}の原石${(it.n || 1) > 1 ? '×' + it.n : ''}` : it.kind === 'gems' ? `💎${f(it.n)}` : it.kind === 'diceSkin' ? `スキン「${(window.RDR_DSKIN && RDR_DSKIN.byId(it.id) || {}).name || it.id}」` : it.kind;
 // 報酬の絵（0.22.5〜）：ダイスはダイスの絵、宝箱・原石・石はアイテムの絵（release_game.js の RDR_ICON）
-const itemIcon = it => it.kind === 'die' ? `<canvas data-t="${esc(it.id)}"></canvas>` : window.RDR_ICON ? window.RDR_ICON.svg(it.kind === 'stone' ? 'stone' : it.kind, { rar: it.rar }) : '';
+const itemIcon = it => it.kind === 'die' ? `<canvas data-t="${esc(it.id)}"></canvas>` : it.kind === 'diceSkin' ? `<canvas data-dskin="${esc(it.id)}" data-p="5"></canvas>` : window.RDR_ICON ? window.RDR_ICON.svg(it.kind === 'stone' ? 'stone' : it.kind, { rar: it.rar }) : '';
 const evIcon = ev => ev.icon && RD.DICE[ev.icon] ? ev.icon : 'assassin';
 const sparks = n => Array.from({ length: n }, (_, i) => `<i class="ev-spark" style="left:${(i * 37 + 11) % 92 + 3}%;top:${(i * 53 + 7) % 80 + 6}%;animation-delay:${(i * 0.37) % 2.4}s">✦</i>`).join('');
 const fmtLeft = ms => { const dd = Math.floor(ms / 864e5), hh = Math.floor(ms % 864e5 / 36e5), mm = Math.floor(ms % 36e5 / 6e4); return dd ? `${dd}日${hh}時間` : hh ? `${hh}時間${mm}分` : `${mm}分`; };
@@ -38078,6 +38486,7 @@ const timePill = ev => { const st = EV.status(ev), t = RDR.now();
   return ''; };
 const badge = ev => { const st = EV.status(ev); return `<span class="ev-badge ${st === 'undated' ? 'test' : st}">${({ open: '開催中', soon: 'まもなく', ended: '終了', undated: 'テスト' })[st]}</span>`; };
 const paintAll = box => { box.querySelectorAll('canvas[data-t]').forEach(c => icon(c, c.dataset.t));
+  if (window.RDR_DSKIN_UI) window.RDR_DSKIN_UI.paintAll(box);   // 0.25.0〜：編成のダイス（data-mine）は自分のダイスのスキンで、報酬のスキン（data-dskin）はそのスキンで
   box.querySelectorAll('canvas[data-f]').forEach(c => { try { if (window.RDR_UI && window.RDR_UI.thumb) window.RDR_UI.thumb(c, c.dataset.f); } catch (e) {} }); };
 function render() {
   const box = $('nEvent'); if (!box) return;
@@ -38108,11 +38517,24 @@ function chips(ev, best, nextS) {
   const n = got.tiers.length + (got.below ? 1 : 0), all = (D.tiers || []).length + (B ? 1 : 0);
   return `<div class="ev-prog"><span>取った段 <b>${got.tiers.length}</b> / ${(D.tiers || []).length}${got.below ? `・2分より下 <b>×${got.below}</b>` : ''}</span><span>${nextS != null ? `次 <b>${EV.fmtS(nextS)}以内</b>` : ''}</span></div><div class="ev-chips" data-n="${n}/${all}">${h}</div>`;
 }
+// 共通の報酬の欄（0.25.0〜：22段。受け取れる段はすべて、まだの段は次の3つだけ出し、ほかの段・受け取り済み・終わって受け取れない段はたたむ）
+const CM_NEXT = 3;
+const cmRow = c => `<div class="ev-cm ${c.state}">${c.state === 'ready' ? '<span class="ev-shine"></span>' : ''}<span class="t">${EV.fmtS(c.s)}<br><small>以内</small></span><span class="ics">${c.items.map(itemIcon).join('')}</span><span class="it">${c.items.map(itemLabel).map(esc).join('・')}</span>`
+  + (c.state === 'ready' ? `<button data-s="${c.s}">受け取る</button>` : `<span class="st">${({ got: '✔ 受け取り済み', wait: 'まだ', gone: '受け取れません（終了）' })[c.state]}</span>`) + `</div>`;
+function commonHtml(cm) {
+  const by = k => cm.filter(c => c.state === k), got = by('got'), rdy = by('ready'), wait = by('wait'), gone = by('gone');
+  const fold = (cls, title, L, open) => L.length ? `<details class="ev-fold ${cls}"${open ? ' open' : ''}><summary>${title}</summary>${L.map(cmRow).join('')}</details>` : '';
+  return `<div class="ev-cmsum">受け取り済み <b>${got.length}</b> / ${cm.length}${rdy.length ? `・受け取れる <b class="g">${rdy.length}</b>` : ''}${wait.length ? `・次は <b>${EV.fmtS(wait[0].s)}以内</b>` : ''}</div>`
+    + rdy.map(cmRow).join('') + wait.slice(0, CM_NEXT).map(cmRow).join('')
+    + fold('wait', `▼ この先の段（${wait.length - CM_NEXT}）`, wait.slice(CM_NEXT))
+    + fold('gone', `受け取れなかった段（${gone.length}）`, gone, !got.length && !rdy.length && !wait.length)
+    + fold('got', `✔ 受け取り済みの段（${got.length}）`, got);
+}
 function renderEvent(box, ev) {
   const d = SAVE.get(), R = EV.recOf(ev.id, d), st = EV.status(ev), dk = EV.deck(), key = EV.deckKey(dk), mine = R.decks[key], cm = EV.commonList(ev.id), rdy = cm.filter(c => c.state === 'ready').length;
   const nx = EV.nextTier(ev, mine ? mine.best : null), can = EV.playable(ev), sl = view.slot == null ? -1 : view.slot, fd = EV.field();
   const decks = Object.keys(R.decks).map(k => Object.assign({ key: k }, R.decks[k])).sort((a, b) => a.best - b.best);
-  const dkIcons = ids => `<span class="ev-dk">${ids.map(t => `<canvas data-t="${esc(t)}"></canvas>`).join('')}</span>`;
+  const dkIcons = ids => `<span class="ev-dk">${ids.map(t => `<canvas data-mine="${esc(t)}"></canvas>`).join('')}</span>`;
   const D = ev.deck || {}, B = D.below, medal = i => ['🥇', '🥈', '🥉'][i] || '';
   box.innerHTML = `<div class="ev-h"><button class="ev-back" id="evBack">‹ 一覧</button></div>`
     + `<div class="ev-top"><div class="ev-frame"><div class="in">${sparks(8)}<span class="ev-shine"></span>`
@@ -38120,8 +38542,8 @@ function renderEvent(box, ev) {
     + `<details><summary>ルール</summary>${esc(ev.desc || '')}</details>`
     + `<div class="ev-best"><div class="m"><small>🏆 ベスト（全デッキ）</small><b class="ev-gold">${EV.fmtT(R.best)}</b></div><div><small>記録したデッキ</small><b>${decks.length}</b></div><div><small>挑戦</small><b>${R.plays}</b></div></div></div></div></div>`
     + `<div class="ev-me"><div class="t">🎴 イベントのデッキ <small>（ホームのデッキとは別）</small></div>`
-    + `<div class="ev-slots">${dk.map((t, k) => `<button class="ev-slot${k === sl ? ' on' : ''}" data-k="${k}"><canvas data-t="${esc(t)}"></canvas><small>クラス ${EV.clsOf(t)}</small></button>`).join('')}</div>`
-    + (sl >= 0 ? `<div class="ev-note">${k1(sl)}番目に入れるダイスをタップ（デッキにあるダイスなら入れ替え）</div><div class="ev-pick">${EV.bagIds().map(t => `<button class="r${RDR.rarityOf(t)}${dk.includes(t) ? ' in' : ''}" data-t="${esc(t)}"><canvas data-t="${esc(t)}"></canvas><b>${esc(DN(t))}</b><small>クラス ${EV.clsOf(t)}</small></button>`).join('')}</div>` : '')
+    + `<div class="ev-slots">${dk.map((t, k) => `<button class="ev-slot${k === sl ? ' on' : ''}" data-k="${k}"><canvas data-mine="${esc(t)}"></canvas><small>クラス ${EV.clsOf(t)}</small></button>`).join('')}</div>`
+    + (sl >= 0 ? `<div class="ev-note">${k1(sl)}番目に入れるダイスをタップ（デッキにあるダイスなら入れ替え）</div><div class="ev-pick">${EV.bagIds().map(t => `<button class="r${RDR.rarityOf(t)}${dk.includes(t) ? ' in' : ''}" data-t="${esc(t)}"><canvas data-mine="${esc(t)}"></canvas><b>${esc(DN(t))}</b><small>クラス ${EV.clsOf(t)}</small></button>`).join('')}</div>` : '')
     + `<button class="ev-fld" id="evFld"><canvas data-f="${esc(fd)}"></canvas><span><small>フィールド</small><b>${esc(RDR.fieldName(fd))}</b> レベル ${EV.fieldLv()}</span><i>${view.fpick ? '▲' : '変える ▼'}</i></button>`
     + (EV.pickable(fd) ? `<div class="ev-lv"><span>${esc(RDR.fieldName(fd))}のレベル</span><button id="evLvM"${EV.fieldLv() <= 1 ? ' disabled' : ''}>−</button><select id="evLv">${Array.from({ length: EV.maxLv() }, (_, k) => k + 1).map(n => `<option value="${n}"${n === EV.fieldLv() ? ' selected' : ''}>${n}</option>`).join('')}</select><button id="evLvP"${EV.fieldLv() >= EV.maxLv() ? ' disabled' : ''}>＋</button></div>` : '')   // 0.24.1〜：祝福のレベルを選ぶ
     + (view.fpick ? `<div class="ev-fpick">${EV.fieldList().map(x => `<button class="${x === fd ? 'on' : ''}" data-f="${esc(x)}"><canvas data-f="${esc(x)}"></canvas><b>${esc(RDR.fieldName(x))}</b></button>`).join('')}</div><div class="ev-note">${esc(RDR.fieldDesc(fd))}</div>` : '')
@@ -38130,8 +38552,7 @@ function renderEvent(box, ev) {
     + `<button class="ev-go" id="evGo"${can ? '' : ' disabled'}>${can ? '⚔ 挑戦する' : st === 'ended' ? '終わりました' : st === 'soon' ? 'まもなく開催' : '遊べません'}</button>`
     + `<div class="ev-note">枠をタップしてダイスを選びます。デッキ（入れたダイスの組み合わせ。順番は関係なし）ごとに記録と報酬があります。</div></div>`
     + `<div class="ev-sec"><span>🎁 共通の報酬 <small style="font-size:11px">全デッキのベストで</small></span>${rdy > 1 ? `<button id="evAll">全部受け取る（${rdy}）</button>` : ''}</div>`
-    + cm.map(c => `<div class="ev-cm ${c.state}">${c.state === 'ready' ? '<span class="ev-shine"></span>' : ''}<span class="t">${EV.fmtS(c.s)}<br><small>以内</small></span><span class="ics">${c.items.map(itemIcon).join('')}</span><span class="it">${c.items.map(itemLabel).map(esc).join('・')}</span>`
-      + (c.state === 'ready' ? `<button data-s="${c.s}">受け取る</button>` : `<span class="st">${({ got: '✔ 受け取り済み', wait: 'まだ', gone: '受け取れません（終了）' })[c.state]}</span>`) + `</div>`).join('')
+    + commonHtml(cm)
     + (st === 'ended' ? '' : `<div class="ev-note">イベントが終わると、受け取っていない共通の報酬は消えます。</div>`)
     + `<div class="ev-sec"><span>🗂 デッキごとの記録と報酬</span></div>`
     + (decks.length ? decks.map((x, i) => `<div class="ev-row${x.key === key ? ' cur' : ''}${i === 0 ? ' top' : ''}"><div class="hd">${medal(i) ? `<span class="md">${medal(i)}</span>` : ''}${dkIcons(x.key.split(','))}<span class="bt"><b>${EV.fmtT(x.best)}</b><br>挑戦 ${x.plays}・💎${f(x.gems)}</span></div>${chips(ev, x.best, (EV.nextTier(ev, x.best) || {}).s)}</div>`).join('')
@@ -42677,7 +43098,8 @@ function paintTile(D,V,C,px,x,y,w,fh,rr,dep,rw,face,gr){
     ctx.save(); ctx.beginPath(); ctx.moveTo(px,y+fh/2); ctx.lineTo(px,y-4); ctx.lineTo(x+w+4,y-4); ctx.lineTo(x+w+4,y+fh+4); ctx.closePath(); ctx.clip();
     ctx.strokeStyle=V.rimSplit[0]; ctx.lineWidth=rw; roundRect(x+rw/2,y+rw/2,w-rw,fh-rw,rr*0.9); ctx.stroke(); ctx.restore(); ctx.strokeStyle=V.rimSplit[1]; ctx.lineWidth=rw; }
   if(D.rar!=='L' && D.ex && !V.noDragon && !V.noDeco) paintLDeco(V,C,x,y,w,fh); // EXダイスにも伝説の枠の飾り（伝説でないEX：ルカナ・アヤ・極限・ギアセカンド。アナザー 1.2.1〜。ユーザー指定）
-  if(D.rar==='L'){ ctx.strokeStyle=mixHex(C,'#ffffff',0.45); ctx.lineWidth=Math.max(1,rw*0.35); roundRect(x+rw*1.6,y+rw*1.6,w-rw*3.2,fh-rw*3.2,rr*0.6); ctx.stroke();
+  if(D.rar==='L' && V.rdrSkin){ V.rdrSkin.tile(ctx,C,px,x,y,w,fh,rr,rw,S); } /* リリース版 0.25.0〜：ダイスのスキン */
+  else if(D.rar==='L'){ ctx.strokeStyle=mixHex(C,'#ffffff',0.45); ctx.lineWidth=Math.max(1,rw*0.35); roundRect(x+rw*1.6,y+rw*1.6,w-rw*3.2,fh-rw*3.2,rr*0.6); ctx.stroke();
     if(!V.noDragon && !V.noDeco) paintLDeco(V,C,x,y,w,fh); // 枠の飾り（8.12.2〜）：竜の顔の下に
     if(V.noDragon){} // 竜の顔を付けない伝説（祝福のダイス。5.4.2〜）
     else if(V.dragon2){ const cy0=y-0.01*S, r0=0.14*S; // 左右で色の違う竜（陰陽：左が赤・右が青。5.4.2〜）
@@ -42765,7 +43187,7 @@ function drawDie(g,d,px,py,i){
   }
 
   ctx.save(); ctx.translate(px,py); ctx.scale(sc,sc); ctx.translate(-px,-py); if(fade<1) ctx.globalAlpha*=fade;
-  const s=RD_CELL_K*S, x0=px-s/2, y0=py-s/2, D=DICE[d.type], V=D.view||NO_VIEW;
+  const s=RD_CELL_K*S, x0=px-s/2, y0=py-s/2, D=DICE[d.type], V0=D.view||NO_VIEW, V=window.RDR_DSKIN ? window.RDR_DSKIN.view(V0,d,g===game?1:g===oppGame?2:0) : V0; // リリース版 0.25.0〜：ダイスのスキン
   const pal=V.palette?V.palette(g,d,i):null; // 状況で色を変える（陰陽の列）
   const C=(pal&&pal.c)||D.color||'#888888', C2=(pal&&pal.c2)||V.c2||mixHex(C,'#ffffff',0.45);
   const pulse=0.88+0.12*Math.sin(now/250);
@@ -44169,7 +44591,7 @@ function onlSend(o) { return !!onl.link && onl.link.send(o); }
 const onlOpen = () => !!onl.link && onl.link.open;
 function onlHello() { onlSend({ t: 'hi', proto: NET.PROTO, fp: ONL_FP, side: onl.mySide, name: onlName(), dev: onl.dev, match: onl.sess ? { id: onl.sess.id } : null }); }
 function onlSendLobby() { if (onl.role === 'host') onlSend({ t: 'lobby', mode: onl.mode, version: curVer(), hpSpec: $('cHp').value, text: (onl.mode === 'coop' ? '協力・' : '対戦・') + onlLobbyText(), name: onlName() }); }
-function onlSendSide() { if (onl.role === 'guest') onlSend({ t: 'side', side: onlMySide(), name: onlName(), tc: window.RDR_OPP ? window.RDR_OPP.tc() : null }); }
+function onlSendSide() { if (onl.role === 'guest') onlSend({ t: 'side', side: onlMySide(), name: onlName(), tc: window.RDR_OPP ? window.RDR_OPP.tc() : null, skins: window.RDR_DSKIN ? window.RDR_DSKIN.mineMap(onlMySide().deck) : null }); }
 // 開いた link をつなぐ（ホストは、最初の hi で受け入れるか決める）
 function onlAttach(L) {
   L.onmessage = m => onlMsg(L, m);
@@ -44184,7 +44606,7 @@ function onlMsg(L, m) {
   switch (m.t) {
     case 'lobby': return onlOnLobby(m);
     case 'side': return onlOnSide(m);
-    case 'start': if (onl.role === 'guest' && m.start) { onlBegin(m.start); onlSay('ホストが対戦を始めました'); } return;
+    case 'start': if (onl.role === 'guest' && m.start) { if (window.RDR_DSKIN) window.RDR_DSKIN.setPeer((m.start.rdrSkins || [])[1 - onl.mySide]); /* リリース版 0.25.0〜 */ onlBegin(m.start); onlSay('ホストが対戦を始めました'); } return;
     case 'cneed': if (m.rdr && onl.role === 'host' && onl.sess && onl.sess.coop) { onlSend({ t: 'sync', st: onl.sess.syncState() }); return; } if (onl.sess) onl.sess.onMessage(m); return; // リリース版 0.19.4〜（0.19.13〜 rdr の印つきだけ）：再同期
     case 'sync': if (m.st && m.st.start) { const rdrRe = !!onl.rdrResyncAt; onl.rdrResyncAt = 0; onlBegin(m.st.start, m.st); onlSay(rdrRe ? '再同期しました（ホストの試合の状態から作り直しました）' : '相手が持っている試合の状態を受け取って、続きから再開します'); } return; // リリース版 0.19.4〜（再同期・開き直し）
     case 'full': onl.full = true; onlStatus('この部屋は満員です（ほかの人が入っています）', true); rdrFull(); return; // rdrFull：リリース版 0.19.15〜
@@ -44225,6 +44647,7 @@ function onlOnLobby(m) {
 function onlOnSide(m) {
   if (onl.role !== 'host') return;
   onl.peer.name = String(m.name || onl.peer.name || '').slice(0, 16); onl.peer.tc = Math.max(0, +m.tc || 0) | 0; // リリース版 0.8.0〜
+  onl.peer.skins = window.RDR_DSKIN ? window.RDR_DSKIN.clean(m.skins) : {}; // リリース版 0.25.0〜：相手のダイスのスキン
   try { onl.peer.side = onlCleanSide(m.side); } catch (e) { onl.peer.side = null; }
   onl.peer.why = onl.peer.side ? onlSideProblems(onl.peer.side, curVer()) : ['形が正しくありません'];
   onlRender();
@@ -44286,6 +44709,7 @@ function onlHostStart() {
   start.cfg.seed = start.seed;
   delete start.cfg._rdrNoReward; // リリース版 0.17.0〜：報酬なしは2人それぞれの端末で決める
   if (start.mode !== 'coop' && window.RDR_OPP) { const t=[window.RDR_OPP.tc(), onl.peer.tc].filter(x=>x>0), s=window.RDR_OPP.hpScale(Math.min(...t)); if (s!==1) start.cfg.hpScale=s; delete start.cfg.limitBreak; start.cfg.season=[]; window.RDR_OPP.boss(start.cfg, Math.min(...t)); } // リリース版 0.8.0〜：HPの補正は低いほうのトロフィークラス
+  if (window.RDR_DSKIN) { start.rdrSkins = [window.RDR_DSKIN.mineMap(mine.deck), window.RDR_DSKIN.clean(onl.peer.skins)]; window.RDR_DSKIN.setPeer(start.rdrSkins[1]); } // リリース版 0.25.0〜：ダイスのスキン（[ホスト, ゲスト]）
   onlSend({ t: 'start', start });
   onlBegin(start);
   onlSay(onl.mode === 'coop' ? '協力を始めました' : '対戦を始めました');
@@ -44427,7 +44851,7 @@ function onlRender() {
     const ps = onl.peer.side, why = ps ? onlSideProblems(ps, curVer()) : [];
     $('nRmPeer').innerHTML = !on ? '<span class="dim">相手を待っています</span>'
       : `<b>${esc(onl.peer.name || 'ゲスト')}</b>${ps ? `<div class="odk">${onlDeckHtml(ps)}</div>` + (why.length ? `<span class="n-err">このルールでは使えません：${esc(why.join('／'))}</span>` : '<span class="ok">準備完了</span>') : '<br><span class="dim">デッキを選んでいます…</span>'}`;
-    [...$('nRmPeer').querySelectorAll('canvas[data-t]')].forEach(c => { try { iconDie(c, game, c.dataset.t); } catch (e) {} });
+    { const pd = () => [...$('nRmPeer').querySelectorAll('canvas[data-t]')].forEach(c => { try { iconDie(c, game, c.dataset.t); } catch (e) {} }); if (window.RDR_DSKIN) window.RDR_DSKIN.withMap(onl.peer.skins || {}, pd); else pd(); } // リリース版 0.25.0〜
     $('nRmStart').disabled = !on || !ps || why.length > 0;
     $('nRmStart').textContent = onl.sess && !onl.sess.match.over ? '試合中' : onl.mode === 'coop' ? '協力開始' : '対戦開始';
     $('nRmTitle').textContent = onl.mode === 'coop' ? 'ルーム作成（協力）' : 'ルーム作成（対戦）'; // 対戦／協力は、作った窓で決まる（8.7.1〜）
