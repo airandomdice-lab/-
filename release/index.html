@@ -31746,7 +31746,7 @@ for (const id of Object.keys(DECKS)) makeAgent(id, DECKS[id]);
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.24.2';
+RD.RELEASE_VERSION = '0.24.3';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
 RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '1.8.1', fp: '2e3de09707f9a472', hash: 'eebbfd4a4a3dc132' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
 </script>
@@ -32372,9 +32372,12 @@ RDR_DATA_FILE('events', { version: '1.2.1', date: '2026-12-17' }, {
 // names：カバンなどに出すフィールドの名前（EX を付けない）。fieldDesc は差し替えたあとのフィールドの説明（「複合だけ。」は外す）
 //   1.1.0（0.23.3・AnotherRD 1.8.1）：atom_650 → ax_atom_ex：原子EX（基本攻撃力3倍・割合ダメージのPU上昇 1%・15%でスーパー原子。特性なし。表示名は「原子」のまま〔data/release_ex.js〕）
 //     journal → ax_journal_ex：五番目の航海日記EX（撃破・ボスのSPが確率で8倍。航海日記は2倍。表示名は「五番目の航海日記」のまま）
-RDR_DATA_FILE('player', { version: '1.1.0', date: '2026-12-19' }, {
+//   1.2.0（0.24.3）：opp＝対戦のクイックマッチの相手（RDR_OPP.draw）の差し替え。原子 → 原子EX・航海日記 → 航海日記EX。ロイヤル・プラズマは相手では元のまま。
+//     協力の味方・イベントの相方は元のまま。原子EX は系統（family）が原子と違うので、相手のAIは呼び名の包み rdr_exalias でくるむ（release_game.js の oppSwap）
+RDR_DATA_FILE('player', { version: '1.2.0', date: '2026-12-19' }, {
   dice: { royal: 'royal_710', atom_650: 'ax_atom_ex' },
   fields: { plasma: 'plasma_ex', journal: 'ax_journal_ex' },
+  opp: { dice: { atom_650: 'ax_atom_ex' }, fields: { journal: 'ax_journal_ex' } },
   names: { ax_purple_ex: 'パープルクラブ', plasma_ex: 'プラズマシールド', ax_journal_ex: '五番目の航海日記' },
 });
 // ---- data/catch.js ----
@@ -34369,6 +34372,25 @@ function playerSwap(cfg) {
   if (cfg.field) cfg.field = playerField(cfg.field);
   return cfg;
 }
+// ---- 対戦相手の差し替え（0.24.3〜。data/player.js の opp）：対戦のクイックマッチの相手（RDR_OPP.draw のエントリー）の原子 → 原子EX・航海日記 → 航海日記EX ----
+//   協力の味方・イベントの相方は元のまま。エントリーを写して返す（元のデータは変えない）。何度通しても同じ
+//   差し替えたダイスの系統（AIが見る種類）が元と違うとき（原子EX には family がない）は、AIを「呼び名の包み」rdr_exalias でくるむ：
+//   AIには元の種類（atom）で見せ、AIの操作の atom を原子EX に戻す。エンジンの DICE は変えない（指紋・オンラインの互換が変わらない）
+const OSW = () => PSW().opp || {};
+function oppDie(t) { const m = OSW().dice || {}, R = E(); return m[t] && R && R.DICE[m[t]] ? m[t] : t; }
+function oppField(f) { const m = OSW().fields || {}, R = E(); return m[f] && R && R.FIELDS[m[f]] ? m[f] : f; }
+function oppSwap(e) {
+  if (!e || !Array.isArray(e.deck)) return e;
+  const R = E(), alias = {};
+  const deck = e.deck.map(t => { const n = oppDie(t); if (n !== t && R.aiType(n) !== R.aiType(t)) alias[R.aiType(n)] = R.aiType(t); return n; });
+  const field = oppField(e.field);
+  if (deck.every((t, i) => t === e.deck[i]) && field === e.field) return e;
+  const rekey = o => { if (!o || typeof o !== 'object') return o; const r = {}; for (const k of Object.keys(o)) r[oppDie(k)] = o[k]; return r; };
+  const n = Object.assign({}, e, { deck, field, cls: rekey(e.cls), startLv: rekey(e.startLv), traits: rekey(e.traits) });
+  if (n.traits) for (const k of Object.keys(n.traits)) { const D = R.DICE[k]; if (!(D && D.traits && D.traits[n.traits[k]])) delete n.traits[k]; }   // 原子EX は特性なし
+  if (Object.keys(alias).length && n.ai !== 'rdr_exalias') { n.aiOptions = { inner: n.ai, innerOptions: n.aiOptions || {}, alias }; n.ai = 'rdr_exalias'; }
+  return n;
+}
 // フィールドの表示名（カバン・スキン・報酬）：data/player.js の names（EX を付けない）。なければエンジンの名前（「（7.1.0）」などは外す）
 function fieldName(f) { const n = (PSW().names || {})[f], F = E() && E().FIELDS[f]; return n || (F ? F.label.replace(/^なし（(.*)）$/, '$1').replace(/（.*$/, '') : f); }
 // フィールドの説明（カバン）：プレイヤーが試合で使う版（差し替えたあと）の説明。「複合だけ。」は外す
@@ -35044,10 +35066,45 @@ return { b4Name, roadSteps, rewardState, pendingRewards, syncReady, ensureReady,
   CONFIG, DATA, TUNE, CHECK, BANDS, bandFor, poolList, pickEntry, sourceFor, pickForced, settleLevels, deathWaveFor, validateData, setClock, now, rawNow, pickupNow, pickupWeek, pickupOn, catchOf, drawPickupBonus, traitList, traitUnlocked, traitReady, canUnlockTrait, unlockTrait, traitFor, grantTrophyItems, ensureTrophyItems, itemCapClass, applyDiceOverrides, tempOf, activeTemps, upOf, canUse, usingTemp, playCls, deckUsesTemp, noReward, pickW, RARS, RAR_NAME, pools, rarityOf, obtainable, allIds, owned, cls, unlockCls, needFor, progress, isMax, give, crit, critOf,
   starterIds, starterDice, ensureStarter, legendPool, legendTarget, trophyClassOf, grantTrophyRewards, effRates, canPull, pull, summarize, drawLegends, simulate, drawsFor, fixDeck, deckOk, bagList, coopReward, coopRewardByStats, payCoop,
   streakBonus, applyBattle, payBattle, curTc, hpScaleFor, bandOf, randomDeck, makeOpponent, oppParts, compose, pickFor, deckLists, KIND_LABEL, b5Info, b5Rates, b5Miss, b5Pick, capNextName,
-  rankOf, tcInfo, firstTable, payFirst, coopFirstInfo, deckNoReward, playerDie, playerField, playerSwap, fieldName, fieldDesc, trophyCap, capNextClass, spreadCls, spreadCrit, coopEnvAt, coopEnvOpen, coopBestWave, coopMissP, envProbs, pickEnv, makeCoopMate, COOP_LABEL, skinList, skinCap, skinOwned, skinLevel, skinPlayLevel, canBuySkin, buySkin, canLevelUpSkin, levelUpSkin, skinSel, setSkinSel, setBlessLv, grantSkinRewards, ensureSkinRewards, bossListFor };
+  rankOf, tcInfo, firstTable, payFirst, coopFirstInfo, deckNoReward, playerDie, playerField, playerSwap, oppDie, oppField, oppSwap, fieldName, fieldDesc, trophyCap, capNextClass, spreadCls, spreadCrit, coopEnvAt, coopEnvOpen, coopBestWave, coopMissP, envProbs, pickEnv, makeCoopMate, COOP_LABEL, skinList, skinCap, skinOwned, skinLevel, skinPlayLevel, canBuySkin, buySkin, canLevelUpSkin, levelUpSkin, skinSel, setSkinSel, setBlessLv, grantSkinRewards, ensureSkinRewards, bossListFor };
 })();
 if (typeof module !== 'undefined' && module.exports && typeof document === 'undefined' && typeof window === 'undefined') module.exports = RDR; // node での検証用
 if (typeof RD !== 'undefined') RD.RDR = RDR;
+// 呼び名の包み（0.24.3〜。対戦相手の原子EX）：中のAIには差し替える前の種類で見せ、操作を差し替えたあとの種類に戻す。
+//   options：{ inner：中のAIのID, innerOptions：中のAIの設定, alias：{ 差し替えたあとの種類: AIに見せる種類 } }。中のAIは書き換えない
+if (typeof RD !== 'undefined' && RD.defineAgent && !(RD.AGENTS || {}).rdr_exalias) (function () {
+  const swapVals = (x, M) => {   // 文字の値と、オブジェクトのキーを M で置き換えた写し
+    if (typeof x === 'string') return Object.prototype.hasOwnProperty.call(M, x) ? M[x] : x;
+    if (Array.isArray(x)) return x.map(v => swapVals(v, M));
+    if (!x || typeof x !== 'object') return x;
+    const r = {}; for (const k of Object.keys(x)) r[Object.prototype.hasOwnProperty.call(M, k) ? M[k] : k] = swapVals(x[k], M); return r;
+  };
+  const back = M => { const r = {}; for (const k of Object.keys(M)) r[M[k]] = k; return r; };
+  const innerDef = o => { const id = (o && o.inner) || 'standard', A = RD.AGENTS[id]; if (!A || id === 'rdr_exalias') throw new Error(`呼び名の包み：中のAI「${id}」が使えません`); return A; };
+  const innerOpts = (A, o) => Object.assign(JSON.parse(JSON.stringify(A.options || {})), (o && o.innerOptions) || {});
+  RD.defineAgent('rdr_exalias', {
+    name: '呼び名の包み（対戦相手の EX ダイス）',
+    limits(o, info) { const A = innerDef(o); if (A.limits == null) return null; return typeof A.limits === 'function' ? A.limits(innerOpts(A, o), swapVals(info, (o && o.alias) || {})) : A.limits; },
+    swapVals,
+    create(ctx) {
+      const o = ctx.options || {}, M = o.alias || {}, B = back(M), A = innerDef(o);
+      const ictx = Object.assign({}, ctx, { options: innerOpts(A, o), info: swapVals(ctx.info, M) });
+      const inner = A.create ? A.create(ictx) : Object.create(A);
+      const out = d => {   // 操作の種類だけを戻す（note・memory などの文はそのまま）
+        if (d == null) return d;
+        const op1 = x => (x && typeof x === 'object' && !Array.isArray(x)) ? swapVals(x, B) : x;
+        if (Array.isArray(d)) return d.map(op1);
+        if (typeof d === 'object' && d.op !== undefined) return op1(d);
+        if (typeof d === 'object' && d.ops) return Object.assign({}, d, { ops: Array.isArray(d.ops) ? d.ops.map(op1) : op1(d.ops) });
+        return d;
+      };
+      return {
+        get inner() { return inner; },
+        decide(obs, c) { const d = inner.decide(swapVals(obs, M), ictx); return d && typeof d.then === 'function' ? d.then(out) : out(d); },
+      };
+    },
+  });
+})();
 
 // ===== 画面：ガチャ（下のナビ）・結果の窓・テスト用（URL に #rdrtest を付けたときだけ） =====
 (function () {
@@ -35328,7 +35385,8 @@ window.RDR_OPP = {
   draw() {
     try {
       const e = RDR.makeOpponent(null, null, RUN ? oppOpt(RUN) : null); if (!e) return null;
-      const n = RD.normalizePool({ entries: [e] }, 'rdr_opp').entries[0];
+      const n0 = RD.normalizePool({ entries: [e] }, 'rdr_opp').entries[0];
+      const n = RDR.oppSwap(n0);   // 0.24.3〜：対戦相手の原子 → 原子EX・航海日記 → 航海日記EX（data/player.js の opp）
       n.rdr = e.rdr; if (LAST) LAST.opp = e.rdr; return n;
     } catch (err) { console.warn('RDR_OPP', err); return null; }
   },
