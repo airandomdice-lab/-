@@ -1080,7 +1080,7 @@ const PU_COST = [0, 100, 200, 400, 700]; // Lv1→2:100 …
 const TRACK_LEN = 12.0;
 const AI_API_VERSION = 1; // 自動操作AIの観測・操作の形式の版（互換が崩れる変更で上げる）
 const SIM_NAME = 'AIRandomDicesim';
-const SIM_VERSION = '9.2.3';      // シミュレータ本体の版。エンジン・仕様を変えたら必ず上げる（REPLAY_GUIDE §6）
+const SIM_VERSION = '9.2.7';      // シミュレータ本体の版。エンジン・仕様を変えたら必ず上げる（REPLAY_GUIDE §6）
 const REPLAY_FORMAT_VERSION = 1;  // リプレイ（記録ファイル）の形式の版（練習 rd-replay）
 const BATTLE_REPLAY_FORMAT_VERSION = 1; // 対戦リプレイ（rd-replay-battle）の形式の版
 const COOP_REPLAY_FORMAT_VERSION = 1;   // 協力リプレイ（rd-replay-coop）の形式の版（8.0.0〜）
@@ -1564,7 +1564,7 @@ class Game {
     this.oppTrack = [];    // 相手トラック上の敵（撃破予定時刻）［練習］
     this.releaseQ = [];    // 自陣へのテレポート放出（自分の事故・相手からの放出）
     this.prismQ = [];      // 光のプリズムの2回目（相手からの効果・自分のプリズムの光。7.1.1〜）
-    this.over = false; this.log = []; this.events = []; this.flog = []; this.tag = '';
+    this.over = false; this.log = []; this.events = []; this.hits = []; this.flog = []; this.tag = ''; // hits：受けたスキルの合図（AIの観測用。9.2.5〜）
     this.logOn = true;     // 全体ログ（flog）に書くか（3.15.0〜。false なら L() は何もしない。試合の進み方には影響しない）
     this.stepCount = 0;    // 終わったステップ数（リプレイで操作の時点を表す）
     this.inStep = false;   // step の処理中か（ステップ中に起きた操作はリプレイに記録しない）
@@ -1644,6 +1644,8 @@ class Game {
     e.frozenUntil = Math.max(e.frozenUntil, until);
   }
   note(msg) { this.events.push({ t: this.t, w: this.wave, msg, seq: ++this.noteSeq }); if (this.events.length > 200) this.events.shift(); this.L(msg); }
+  // 受けたスキルの合図（9.2.5〜。AIの観測 obs.hits 用）。seq は notes と同じ通し番号（observe(sinceSeq) で新しい分だけ）。結果には効かない
+  hitMark(o) { if (!this.hits) this.hits = []; o.seq = ++this.noteSeq; o.t = this.t; o.wave = this.wave; this.hits.push(o); if (this.hits.length > 50) this.hits.shift(); }
   // 全体ログ
   L(msg) {
     if (this.logOn === false) return;
@@ -2715,6 +2717,8 @@ class Game {
       // 協力のとき相方の要約と、協力の進み方（8.0.0〜。練習・対戦にはこのキーがない）
       ...(this.coop ? { partner: this.partner.publicView(), coop: this.match.coopObs() } : {}),
       notes: this.events.filter(e => e.seq > (sinceSeq || 0)).map(e => ({ seq: e.seq, t: e.t, wave: e.w, msg: e.msg })),
+      // 受けたスキルの合図（9.2.5〜）：{ kind:'royal', n（変えられた個数）, t, wave, seq, src:'royal'|'bless', from:'opponent'|'partner' }。sinceSeq より新しいものだけ
+      hits: (this.hits || []).filter(h => h.seq > (sinceSeq || 0)).map(h => Object.assign({}, h)),
       legal: { summon: this.canSummon(),
         powerUp: c.deck.filter(type => !this.over && this.sp >= this.puCost(type)).map(aiType),
         special: c.deck.filter(type => this.canSpecial(type)).map(aiType), // いま使える特別な操作（超越。5.1.0〜）
@@ -4030,7 +4034,7 @@ defineDice('blizzard', { name: '吹雪', rar: 'L', color: '#9fd3f0', atk: [30, 5
   } });
 
 defineDice('typhoon', { name: '台風', rar: 'L', until: '7.1.0', color: '#6f8fb8', atk: [20, 3, 30], spd: [0.6, 0], st1: [4, 0.5, 0], st2: [1, 0.5, 0], charge: 6,
-  desc: '前方。充電6秒 → 連射（間隔0.1秒）→ 会心確定、を繰り返す。',
+  desc: '前方。充電6秒 → 連射（間隔0.1秒）→ 会心確定の連射（間隔0.1秒）、を繰り返す。',
   init(g, d) { d.typh = 0; d.typhPhase = 0; },
   observe(g, d) {
     const lim = d.typhPhase === 0 ? this.charge : d.typhPhase === 1 ? g.stat('typhoon', 'st1') : g.stat('typhoon', 'st2');
@@ -4041,7 +4045,7 @@ defineDice('typhoon', { name: '台風', rar: 'L', until: '7.1.0', color: '#6f8fb
     const lim = d.typhPhase === 0 ? this.charge : d.typhPhase === 1 ? g.stat('typhoon', 'st1') : g.stat('typhoon', 'st2');
     if (d.typh >= lim) { d.typh = 0; d.typhPhase = (d.typhPhase + 1) % 3; }
   },
-  baseInterval(g, d) { return d.typhPhase === 1 ? 0.1 : g.defaultBaseInterval('typhoon'); },
+  baseInterval(g, d) { return d.typhPhase >= 1 ? 0.1 : g.defaultBaseInterval('typhoon'); }, // 2段階目・3段階目は0.1秒の連射（9.2.7〜 3段階目も）
   onFire(g, i, d, shot) { if (d.typhPhase === 2) shot.crate = 1; } });
 // 台風（7.1.0。5.0.0〜、スクリーンショット：クラス10で 攻撃力20・攻撃速度0.546秒・1段階6.1秒・2段階3.1秒、PUで −0.018秒・+0.7秒・+0.7秒）
 //   攻撃力20（PU+30。クラスでは増えない）、攻撃速度 0.6秒 −0.018×(クラス−7)、1段階 4秒・2段階 1秒（どちらもクラス+0.7秒）。PUで速度・持続は変わらない（5.0.1 で訂正）。
@@ -4057,7 +4061,7 @@ defineDice('typhoon_710', Object.assign({}, DICE.typhoon, { id: 'typhoon_710', s
     const lim = d.typhPhase === 0 ? this.charge : d.typhPhase === 1 ? g.stat('typhoon_710', 'st1') : g.stat('typhoon_710', 'st2');
     if (d.typh >= lim) { d.typh = 0; d.typhPhase = (d.typhPhase + 1) % 3; }
   },
-  baseInterval(g, d) { return d.typhPhase === 1 ? 0.1 : Math.max(0.05, g.defaultBaseInterval('typhoon_710') + this.spdPU * (g.lv('typhoon_710') - 1)); } }));
+  baseInterval(g, d) { return d.typhPhase >= 1 ? 0.1 : Math.max(0.05, g.defaultBaseInterval('typhoon_710') + this.spdPU * (g.lv('typhoon_710') - 1)); } }));
 
 defineDice('growth', { name: '成長', rar: 'L', color: '#7a5fd6', atk: [10, 5, 10], spd: [2.0, 0], grow: [15, -1, 0],
   desc: '前方。一定時間で、出目+1のランダムなダイスに変わる（出目7で止まる。封印中は進まない）。',
@@ -4080,7 +4084,8 @@ defineDice('nutrient', { name: '養分', rar: 'L', color: '#3f9a48', atk: [10, 1
   mergeResultType: () => 'nutrient',
   actions: [{ id: 'feed', order: 50, result: 'feed', label: '養分', hint: '養分で出目+1',
     match: (g, a, b) => a.type === 'nutrient' && b.type !== 'nutrient' && a.pips === b.pips && a.pips < 7,
-    run(g, from, to, a, b) { g.board[from] = null; g.onRemoved(a, 'merge'); g.onRemoved(b, 'info'); g.board[to] = g.newDie(b.type, a.pips + 1); } }] });
+    run(g, from, to, a, b) { g.board[from] = null; g.onRemoved(a, 'merge'); g.onRemoved(b, 'info'); g.board[to] = g.newDie(b.type, a.pips + 1);
+      if (DICE.guardian && g.cfg.deck.includes('guardian')) DICE.guardian.anyMerge(g, { from, to, feed: true }); } }] }); // 9.2.4〜：養分の合成でも、重ねられた側（to）の周囲8マスの守護者が2段階［強化］（ふつうの合成と同じ。ユーザー指定）
 
 defineDice('summon', { name: '召喚', rar: 'L', color: '#35a866', atk: [10, 10, 10], spd: [1.5, 0],
   desc: '前方。合成すると、空きマスにランダムなダイスを1つ召喚する（出目は1〜合成前の出目−1）。',
@@ -4133,7 +4138,9 @@ const ROYAL_DEF = extra => Object.assign({ name: 'ロイヤル', rar: 'L', color
   strike(g, o, n) {
     const k = this.count(g, n);
     const vs = g.shuffle(o.diceCells()).slice(0, k);
-    for (const i of vs) { const d = o.board[i]; if (o.bubbleBlock(d, '相手のロイヤル')) continue; o.onRemoved(d, 'info'); o.board[i] = o.newDie(o.deckPick(g), d.pips); o.addFx('royalHit', { cell: i }, 0.5); } // 変換されたマスに照準 0.5秒（表示だけ。3.14.0〜、3.14.2〜 0.5秒）
+    let hitN = 0;
+    for (const i of vs) { const d = o.board[i]; if (o.bubbleBlock(d, '相手のロイヤル')) continue; o.onRemoved(d, 'info'); o.board[i] = o.newDie(o.deckPick(g), d.pips); o.addFx('royalHit', { cell: i }, 0.5); hitN++; }
+    if (hitN > 0) o.hitMark({ kind: 'royal', n: hitN, src: 'royal', from: g.coop ? 'partner' : 'opponent' }); // 9.2.5〜：変えられた個数（バブルで防いだ分は入れない） // 変換されたマスに照準 0.5秒（表示だけ。3.14.0〜、3.14.2〜 0.5秒）
     g.note(`ロイヤル → 相手${vs.length}個の種類を変更（抽選${k}）`);
     o.note(`相手のロイヤル：${vs.length}個の種類が変わった`);
   } }, extra);
@@ -4810,7 +4817,9 @@ defineDice('blessdice', { name: '祝福のダイス', rar: 'L', ex: true, color:
   // ロイヤルと同じ変化を、ちょうど k 個（盤面より多ければ全部）。g：使う側、o：相手
   royalStrike(g, o, k) {
     const vs = g.shuffle(o.diceCells()).slice(0, k);
-    for (const i of vs) { const d = o.board[i]; if (o.bubbleBlock(d, '相手の祝福のロイヤル')) continue; o.onRemoved(d, 'info'); o.board[i] = o.newDie(o.deckPick(g), d.pips); o.addFx('royalHit', { cell: i }, 0.5); }
+    let n = 0;
+    for (const i of vs) { const d = o.board[i]; if (o.bubbleBlock(d, '相手の祝福のロイヤル')) continue; o.onRemoved(d, 'info'); o.board[i] = o.newDie(o.deckPick(g), d.pips); o.addFx('royalHit', { cell: i }, 0.5); n++; }
+    if (n > 0) o.hitMark({ kind: 'royal', n, src: 'bless', from: g.coop ? 'partner' : 'opponent' }); // 9.2.5〜：祝福のロイヤル効果も同じ合図（src で見分ける）
     g.note(`祝福のロイヤル → 相手${vs.length}個の種類を変更`);
     o.note(`相手の祝福のロイヤル：${vs.length}個の種類が変わった`);
   },
@@ -5154,7 +5163,7 @@ defineDice('cog', { name: '歯車', rar: 'H', color: '#8b919b', atk: [300, 0, 50
 
 // 守護者（伝説。8.2.1〜。ユーザーのスクリーンショットと動画から）：前方。攻撃力＝基本攻撃力×(1＋段階別攻撃力強化)^段階（掛け算で重なる）
 //   ・自分のダイスがスキルを受ける（バブルで防いだときは除く）たびに、すべての守護者が1段階［強化］。スキルを受けたのが守護者なら、その守護者は段階0に戻る
-//   ・守護者の周囲8マスにある他のダイスが合成されると（合成される側＝ドラッグしない側が周囲8マスにあるとき。8.2.2〜）、その守護者が2段階［強化］
+//   ・守護者の周囲8マスにある他のダイスが合成されると（合成される側＝ドラッグしない側が周囲8マスにあるとき。8.2.2〜）、その守護者が2段階［強化］。養分の合成（重ねられた側）も同じ（9.2.4〜）
 //   ・段階の上限は出目。合成・出目の変化で新しいダイスになると段階0から
 //   値：基本攻撃力 [100,10,20]・攻撃速度 0.8・段階別攻撃力強化 [125%,+1%,0]（クラス10で130・128%。段階1で296、出目7・段階7で41637）
 defineDice('guardian', { name: '守護者', rar: 'L', color: '#7fae3e', atk: [100, 10, 20], spd: [0.8, 0], step: [1.25, 0.01, 0],
@@ -7518,7 +7527,31 @@ V('dice', 'silence', { c2: '#9a9da4', rim: ['#121316', '#4b4e56'],
     chain(x - r * 0.95, y + r * 0.75, x + r * 0.95, y - r * 0.5, '#55585f', '#9a9da4'); // 手前の鎖（濃い）
     ctx.restore(); },
   pipColor: () => '#111214/#ffffff/1.8' });
-V('dice', 'transfer', { glyph(p, x, y, r, c, c2, bg) { const ctx = p.ctx; ctx.fillStyle=c; ctx.beginPath(); ctx.arc(x-r*0.5,y+r*0.35,r*0.28,0,7); ctx.fill(); ctx.beginPath(); ctx.arc(x+r*0.5,y-r*0.35,r*0.28,0,7); ctx.fill(); ctx.strokeStyle=c; ctx.lineWidth=r*0.12; ctx.setLineDash([r*0.15,r*0.12]); ctx.beginPath(); ctx.moveTo(x-r*0.3,y+r*0.2); ctx.lineTo(x+r*0.3,y-r*0.2); ctx.stroke(); ctx.setLineDash([]); } });
+// 転移（9.2.6〜 描き直し。ユーザーの見本の画像を参考にした、オリジナルの絵柄）：成長と見分けやすいように
+//   縁は濃い紫（成長より暗く青み）。白い面に、うす紫のまだらの渦と、まん中の大きな円盤（うすく菱形）。
+//   ボス転移は、縁が赤紫（ピンク）、円盤が濃い紺で、まん中にピンクの菱形
+const TRANSFER_PAL = { n: { c: '#5b3c98', c2: '#cfc4ee', swirl: 'rgba(150,128,206,0.42)', swirl2: 'rgba(120,98,184,0.30)', disc: '#cbbfe9', ring: '#a99ad6', dia: 'rgba(150,130,210,0.55)' },
+                       b: { c: '#c8378a', c2: '#f4c6de', swirl: 'rgba(150,140,160,0.42)', swirl2: 'rgba(120,108,132,0.30)', disc: '#353a5c', ring: '#7a6f96', dia: '#ff4fa8' } };
+V('dice', 'transfer', { c2: '#cfc4ee',
+  palette(g, d) { const P = TRANSFER_PAL[d && d.bossT ? 'b' : 'n']; return { c: P.c, c2: P.c2 }; },
+  deco(p, g, d, b) { const { ctx, S } = p, P = TRANSFER_PAL[d && d.bossT ? 'b' : 'n'], x = b.px, y = b.cy, R = b.w * 0.5;
+    ctx.save(); const m = 0.05 * S; p.roundRect(b.x + m, b.y + m, b.w - 2 * m, b.fh - 2 * m, 0.08 * S); ctx.clip();
+    // まだらの渦（まん中を回る太い弧と、角のしみ）
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = P.swirl; ctx.lineWidth = R * 0.26;
+    ctx.beginPath(); ctx.arc(x, y, R * 0.62, -2.6, -0.9); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, R * 0.62, 0.55, 2.2); ctx.stroke();
+    ctx.strokeStyle = P.swirl2; ctx.lineWidth = R * 0.16;
+    ctx.beginPath(); ctx.arc(x, y, R * 0.86, -0.6, 0.35); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, R * 0.86, 2.55, 3.5); ctx.stroke();
+    ctx.fillStyle = P.swirl2;
+    for (const [dx, dy, rr] of [[-0.78, -0.7, 0.2], [0.8, 0.72, 0.18], [0.75, -0.78, 0.12], [-0.8, 0.75, 0.13]]) { ctx.beginPath(); ctx.ellipse(x + dx * R, y + dy * R, rr * R * 1.4, rr * R, 0.6, 0, 7); ctx.fill(); }
+    // まん中の円盤（縁取り）と、うすい菱形
+    ctx.fillStyle = P.disc; ctx.beginPath(); ctx.arc(x, y, R * 0.46, 0, 7); ctx.fill();
+    ctx.strokeStyle = P.ring; ctx.lineWidth = R * 0.07; ctx.stroke();
+    ctx.fillStyle = P.dia; ctx.beginPath(); ctx.moveTo(x, y - R * 0.27); ctx.lineTo(x + R * 0.13, y); ctx.lineTo(x, y + R * 0.27); ctx.lineTo(x - R * 0.13, y); ctx.closePath(); ctx.fill();
+    ctx.restore(); },
+  glyph() {} });
 V('dice', 'transfer_650', RD.DICE.transfer.view); // 転移（6.5.0）も同じ見た目（3.4.0〜）
 // ボス転移：右上に赤い王冠のしるし、縁を赤紫に（3.4.0〜）
 V('effect', 'bossTransfer', { z: 3, draw({ ctx, S, roundRect }, g, d, b) { if (!d.bossT) return;
