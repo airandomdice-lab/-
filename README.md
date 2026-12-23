@@ -10,7 +10,7 @@ GitHub Pages ではフォルダの一覧が取れないため、AIやプール�
 
 ## アナザーランダムダイス（another/）
 
-- `another/index.html` … アナザーランダムダイス（AnotherRD 0.12.1）。`https://airandomdice-lab.github.io/-/another/` で開く
+- `another/index.html` … アナザーランダムダイス（AnotherRD 1.8.5。AIは another/ai/、プールは another/Battlepool/（ウルトラマッチング）、音は通常版の se/・bgm/ を使う）。`https://airandomdice-lab.github.io/-/another/` で開く
 
 ## ランダムダイス リリース版（release/）
 
