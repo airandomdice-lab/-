@@ -582,6 +582,7 @@ body.coopv .hearts{display:none!important}
         <div class="n-dtabs" id="nVsTabs"></div>
         <div class="n-deck"><div class="n-deck5" id="nVsDeck"></div></div>
         <button class="n-quick" id="nQuick">🏆 クイックマッチ<small id="nQuickSub"></small></button>
+        <button class="n-quick" id="nCasual">🎲 カジュアルマッチ<small>トロフィーは動きません</small></button><!-- リリース版 0.26.0〜 -->
       </div>
     </div>
     <div class="n-win">
@@ -31749,7 +31750,7 @@ for (const id of Object.keys(DECKS)) makeAgent(id, DECKS[id]);
 // エンジンの中の SIM_NAME・BASE_VERSION（HPの既定 6.0.5）は書き換わらない（指紋もエンジンの版のまま）。
 RD.SIM_NAME = 'AnotherRD Release';
 RD.BASE_VERSION = 'AnotherRD ' + RD.SIM_VERSION;
-RD.RELEASE_VERSION = '0.25.1';
+RD.RELEASE_VERSION = '0.27.0';
 RD.RELEASE_RULE = { version: RD.MIX, hpSpec: '6.0.5' }; // 本家バージョンは複合・HP増加は 6.0.5 の式に固定
 RD.RELEASE_ENGINE = { name: 'AnotherRD', version: '1.8.5', fp: 'f9eb11ff5fda6caf', hash: '9825c8d9370eb40e' }; // 0.12.0〜：組み込んだエンジンの指紋（名札を付ける前の元の AnotherRD のもの。tools/fp.js と同じ）
 </script>
@@ -31816,7 +31817,7 @@ RDR_DATA_FILE('gacha', { version: '1.4.0', date: '2026-12-21' }, {
 // ===== リリース版のデータ：トロフィー・ガチャ石の報酬（仕様書 2.6・2.7） =====
 // 版 1.1.0・2026-12-10。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
-RDR_DATA_FILE('rewards', { version: '1.6.0', date: '2026-12-21' }, {
+RDR_DATA_FILE('rewards', { version: '1.7.0', date: '2026-12-25' }, {
   // トロフィー（仕様書 2.7）。連勝ボーナス：n連勝目（n ≥ streakFrom）は streakBase ＋ streakStep ×（n − streakFrom）。頭打ちの上限は release_game.js の TUNE.trophyCap
   //   0.23.2〜：勝ち 50 → 30（負け −30・連勝ボーナスはそのまま）。0.25.1〜：負け −30 → −40
   trophy: {"win": 30, "lose": -40, "streakFrom": 2, "streakBase": 5, "streakStep": 2, "floor": 0},
@@ -31872,6 +31873,7 @@ RDR_DATA_FILE('rewards', { version: '1.6.0', date: '2026-12-21' }, {
   },
   reward: {
     coop: {"normal": 40, "mid": 40, "boss": 80, "rushFast": 40, "rushBoss": 160},   // 協力：越えたウェーブ1つごと（normal・mid＝雑魚、boss、rushFast、rushBoss）
+    casual: { winMul: 2 },   // 0.26.0〜 カジュアルマッチ：石は 到達ウェーブ × battle.perWave。勝ったら winMul 倍（負け・引き分け・降参はそのまま）。トロフィーの分・初達成はなし
     battle: {"perTrophy": 20, "perWave": 20},   // 対戦：獲得トロフィー × perTrophy ＋ 到達ウェーブ × perWave（0.23.2〜 perTrophy 12 → 20。頭打ちで増えなかった分も同じ倍率）
     // ウェーブ初達成報酬（仕様書 2.6 の 3）：{ from, to, step, gems } か { list, gems }
     first: {
@@ -31912,7 +31914,8 @@ RDR_DATA_FILE('bosses', { version: '1.0.0', date: '2026-12-10' }, {
 // ===== リリース版のデータ：対戦のクイックマッチの帯・出し方・手加減・相手の値（仕様書 2.8・2.9.1・2.9.3） =====
 // 版 1.0.0・2026-12-10。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
-RDR_DATA_FILE('opp_bands', { version: '1.4.0', date: '2026-12-18' }, {
+RDR_DATA_FILE('opp_bands', { version: '1.5.0', date: '2026-12-25' }, {
+  // 1.5.0（0.26.0）：カジュアルマッチ（casual）
   // 1.4.0（0.23.1）：帯5の推し対面・通常の対面にロイヤルで固まる仕組み（handicaps.b5.royalFreeze）
   // 1.3.0（0.23.0）：帯5（19・20）を足した（「帯5_引き渡しメモ」0.1・本体0.23.0の指示）。出し方はトロフィー数と連勝数で決める（帯の pickRule。release_game.js の b5Pick）。
   //   推し対面 b5p・帯4の新しいラインナップ（クラス18のまま）・通常の対面 b5n。値は固定（valueRules.b5p・b5n）。手加減は handicaps.b5（ミスの確率を試合ごとに式で・間隔0.5秒）
@@ -31922,6 +31925,9 @@ RDR_DATA_FILE('opp_bands', { version: '1.4.0', date: '2026-12-18' }, {
   hp: {"top": 20, "perClass": 0.04},
   // ランダムなデスウェーブと凶暴化（2.9.3）：対戦のクイックマッチで、トロフィークラス tcMin 以上なら cfg に足す（数値はエンジンの既定）。協力には付けない。機能の入り切り features.deathWave
   deathWave: { tcMin: 16, cfg: { dwRandom: 1 } },
+  // カジュアルマッチ（0.26.0〜）：相手のトロフィー数 T を試合ごとに引く。まず上か下か（上の確率 upChance）、その範囲の整数から同じ確率で1つ。
+  //   下＝0〜自分のトロフィークラスの上限、上＝次のクラスの下限〜頭打ち（trophyCap）。クラス20は上がないので必ず下。相手は「トロフィー T・連勝0」として作る
+  casual: { upChance: 0.1 },
   // 手加減の包み（rdr_handicap）に渡す表：{ tc: { p: 合成の置き換えの確率, interval: 操作の間隔（秒） } }
   handicap: {"5": {"p": 0.3, "interval": 5}, "6": {"p": 0.24, "interval": 4}, "7": {"p": 0.18, "interval": 3}, "8": {"p": 0.12, "interval": 2}, "9": {"p": 0.1, "interval": 2}, "10": {"p": 0.08, "interval": 2}, "11": {"p": 0.06, "interval": 1.5}, "12": {"p": 0.04, "interval": 1.5}, "13": {"p": 0.02, "interval": 1}, "14": {"p": 0, "interval": 1}, "15": {"p": 0, "interval": 1}, "16": {"p": 0, "interval": 1}, "17": {"p": 0, "interval": 1}, "18": {"p": 0, "interval": 1}},   // 15〜18：帯4の休憩回（今までどおり置き換えなし・間隔1秒）
   // 手加減の表（名前つき。帯の hc に名前を書くとこれを使う）。miss：帯4の新しいラインナップ（ミスの確率だけ。interval なし＝間隔は延ばさない）
@@ -32404,7 +32410,7 @@ RDR_DATA_FILE('player', { version: '1.2.0', date: '2026-12-19' }, {
 });
 // ---- data/dice_skins.js ----
 // ===== リリース版のデータ：ダイスのスキン（0.25.0〜。「ダイスのスキン_仕様（案）」0.3） =====
-// 版 1.0.0・2026-12-20。数値と一覧だけを書く（動き・絵は release_skin.js）。make_release.py が data/_order.json の順に埋め込む。
+// 版 1.1.0・2026-12-25（1.1.0：吹雪のメリークリスマス。リリース版 0.27.0）。数値と一覧だけを書く（動き・絵は release_skin.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 //
 // ダイスのスキン：ダイスの見た目だけを変える（性能は変わらない）。フィールドのスキン（data/skins.js）とは別のもの。
@@ -32417,11 +32423,45 @@ RDR_DATA_FILE('player', { version: '1.2.0', date: '2026-12-19' }, {
 //   die   付けるダイスの ID（獲得できるダイスの ID。プレイヤーだけの差し替え〔data/player.js〕のあとの ID にも付く）
 //   name  名前。how：手に入れ方の説明（持っていないときに 🔒 と出す）。desc：スキンの窓に出す短い説明
 //   draw  描き方の名前（release_skin.js の DRAW の中の名前。2つ目からは、ここに1件と、release_skin.js に描き方を1つ足す）
-RDR_DATA_FILE('dice_skins', { version: '1.0.0', date: '2026-12-20' }, {
+RDR_DATA_FILE('dice_skins', { version: '1.1.0', date: '2026-12-25' }, {
   list: [
     { id: 'assassin_rabbit', die: 'assassin', name: '暗殺のうさぎ', draw: 'rabbit',
       how: 'イベント「暗殺のプロ」の共通の報酬（4分以内）',
       desc: '2本の短剣が耳になったうさぎ。伝説の飾りが、うさぎの顔・毛の房としっぽ・耳の形の羽根・前足になります。' },
+    { id: 'blizzard_xmas', die: 'blizzard', name: '吹雪のメリークリスマス', draw: 'xmas',   // 0.27.0〜（「吹雪_クリスマスデザイン」1.0）
+      how: '2026年のクリスマスプレゼント',
+      desc: 'サンタ帽をかぶった吹雪の竜。伝説の飾りが、もみの枝と金の鈴・赤いリボン・ひいらぎになります。' },
+  ],
+});
+// ---- data/gifts.js ----
+// ===== リリース版のデータ：プレゼント（0.27.0〜。「クリスマスプレゼント_仕様（案）」0.3・「本体0.27.0_指示」） =====
+// 版 1.0.0・2026-12-25。数値と一覧だけを書く（動きは release_gift.js）。make_release.py が data/_order.json の順に埋め込む。
+// 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
+//
+// プレゼント：期間中にホームの「🎁 プレゼント」から、1人1回だけ受け取れる。次のプレゼント（お年玉・周年など）は list に1件足すだけ。
+//   受け取りの記録はセーブの claimed に 'gift_' + id で残す（セーブの形は変えない）。期間中に始めた人も受け取れる。
+//   時刻は端末の時計（RDR.now：最後に見た時刻より前には戻らない）。
+//
+// list：[{ id, title, note, start, end, items, caution }]
+//   id      プレゼントの ID（受け取りの記録のキーになる。一度決めたら変えない・使い回さない。英数字と _）
+//   title   題（ホームのボタンと窓の上）。note：ひとこと（窓に出す）
+//   start   始まりの日（'YYYY-MM-DD'。その日の 0:00 から）。end：終わりの日（'YYYY-MM-DD'。その日の 23:59:59 まで）。どちらも端末の時刻
+//   items   品物（受け取りの窓で、この順に見せる）。
+//             { kind: 'tempBox', n }   期限付きダイスの箱×n（受け取ったときに中身を決め、開けていない期限付きダイスとしてカバンへ。24時間は1つずつ開けたときから）
+//             { kind: 'chest', n }     伝説の宝箱×n（ショップ・トロフィーの道の宝箱と同じ抽選。最大クラスなら伝説の原石）
+//             { kind: 'diceSkin', id } ダイスのスキン（data/dice_skins.js の id。ダイスを持っていなくても受け取れる）
+//             ほかに gems・stone・classUp・legacy も使える（トロフィーの道の品物と同じ形）
+//   caution 注意書き（受け取りの窓と、受け取ったあとの窓に出す）
+RDR_DATA_FILE('gifts', { version: '1.0.0', date: '2026-12-25' }, {
+  list: [
+    { id: 'xmas2026', title: 'クリスマスプレゼント', note: 'いつも遊んでくれてありがとう！ メリークリスマス 🎄',
+      start: '2026-12-26', end: '2027-01-09',   // 公開日（0.27.0）の 0:00 から、14日後の 23:59 まで
+      items: [
+        { kind: 'tempBox', n: 10 },
+        { kind: 'chest', n: 1 },
+        { kind: 'diceSkin', id: 'blizzard_xmas' },
+      ],
+      caution: '期限付きダイスを使った試合は報酬なし・トロフィーも減りません。気軽に試してください' },
   ],
 });
 // ---- data/catch.js ----
@@ -32860,7 +32900,7 @@ RDR_DATA_FILE('dice_info', { version: '0.5.2', date: '2026-12-21' }, {
 //   0.22.8〜（1.12.0）：プロイベントの終わりの音 pro を、本筋と同じ音源 se/pro.mp3（vol 1.0）に（GitHub に置いた音源）。
 //   0.21.0〜（1.10.0。本筋の見本 1.1・エンジン AnotherRD 1.2.2＝本筋 8.12.0）：暗殺・ix10 の音を、着弾ではなく飛ばした瞬間（合図 skillFired。部品 1.1.0〜）に。
 //     撃った側にも受けた側（協力の相方）にも鳴る。ix10 は着弾が遅れるようになり、着弾の skillLanded が出ないため。プラズマシールドが防いだ音を相手にも（both）。
-RDR_DATA_FILE('se', { version: '1.12.0', date: '2026-12-18' }, {
+RDR_DATA_FILE('se', { version: '1.13.0', date: '2026-12-25' }, {
   defaults: { on: true, vol: 40 },   // 最初の設定：音あり・音量40%（控えめ）
   master: 0.7,                       // 全体の大きさ（音量100%のときの大きさ）
   maxPerSec: 24,                     // 全部の音で1秒に鳴らす上限（これを超えたら鳴らさない）
@@ -32882,6 +32922,10 @@ RDR_DATA_FILE('se', { version: '1.12.0', date: '2026-12-18' }, {
     //   pro.mp3 は GitHub の release/se/ にユーザーが置いた（作業の手元の pwa/se/ にはない。check_data は「注意」で通す）
     pro:     { kind: 'file', src: 'se/pro.mp3', vol: 1.0 },
     lose:    { kind: 'synth', synth: 'down',    freq: 392,  dur: 0.5,  vol: 0.25 },   // 負けた（控えめ）
+    // 1.13.0〜（0.26.0）：カジュアルマッチの格上撃破。勝ちの音に重ねる（今ある音源から）
+    upPrism:   { kind: 'file', src: 'se/prism.mp3',   vol: 0.75 },
+    upHarmony: { kind: 'file', src: 'se/harmony.mp3', vol: 0.7 },
+    upWin:     { kind: 'file', src: 'se/win.mp3',     vol: 0.6 },
     // ---- 0.19.2：ダイスごと・ボス（まずプログラムの音。音源にするときは { kind:'file', src:'se/〇〇.mp3', vol } に書き換える） ----
     assassin:  { kind: 'file', src: 'se/assassin.mp3', vol: 0.87 },                     // 暗殺の着弾（0.19.3〜 音源 Assassin.mp3）
     assistUp:  { kind: 'synth', synth: 'chimeUp', freq: 880,  dur: 0.35, vol: 0.35 },   // 協力の相方の暗殺で出目が上がった
@@ -32922,6 +32966,9 @@ RDR_DATA_FILE('se', { version: '1.12.0', date: '2026-12-18' }, {
     lose:     { ev: 'matchEnd',  sound: 'lose',    group: 'end', prio: 1, minGap: 2000, maxPerSec: 1, when: 'lose' },
     practiceEnd: { ev: 'gameOver', sound: 'lose',  group: 'end', prio: 1, minGap: 2000, maxPerSec: 1, when: 'solo' },
     proClear: { ev: 'ui:proClear', sound: 'pro',   group: 'end', prio: 3, minGap: 2000, maxPerSec: 1, label: 'プロイベントの終わり（相方の陰陽 ★11）' },   // 1.11.0〜：エンジンの合図 RD.proOnDone（release_se.js が付ける）
+    upset:    { ev: 'ui:upset',  sound: 'upPrism',   group: 'upset', prio: 1, minGap: 500, maxPerSec: 2, label: '格上撃破（カジュアルマッチ。1段目から）' },   // 1.13.0〜
+    upset2:   { ev: 'ui:upset2', sound: 'upHarmony', group: 'upset2', prio: 1, minGap: 500, maxPerSec: 2, label: '格上撃破（+3クラス以上で重ねる）' },
+    upset3:   { ev: 'ui:upset3', sound: 'upWin',     group: 'upset3', prio: 1, minGap: 500, maxPerSec: 2, label: '格上撃破（帯が2つ以上上で重ねる）' },
     tap:      { ev: 'ui:tap',    sound: 'tap',     group: 'ui', prio: 1, minGap: 50,  maxPerSec: 12 },
     gacha:    { ev: 'ui:gacha',  sound: 'gacha',   group: 'ui', prio: 3, minGap: 100, maxPerSec: 4, blocks: { gem: 800 } },
     gachaL:   { ev: 'ui:gachaL', sound: 'gachaL',  group: 'ui', prio: 4, minGap: 100, maxPerSec: 4, blocks: { gem: 800 } },
@@ -33007,8 +33054,14 @@ RDR_DATA_FILE('bgm', { version: '1.2.0', date: '2026-12-12' }, {
 // 版 1.6.0・2026-12-11。数値と一覧だけを書く（動きは release_game.js）。make_release.py が data/_order.json の順に埋め込む。
 // 書き方：RDR_DATA_FILE(名前, { version, date }, 中身)。中身は release_game.js の RDR.DATA.名前 になる。
 // versions：新しい版から順に。items は友人に見せる短い文（作業の細かい話は CHANGES_Release に書く）
-RDR_DATA_FILE('changes', { version: '1.52.0', date: '2026-12-21' }, {
+RDR_DATA_FILE('changes', { version: '1.54.0', date: '2026-12-26' }, {
   versions: [
+    { version: '0.27.0', date: '2026-12-26', items: [
+      '🎁 クリスマスプレゼントを配っています。ホームの「プレゼント」から受け取ってください（公開から2週間。期限付きダイスの箱×10・伝説の宝箱×1・吹雪のクリスマススキン）',
+    ] },
+    { version: '0.26.0', date: '2026-12-25', items: [
+      '🎲 カジュアルマッチを追加しました。トロフィーを気にせず、いろいろな相手と戦えます（勝つとウェーブの石が2倍）',
+    ] },
     // 0.25.1：エンジン 1.8.5（原子の弱体）・対戦の負け −30→−40 は告知しない（不具合修正とだけ。ユーザー指定）
     { version: '0.25.1', date: '2026-12-21', items: [
       '🔧 不具合を直しました',
@@ -34091,7 +34144,7 @@ function buildConfig(D) {
     trophyClass: clone0(rw.trophyClass) || [0], rankBand: clone0(rw.rankBand) || {}, road: clone0(rw.road) || { steps: [], rankSteps: {} }, reward: clone0(rw.reward) || {},
     hp: clone0(ob.hp) || { top: 20, perClass: 0 },
     opp: { handicap: clone0(ob.handicap) || {}, handicaps: clone0(ob.handicaps) || {}, control: clone0(ob.control) || {}, bands: clone0(ob.bands) || [],
-      randomRules: clone0(ob.randomRules) || {}, valueRules: clone0(ob.valueRules) || {}, deathWave: clone0(ob.deathWave) || null,
+      randomRules: clone0(ob.randomRules) || {}, valueRules: clone0(ob.valueRules) || {}, deathWave: clone0(ob.deathWave) || null, casual: clone0(ob.casual) || {},
       pools: (() => { const x = strip(op); return x; })() },
     skins: strip(D.skins), boss: clone0((D.bosses || {}).boss) || [],
     coop: Object.assign(strip(co), { interval: TUNE.coopInterval }),
@@ -34530,6 +34583,7 @@ function applyBattle(d, win, wave) {
 }
 // 対戦の試合で1回だけ（クイックマッチの結果の窓・途中で降参したとき）。my：自分の盤面（Game）
 function payBattle(match, my, surrender) {
+  if (casualOf(match)) return payCasual(match, my, surrender);   // 0.26.0〜：カジュアルマッチ（試合に付いた印で分ける）
   if (!match || match.coop || match._rdrPaid) return null;
   if (!surrender && !match.over) return null;
   match._rdrPaid = true;
@@ -34770,6 +34824,52 @@ function makeOpponent(d, rnd, opt) {
   if (opt.free) pick.free = opt.free;
   const p = oppParts(d, rnd, pick); if (!p) return null;
   return compose(p, opt);
+}
+// ######################## カジュアルマッチ（0.26.0〜。「本体0.26.0_指示」） ########################
+//   トロフィーの上下なし。相手はトロフィー数 T を引き、「トロフィー T・連勝 0」のセーブの写しでクイックマッチと同じ抽選（makeOpponent）。
+//   ダイスのクラス・クリダメなど自分の値は本物のまま。HPの補正・ボスは本物のトロフィークラス（画面の newGame。クイックマッチと同じ）。デスウェーブ・凶暴化はなし。
+//   石：到達ウェーブ × reward.battle.perWave。勝ったら reward.casual.winMul 倍（いまは 2）。トロフィー・最高・連勝・勝敗の数・初達成・トロフィーの道は動かさない
+const casualCfg = () => Object.assign({ upChance: 0.1 }, CONFIG.opp.casual || {});
+// 下の範囲（0〜自分のクラスの上限）と上の範囲（次のクラスの下限〜頭打ち）。クラス20（とそれより上）は上なし
+function casualRanges(d) {
+  d = d || S(); const TC = CONFIG.trophyClass, cap = trophyCap(), c = trophyClassOf(d.trophy || 0);
+  const top = cap != null ? cap : (TC[TC.length - 1] || 0) + 999;
+  const down = [0, Math.min(top, c < TC.length ? TC[c] - 1 : top)];
+  const up = c < TC.length && TC[c] <= top ? [TC[c], top] : null;
+  return { c, down, up, upChance: Math.max(0, Math.min(1, +casualCfg().upChance || 0)) };
+}
+// 1回引く：{ T, tc, up（上の範囲から）, myTc, myT, range }。force（テスト用）：{ up: 'up'|'down', T }
+function casualDraw(d, rnd, force) {
+  d = d || S(); rnd = rnd || Math.random; force = force || {};
+  const R = casualRanges(d);
+  let up = !!R.up && (force.up === 'up' ? true : force.up === 'down' ? false : rnd() < R.upChance);
+  const rg = up ? R.up : R.down;
+  let T = rg[0] + Math.floor(rnd() * (rg[1] - rg[0] + 1));
+  if (force.T != null && force.T !== '' && isFinite(+force.T)) { T = Math.max(0, +force.T | 0); up = trophyClassOf(T) > R.c; }
+  return { T, tc: trophyClassOf(T), up, myTc: R.c, myT: d.trophy || 0, range: rg.slice() };
+}
+// 相手を作るためのセーブの写し（トロフィー T・連勝 0。ほかは本物のまま。本物のセーブは書き換えない）
+function casualSave(d, T) { const x = clone0(d || S()); x.trophy = T; x.streak = 0; return x; }
+function makeCasualOpponent(d, rnd, opt, info) {
+  d = d || S(); rnd = rnd || Math.random; info = info || casualDraw(d, rnd);
+  const e = makeOpponent(casualSave(d, info.T), rnd, opt); if (e && e.rdr) e.rdr.casual = Object.assign({}, info);
+  return e;
+}
+// 試合に付いた印（cfg._rdrCasual）
+const casualOf = m => (m && (m._rdrCasual || (m.cfg && m.cfg._rdrCasual) || (m.games && m.games[0] && m.games[0].cfg && m.games[0].cfg._rdrCasual))) || null;
+// カジュアルの試合で1回だけ払う（結果の窓・途中で降参したとき）
+function payCasual(match, my, surrender) {
+  if (!match || match.coop || match._rdrPaid) return null;
+  if (!surrender && !match.over) return null;
+  match._rdrPaid = true;
+  const win = surrender ? false : match.winner === 0 ? true : match.winner == null ? null : false;
+  const info = casualOf(match), wave = Math.max(0, (my ? my.wave : match.wave) | 0);
+  const base = { casual: true, win, wave, info, surrender: !!surrender, upset: win === true && !!(info && info.up) };
+  if (noReward(match)) return Object.assign(base, { noReward: true, gemsW: 0, gemsWin: 0, gems: 0, mul: 1 });
+  const mul = win === true ? Math.max(1, +((CONFIG.reward.casual || {}).winMul) || 2) : 1;
+  const gemsW = wave * ((CONFIG.reward.battle || {}).perWave | 0), gems = gemsW * mul;
+  SAVE.update(d => { d.gems += gems; });
+  return Object.assign(base, { gemsW, gemsWin: gems - gemsW, gems, mul, gemsNow: S().gems });
 }
 // ######################## 協力の味方（0.10.0〜。0.24.0 で作り直し：「協力_味方の決め方_改訂」0.3.1・「協力_環境編成プール」1.0） ########################
 //   ダイスポイントの仕組み（0.10.0〜0.23.x）はやめた。低クラス帯の24デッキ（同じ確率）と環境編成の54デッキ（系統 → デッキの2段の重み）から選ぶ。
@@ -35144,7 +35244,7 @@ const CHECK = validateData();
 return { b4Name, roadSteps, rewardState, pendingRewards, syncReady, ensureReady, claimReward, claimAll, markRoadSeen, rankNameOf, stepReached, stepOpen,
   CONFIG, DATA, TUNE, CHECK, BANDS, bandFor, poolList, pickEntry, sourceFor, pickForced, settleLevels, deathWaveFor, validateData, setClock, now, rawNow, pickupNow, pickupWeek, pickupOn, catchOf, drawPickupBonus, traitList, traitUnlocked, traitReady, canUnlockTrait, unlockTrait, traitFor, grantTrophyItems, ensureTrophyItems, itemCapClass, applyDiceOverrides, tempOf, activeTemps, upOf, canUse, usingTemp, playCls, deckUsesTemp, noReward, pickW, RARS, RAR_NAME, pools, rarityOf, obtainable, allIds, owned, cls, unlockCls, needFor, progress, isMax, give, crit, critOf,
   starterIds, starterDice, ensureStarter, legendPool, legendTarget, trophyClassOf, grantTrophyRewards, effRates, canPull, pull, summarize, drawLegends, simulate, drawsFor, fixDeck, deckOk, bagList, coopReward, coopRewardByStats, payCoop,
-  streakBonus, applyBattle, payBattle, curTc, hpScaleFor, bandOf, randomDeck, makeOpponent, oppParts, compose, pickFor, deckLists, KIND_LABEL, b5Info, b5Rates, b5Miss, b5Pick, capNextName,
+  streakBonus, applyBattle, payBattle, casualRanges, casualDraw, casualSave, makeCasualOpponent, casualOf, payCasual, curTc, hpScaleFor, bandOf, randomDeck, makeOpponent, oppParts, compose, pickFor, deckLists, KIND_LABEL, b5Info, b5Rates, b5Miss, b5Pick, capNextName,
   rankOf, tcInfo, firstTable, payFirst, coopFirstInfo, deckNoReward, playerDie, playerField, playerSwap, oppDie, oppField, oppSwap, fieldName, fieldDesc, trophyCap, capNextClass, spreadCls, spreadCrit, coopEnvAt, coopEnvOpen, coopBestWave, coopMissP, envProbs, pickEnv, makeCoopMate, COOP_LABEL, skinList, skinCap, skinOwned, skinLevel, skinPlayLevel, canBuySkin, buySkin, canLevelUpSkin, levelUpSkin, skinSel, setSkinSel, setBlessLv, grantSkinRewards, ensureSkinRewards, bossListFor };
 })();
 if (typeof module !== 'undefined' && module.exports && typeof document === 'undefined' && typeof window === 'undefined') module.exports = RDR; // node での検証用
@@ -35463,7 +35563,8 @@ window.RDR_OPP = {
   //   テスト中（#rdrtest）で、この試合にテストの設定を使うときは、相手をその設定で作る（0.9.2〜）
   draw() {
     try {
-      const e = RDR.makeOpponent(null, null, RUN ? oppOpt(RUN) : null); if (!e) return null;
+      const P = CAS.on ? CAS.pend : null; CAS.pend = null;   // 0.26.0〜：カジュアルマッチは、試合の始め（RDR_CASUAL.begin）で引いた T の写しで作る
+      const e = P ? RDR.makeCasualOpponent(null, null, RUN ? oppOpt(RUN) : null, P) : RDR.makeOpponent(null, null, RUN ? oppOpt(RUN) : null); if (!e) return null;
       const n0 = RD.normalizePool({ entries: [e] }, 'rdr_opp').entries[0];
       const n = RDR.oppSwap(n0);   // 0.24.3〜：対戦相手の原子 → 原子EX・航海日記 → 航海日記EX（data/player.js の opp）
       n.rdr = e.rdr; if (LAST) LAST.opp = e.rdr; return n;
@@ -35482,6 +35583,20 @@ window.RDR_OPP = {
     let l = RDR.bossListFor(tc == null ? RDR.curTc() : tc);
     if (tc == null && RUN && RUN.env.boss !== 'auto' && RD.BOSSES[RUN.env.boss]) l = [RUN.env.boss];
     if (l.length) { cfg.bossMode = 'random'; cfg.bossPoolList = l; } return cfg;
+  },
+};
+// カジュアルマッチ（0.26.0〜）：対戦の窓のボタンで入れる。クイックマッチ（rpvai）を使い回し、試合の cfg に印 _rdrCasual を付ける。
+//   on は画面の状態（「もう一度」はそのまま。クイックマッチのボタンで必ず外す）。払い分けは試合に付いた印で決める（RDR.payBattle）
+const CAS = { on: false, pend: null };
+window.RDR_CASUAL = {
+  get on() { return CAS.on; },
+  set(v) { CAS.on = !!v; if (!CAS.on) CAS.pend = null; },
+  // 画面の newGame（rpvai）から：T を引いて cfg に印を付ける。デスウェーブ・凶暴化は付けない。テスト用の画面（#rdrtest）の「カジュアルの決め打ち」があれば使う
+  begin(cfg) {
+    const F = TEST ? (tLoad() || {}).cas : null;
+    const info = RDR.casualDraw(null, null, F ? { up: F.up, T: F.T } : null);
+    cfg._rdrCasual = info; CAS.pend = info; if (LAST) { LAST.dw = false; LAST.casual = info; }
+    return cfg;
   },
 };
 // フィールドスキン（0.9.0〜）：カバンの「フィールド」の中身。画面の nRenderBag から呼ぶ
@@ -35591,11 +35706,12 @@ window.RDR_HOME = {
     const cap = RDR.trophyCap(), capC = RDR.capNextClass(), wall = cap != null && !I.rank && I.tc >= capC - 1;
     const nx = nextReward();
     const rdy = RDR.pendingRewards().length;   // 0.16.0〜：受け取れる報酬があれば赤い点
-    box.innerHTML = `<button class="tc-rw${rdy ? ' has' : ''}" id="trBtn">${RDR_ICON.svg('trophy')}<span class="tx"><b>トロフィーの道</b><small>${rdy ? `🎁 受け取れる報酬が ${rdy} つあります` : nx ? `次：${esc(nx.where)}　${esc(nx.label)}` : 'すべて受け取りました'}</small></span>${rdy ? `<i class="rdot">${rdy}</i>` : ''}<span class="ar">›</span></button>`
+    box.innerHTML = (window.RDR_GIFT_UI ? window.RDR_GIFT_UI.homeHtml() : '')   // 0.27.0〜：プレゼント（期間中で、まだ受け取っていないときだけ）
+      + `<button class="tc-rw${rdy ? ' has' : ''}" id="trBtn">${RDR_ICON.svg('trophy')}<span class="tx"><b>トロフィーの道</b><small>${rdy ? `🎁 受け取れる報酬が ${rdy} つあります` : nx ? `次：${esc(nx.where)}　${esc(nx.label)}` : 'すべて受け取りました'}</small></span>${rdy ? `<i class="rdot">${rdy}</i>` : ''}<span class="ar">›</span></button>`
       + (wall ? `<div class="tc-cap">🔒 ${RDR.capNextName()} は準備中（いまはトロフィー ${f(cap)} まで）</div>` : '')
       + coBtnHtml()   // 0.17.0〜：協力の記録（最高ウェーブ・次の初達成・集めた割合）
       + (window.RDR_SHOP ? window.RDR_SHOP.homeNote() : '');   // 0.13.0〜：期限付きダイスを使っているデッキは報酬なし
-    $('trBtn').onclick = trOpen; if ($('coBtn')) $('coBtn').onclick = coOpen;
+    $('trBtn').onclick = trOpen; if ($('coBtn')) $('coBtn').onclick = coOpen; if (window.RDR_GIFT_UI) window.RDR_GIFT_UI.bindHome();
     if (TEST) twHomeBtn();
   },
 };
@@ -35709,6 +35825,38 @@ const FX_CSS = `
 #coWin .co-c.done{border-color:#3fd46a;background:rgba(40,120,60,.35)}#coWin .co-c.done::after{content:'✔';display:block;font-size:11px;color:#3fd46a}
 #coWin .co-c.next{border-color:#ffd66b;box-shadow:0 0 10px #ffd66b}#coWin .co-c.next::after{content:'次';display:block;font-size:10px;color:#ffd66b}
 #coWin .co-s{margin:10px 0 4px;font-weight:900;color:#ffd66b}
+/* カジュアルマッチ（0.26.0〜） */
+.g-cas{display:inline-block;margin:0 auto 6px;padding:3px 12px;border-radius:14px;background:linear-gradient(90deg,#3b8cff,#7a5cff);color:#fff;font-weight:900;font-size:14px}.g-cas small{font-weight:700;color:#f2f5ff;margin-left:6px;font-size:11px}
+.g-opp{font-size:12px;color:#4a5280;margin-top:4px}
+#nCasual{margin-top:8px;font-size:20px;padding:12px 8px;background:linear-gradient(#7fb0ff,#4a72e0);border-bottom-color:#2a48a8}#nCasual small{display:block;font-size:11px;font-weight:700;opacity:.92;margin-top:2px}
+/* 格上撃破（0.26.0〜）：重ねる窓。動くのは transform・opacity だけ。3秒ほどで止まる。タップで閉じる */
+#rdrUpset{position:fixed;inset:0;z-index:99950;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(circle at 50% 42%,#5a3a00ee 0,#1a0e00f2 55%,#000e 100%);animation:upIn .35s ease-out both;-webkit-tap-highlight-color:transparent}
+#rdrUpset .rays{position:absolute;left:50%;top:42%;width:1400px;height:1400px;margin:-700px 0 0 -700px;background:repeating-conic-gradient(from 0deg,#ffd76a33 0 8deg,#0000 8deg 20deg);animation:fxRays 9s linear infinite,upFade 3s ease-out both;border-radius:50%}
+#rdrUpset .glow{position:absolute;left:50%;top:42%;width:560px;height:560px;margin:-280px 0 0 -280px;border-radius:50%;background:radial-gradient(circle,#fff6c0 0,#ffcf4daa 25%,#ff9a1a33 50%,#0000 70%);animation:upGlow 1.6s ease-out both}
+#rdrUpset .box{position:relative;text-align:center;color:#fff;padding:0 14px;max-width:94vw}
+#rdrUpset .h{font-size:58px;font-weight:900;letter-spacing:2px;line-height:1.05;background:linear-gradient(#fffbe0,#ffd24a 45%,#e07a00);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 3px 0 #6a3a00) drop-shadow(0 0 18px #ffb020);animation:upTitle .9s cubic-bezier(.2,1.5,.4,1) .15s both}
+#rdrUpset .t3 .h{font-size:64px}
+#rdrUpset .k{margin-top:4px;font-size:13px;font-weight:900;letter-spacing:6px;color:#ffe9a0;animation:upRise .5s ease-out .7s both}
+#rdrUpset .v{margin-top:12px;font-size:22px;font-weight:900;text-shadow:0 2px 0 #4a2a00;animation:upRise .5s ease-out .9s both}
+#rdrUpset .v b{color:#ffd24a;font-size:30px}
+#rdrUpset .d{display:inline-block;margin-top:8px;padding:4px 16px;border-radius:20px;background:linear-gradient(90deg,#ff6b3d,#ffb020);font-size:20px;font-weight:900;box-shadow:0 0 18px #ffb020aa;animation:upPop .7s cubic-bezier(.2,1.6,.4,1) 1.2s both}
+#rdrUpset .g{margin-top:16px;font-size:20px;font-weight:900;animation:upRise .5s ease-out 1.5s both}
+#rdrUpset .g b{display:inline-block;font-size:40px;color:#7fe8ff;text-shadow:0 0 14px #3fc8ff,0 2px 0 #00405a}
+#rdrUpset .g small{display:block;font-size:12px;opacity:.85;margin-top:2px}
+#rdrUpset .tap{position:absolute;left:0;right:0;bottom:calc(28px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:#ffe9a0cc;animation:upRise .5s ease-out 2.6s both}
+#rdrUpset .sp{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;background:radial-gradient(circle,#fff 0,#fff8 20%,#0000 60%);animation:upTwinkle 1.1s ease-in-out both}
+#rdrUpset .sp::before,#rdrUpset .sp::after{content:'';position:absolute;left:50%;top:0;width:2px;height:100%;margin-left:-1px;background:linear-gradient(#0000,#fff,#0000)}#rdrUpset .sp::after{transform:rotate(90deg)}
+#rdrUpset.t3 .box{animation:upShake .5s ease-in-out 1.15s both}
+#rdrUpset.fx-skip *{animation:none!important}#rdrUpset.fx-skip .rays{opacity:.6}
+@keyframes upIn{from{opacity:0}to{opacity:1}}
+@keyframes upFade{0%{opacity:0;transform:scale(.6) rotate(0)}30%{opacity:1}100%{opacity:.55}}
+@keyframes upGlow{0%{transform:scale(.2);opacity:0}35%{transform:scale(1.25);opacity:1}100%{transform:scale(1);opacity:.75}}
+@keyframes upTitle{0%{transform:scale(3.6) rotate(-10deg);opacity:0}55%{transform:scale(.9) rotate(2deg);opacity:1}100%{transform:none;opacity:1}}
+@keyframes upRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes upPop{0%{transform:scale(0);opacity:0}60%{transform:scale(1.25);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes upTwinkle{0%,100%{transform:scale(0) rotate(0);opacity:0}50%{transform:scale(1.4) rotate(45deg);opacity:1}}
+@keyframes upShake{0%,100%{transform:none}20%{transform:translate(-6px,2px) rotate(-1deg)}40%{transform:translate(6px,-2px) rotate(1deg)}60%{transform:translate(-4px,1px)}80%{transform:translate(4px,-1px)}}
+#rdrConfetti.up i{border-radius:1px}
 `;
 function trInit() {
   { const st0 = document.createElement('style'); st0.textContent = FX_CSS; document.head.appendChild(st0); }
@@ -35886,9 +36034,10 @@ const clone = o => JSON.parse(JSON.stringify(o));
 const TDEF = { when: 'off',
   opp: { band: 'auto', tc: 0, deck: 'random', free: 'random', dice: ['', '', '', '', ''], ai: 'auto', hc: 'auto', hcP: 0.1, hcI: 2, vals: 'auto', vCls: 7, vCd: 300, b5s: '' },   // b5s（0.23.0〜）：帯5の連勝数の上書き（空ならセーブの連勝数）
   env: { boss: 'auto', hp: 'auto', hpV: 1, noCount: false },
+  cas: { up: 'auto', T: '' },   // 0.26.0〜：カジュアルマッチの決め打ち（up：auto・up・down。T：相手のトロフィー数。空なら引く）。3・4 の「使う」とは別に、#rdrtest ならいつも使う
   coop: { when: 'off', kind: 'auto', idx: 0, eidx: 0, miss: 'auto', best: '' } };   // 協力の味方（0.10.0〜。0.24.0〜 kind：auto・low・env、eidx：環境編成の番号、miss：auto・none、best：最高到達ウェーブの上書き）
 function tLoad() { if (!TEST) return null; let o = null; try { o = JSON.parse(localStorage.getItem(TKEY) || 'null'); } catch (e) {} const T = clone(TDEF);
-  if (o && typeof o === 'object') { if (o.when) T.when = o.when; Object.assign(T.opp, o.opp || {}); Object.assign(T.env, o.env || {}); Object.assign(T.coop, o.coop || {}); } if (T.coop.kind === 'deck') T.coop.kind = 'low'; else if (!['auto', 'low', 'env'].includes(T.coop.kind)) T.coop.kind = 'auto'; return T; }   // 0.24.0〜：前の版の選び方（deck・hero・legend）を読み替える
+  if (o && typeof o === 'object') { if (o.when) T.when = o.when; Object.assign(T.opp, o.opp || {}); Object.assign(T.env, o.env || {}); Object.assign(T.coop, o.coop || {}); Object.assign(T.cas, o.cas || {}); } if (T.coop.kind === 'deck') T.coop.kind = 'low'; else if (!['auto', 'low', 'env'].includes(T.coop.kind)) T.coop.kind = 'auto'; return T; }   // 0.24.0〜：前の版の選び方（deck・hero・legend）を読み替える
 function tSave(T) { if (!TEST) return; try { localStorage.setItem(TKEY, JSON.stringify(T)); } catch (e) {} }
 let RUN = null, LAST = null; // RUN：いまのクイックマッチの試合に使っているテストの設定（使っていなければ null）。LAST：その試合の相手・環境
 // クイックマッチの試合を始めるとき（newGame の HPの補正から）に1回。「次の1試合だけ」はここで使い切る
@@ -36036,6 +36185,9 @@ function twRender() {
   h.push(`<div class="tw-r">AI ${sel('twAi', agentOpts(), o.ai)}</div>`);
   h.push(`<div class="tw-r">手加減 ${sel('twHc', [['auto', '決まりどおり'], ['none', 'なし'], ['num', '数字で入れる']], o.hc)}${o.hc === 'num' ? ` ミスの確率 <input type="number" id="twHcP" step="0.01" min="0" max="1" value="${o.hcP}"> 間隔（秒）<input type="number" id="twHcI" step="0.1" min="0.1" value="${o.hcI}">` : ''}</div>`);
   h.push(`<div class="tw-r">相手のクラス・クリダメ ${sel('twVals', [['auto', '決まりどおり（平均の式）'], ['base', '組みこみの値そのまま'], ['num', '数字で入れる']], o.vals)}${o.vals === 'num' ? ` クラス（5つとも）<input type="number" id="twVC" min="1" max="${mx}" value="${o.vCls}"> クリダメ <input type="number" id="twVCd" min="0" value="${o.vCd}">` : ''}</div>`);
+  { const C = T.cas || {}, R = RDR.casualRanges(d);   // 0.26.0〜：カジュアルマッチ
+    h.push(`<h3>3c. カジュアルマッチの相手</h3><div class="tw-r">上か下か ${sel('twCasUp', [['auto', `決まりどおり（上 ${Math.round(R.upChance * 100)}%）`], ['up', '上（格上）に決める'], ['down', '下に決める']], C.up)} 相手のトロフィー <input type="number" id="twCasT" min="0" value="${esc(C.T)}" placeholder="引く"></div>`
+      + `<div class="tw-s">いま：下 ${R.down[0]}〜${R.down[1]}・上 ${R.up ? R.up[0] + '〜' + R.up[1] : 'なし（クラス20）'}。トロフィーを入れると、その値（上か下かはクラスで決まる）。3 の設定を「使う」にしているときは、相手の作り方は 3 が優先</div>`); }
   // 4. 試合の環境
   h.push(`<h3>4. 試合の環境（クイックマッチ）</h3>`);
   h.push(`<div class="tw-r">ボス ${sel('twBoss', [['auto', '決まりどおり（帯のボスからランダム）'], ...bosses.map(k => [k, `${(RD.BOSSES[k] || {}).name || k}（${k}）`])], en.boss)}</div>`);
@@ -36067,6 +36219,7 @@ function twRender() {
   if (window.RDR_SHOP && window.RDR_SHOP.testHtml) h.push(window.RDR_SHOP.testHtml());   // 10. デイリーショップ（0.13.0〜。release_shop.js）
   if (window.RDR_BGM && window.RDR_BGM.testHtml) h.push(window.RDR_BGM.testHtml());     // 11. BGM（0.19.1〜。release_bgm.js）
   if (window.RDR_SE && window.RDR_SE.testHtml) h.push(window.RDR_SE.testHtml());       // 12. 効果音を聞く（0.19.2〜。release_se.js）
+  if (window.RDR_GIFT_UI && window.RDR_GIFT_UI.testHtml) h.push(window.RDR_GIFT_UI.testHtml());   // 13. プレゼント（0.27.0〜。release_gift.js）
   h.push(`<h3>6. 今の設定表（data/ から作った CONFIG。読むだけ。書き換えは data/ のファイルと release_game.js の TUNE で）</h3><pre>${esc(cfgText())}</pre>`);
   $('twIn').innerHTML = h.join('');
   twBind();
@@ -36089,6 +36242,7 @@ function twPreview(T) {
 function twReadOpp() {
   const T = tLoad(), o = T.opp, en = T.env, v = id => $(id) ? $(id).value : null;
   T.when = v('twWhen');
+  if ($('twCasUp')) { T.cas.up = v('twCasUp'); const x = String($('twCasT').value || '').trim(); T.cas.T = x === '' || !isFinite(+x) ? '' : String(Math.max(0, +x | 0)); }   // 0.26.0〜
   const band = v('twBand'); if (band !== o.band) o.deck = 'random'; else { const nd = v('twDeck'); if (nd !== o.deck) o.free = 'random'; else if ($('twFree')) o.free = v('twFree'); o.deck = nd; }
   o.band = band; o.tc = +v('twOtc') || 0; o.ai = v('twAi'); o.hc = v('twHc'); o.vals = v('twVals');
   for (let i = 0; i < 5; i++) if ($('twDice' + i)) o.dice[i] = v('twDice' + i);
@@ -36105,6 +36259,7 @@ function twBind() {
   if (window.RDR_SHOP && window.RDR_SHOP.testBind) window.RDR_SHOP.testBind(twRefresh);
   if (window.RDR_BGM && window.RDR_BGM.testBind) window.RDR_BGM.testBind(twRender);
   if (window.RDR_SE && window.RDR_SE.testBind) window.RDR_SE.testBind();
+  if (window.RDR_GIFT_UI && window.RDR_GIFT_UI.testBind) window.RDR_GIFT_UI.testBind(twRefresh);
   on('twApChg', () => { twClose(); apStart('changes'); });
   on('twApIntro', () => { twClose(); apStart('intro'); });
   on('twApSeen', () => { SAVE.update(d => { d.seenVersion = ''; }); toast('最後に見た版を空にしました（再読み込みで初回の案内が出ます）'); });
@@ -36135,7 +36290,7 @@ function twBind() {
       out.push(`${k}連 ${tot}個：` + RDR.RARS.map(r => `${RDR.RAR_NAME[r]} ${(100 * sim[r] / tot).toFixed(2)}%`).join('・') + (sim.none ? `・なし ${sim.none}` : '') + `（${Math.round(performance.now() - t0)}ms）`); }
     out2(out.join('\n')); });
   on('twReset', () => { if (!confirm('セーブを初期化します（ガチャ石・ダイス・記録がすべて最初に戻ります）。よろしいですか？')) return; SAVE.reset(); twUp(() => {}); });
-  for (const id of ['twCoWhen', 'twCoKind', 'twCoIdx', 'twCoEnv', 'twCoMiss', 'twCoBest', 'twWhen', 'twBand', 'twOtc', 'twDeck', 'twFree', 'twAi', 'twHc', 'twVals', 'twBoss', 'twHp', 'twNoC', 'twDice0', 'twDice1', 'twDice2', 'twDice3', 'twDice4'])
+  for (const id of ['twCoWhen', 'twCoKind', 'twCoIdx', 'twCoEnv', 'twCoMiss', 'twCoBest', 'twWhen', 'twBand', 'twOtc', 'twDeck', 'twFree', 'twAi', 'twHc', 'twVals', 'twBoss', 'twHp', 'twNoC', 'twDice0', 'twDice1', 'twDice2', 'twDice3', 'twDice4', 'twCasUp', 'twCasT'])
     if ($(id)) $(id).onchange = () => { twReadOpp(); twRender(); };
   for (const id of ['twHcP', 'twHcI', 'twVC', 'twVCd', 'twHpV', 'twB5s']) if ($(id)) $(id).onchange = () => { const T = twReadOpp(); $('twOut3').textContent = twPreview(T); };
 }
@@ -36164,6 +36319,7 @@ function twLive() {
     return;
   }
   L.push(`<span class="x" id="twLiveX">×</span><b>相手</b> ${R ? `${esc(R.label)}・tc${R.tc}${R.test ? '・🛠テスト' : ''}` : '今までのプール'}　${e ? esc(e.name) : ''}`);
+  { const K = (S.game && S.game.cfg && S.game.cfg._rdrCasual) || null; if (K) L.push(`<b>カジュアル</b> T ${K.T}（クラス ${K.tc}・${K.up ? '<b>上</b>' : '下'}。範囲 ${K.range.join('〜')}）・自分 クラス ${K.myTc}（🏆 ${K.myT}）・デスウェーブ なし`); }   // 0.26.0〜
   if (e) L.push(`AI ${esc(e.ai)}${R && R.inner && e.ai !== R.inner ? `（中：${esc(R.inner)}）` : ''}・手加減 ${R && R.hc ? `ミス ${R.hc.p}・間隔 ${R.hc.interval != null ? R.hc.interval + '秒' : R.hc.limits ? R.hc.limits.interval + '秒（操作数はAIのまま）' : 'AIのまま'}` : 'なし'}${R && R.b5 ? `・帯5 ${KL5[R.b5.route] || ''} 連勝${R.b5.S}` : ''}`);
   L.push(`HP ×${cfg.hpScale != null ? cfg.hpScale : 1}・ボス候補 ${esc((cfg.bossPoolList || []).join('/') || '既定')}${RUN && RUN.env.noCount ? '・<b>数えない</b>' : ''}`);
   if (A) {
@@ -36209,12 +36365,53 @@ window.RDR_COOP = {
 
 // 報酬なしの試合（0.13.0〜。期限付きダイスを使った）の結果の窓
 const NOREW_HTML = r => `<div class="g-rw"><div class="g-up" style="color:#b0203a">⏳ 期限付きダイスを使ったので、この試合は報酬なしです</div><small>トロフィー・ガチャ石・連勝・ウェーブ初達成は動きません</small>${r ? `<div class="g-tr">🏆 <b>${r.trophy}</b>（クラス ${r.tc}）${r.streak >= 2 ? `・${r.streak}連勝中` : ''}</div>` : ''}</div>`;
+// カジュアルマッチの結果（0.26.0〜）：ウェーブの石・勝利の上乗せ・合計。トロフィーの増減と連勝は出さない
+const CAS_NOREW_HTML = `<div class="g-rw"><div class="g-cas">🎲 カジュアルマッチ</div><div class="g-up" style="color:#b0203a">⏳ 期限付きダイスを使ったので、この試合は報酬なしです</div><small>ガチャ石は動きません（カジュアルマッチはトロフィー・連勝も動きません）</small></div>`;
+function casualHtml(r) {
+  const I = r.info || {};
+  let h = `<div class="g-cas">🎲 カジュアルマッチ<small>トロフィーは動きません</small></div><table class="g-bt">`;
+  h += ROW(r.win === true ? '勝利' : r.win === false ? (r.surrender ? '降参' : '敗北') : '引き分け', null, null);
+  h += ROW(`ウェーブ ${r.wave}`, null, r.gemsW);
+  if (r.gemsWin) h += ROW(`勝利の上乗せ（×${r.mul}）`, null, r.gemsWin);
+  h += `<tr class="tot"><th>合計</th><td></td><td>💎 <span data-to="${r.gems}" data-pre="+">+${r.gems}</span></td></tr></table>`;
+  if (I.tc) h += `<div class="g-opp">相手：クラス ${I.tc}（🏆 ${I.T.toLocaleString('en-US')}）${I.up ? '・<b>格上</b>' : ''}</div>`;
+  h += `<div class="g-tr"><small>のこりの石 <span data-from="${SAVE.get().gems - r.gems}" data-to="${SAVE.get().gems}">${SAVE.get().gems}</span></small></div>`;
+  return `<div class="g-rw">${h}</div>`;
+}
+// 格上撃破の窓（0.26.0〜）：上の範囲から引いた相手に勝ったとき。演出だけ（石はふつうの勝ちと同じ）。
+//   段階：1＝+1〜2クラス、2＝+3クラス以上、3＝帯が2つ以上上。タップで閉じる（結果の窓の演出も飛ばす）
+function upsetTier(I) { const dc = (I.tc || 0) - (I.myTc || 0), db = RDR.bandOf(I.tc || 0) - RDR.bandOf(I.myTc || 0); return db >= 2 ? 3 : dc >= 3 ? 2 : 1; }
+function upsetFx(r) {
+  const I = r.info || {}, tier = upsetTier(I), dc = Math.max(1, (I.tc || 0) - (I.myTc || 0));
+  const old = $('rdrUpset'); if (old) old.remove();
+  const w = document.createElement('div'); w.id = 'rdrUpset'; w.className = 't' + tier;
+  const sub = tier === 3 ? '大 金 星' : tier === 2 ? '大 物 食 い' : 'U P S E T';
+  let sp = ''; const nSp = [8, 14, 22][tier - 1];
+  for (let i = 0; i < nSp; i++) sp += `<i class="sp" style="left:${(6 + Math.random() * 88).toFixed(1)}%;top:${(8 + Math.random() * 78).toFixed(1)}%;animation-delay:${(0.3 + Math.random() * 2.2).toFixed(2)}s;transform:scale(0)"></i>`;
+  w.innerHTML = `${tier >= 2 ? '<div class="rays"></div>' : ''}<div class="glow"></div>${sp}<div class="box"><div class="h">格上撃破！</div><div class="k">${sub}</div>`
+    + `<div class="v">クラス <b>${I.tc}</b> の相手に勝利</div><div class="d">+${dc} クラス</div>`
+    + `<div class="g">💎 <b data-to="${r.gems}" data-pre="+">+0</b><small>ウェーブ ${r.wave} × ${r.mul}</small></div></div><div class="tap">タップで閉じる</div>`;
+  document.body.appendChild(w);
+  const g = w.querySelector('.g b'), t0 = performance.now() + 1500, ms = 1100;
+  const step = now => { if (!w.isConnected) return; if (w.classList.contains('fx-skip')) { g.textContent = '+' + r.gems.toLocaleString('en-US'); return; }
+    const k = Math.max(0, Math.min(1, (now - t0) / ms)); g.textContent = '+' + Math.round(r.gems * (1 - Math.pow(1 - k, 3))).toLocaleString('en-US'); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+  confetti([60, 110, 150][tier - 1]); const c = $('rdrConfetti'); if (c) { c.classList.add('up'); c.style.zIndex = '99960';
+    c.querySelectorAll('i').forEach((p, i) => { if (i % 3 !== 2) p.style.background = ['#ffd24a', '#ffe9a0', '#ffb020', '#fff'][i % 4]; }); }
+  const A = window.RDX_AUDIO, snd = (n, ms2) => fxTimers.push(setTimeout(() => { try { if (A && A.ui) A.ui(n); } catch (e) {} }, ms2));
+  snd('upset', 350); if (tier >= 2) snd('upset2', 1150); if (tier >= 3) snd('upset3', 1900);
+  const close = e => { if (e) { e.preventDefault(); e.stopPropagation(); } w.classList.add('fx-skip'); w.remove(); fxEnd(); };
+  w.addEventListener('click', close);   // click で閉じる（pointerdown で消すと、指を離したときに下の結果の窓のボタンが押されてしまう）
+  return w;
+}
 window.RDR_REWARD = {
 reset: fxReset,
 battle(match, g) {
   fxReset();
   if (RUN && RUN.env.noCount) { if (!match || match._rdrPaid || !match.over) return ''; match._rdrPaid = true; return `<div class="g-rw"><div class="g-up">🛠 テスト：この試合はトロフィーと石を動かしていません</div></div>`; } // 0.9.2〜
-  const r = RDR.payBattle(match, g, false); if (r && r.noReward) return NOREW_HTML(r);
+  const r = RDR.payBattle(match, g, false);
+  if (r && r.casual) { if (r.noReward) return CAS_NOREW_HTML; if (r.win === true) setTimeout(() => { winFx(r); if (r.upset) upsetFx(r); }, 0); return casualHtml(r); }   // 0.26.0〜：カジュアルマッチ
+  if (r && r.noReward) return NOREW_HTML(r);
   if (r && r.win === true) setTimeout(() => winFx(r), 0);   // 0.17.0〜：勝ったときの演出
   return battleHtml(r); },
 battleQuit(match, g) { if (RUN && RUN.env.noCount) { if (match) match._rdrPaid = true; return null; } return RDR.payBattle(match, g, true); }, // 途中で降参してホームへ：負けとして数える
@@ -36245,7 +36442,7 @@ function coopHtml(r) {
 let fxSkip = false, fxTimers = [];
 const RES = () => $('mResult');
 
-function fxReset() { fxSkip = false; fxTimers.forEach(clearTimeout); fxTimers = []; const m = RES(); if (!m) return; m.classList.remove('rdr-win', 'rdr-cofx', 'fx-skip'); const c = $('rdrConfetti'); if (c) c.remove(); }
+function fxReset() { fxSkip = false; fxTimers.forEach(clearTimeout); fxTimers = []; const u = $('rdrUpset'); if (u) u.remove(); const m = RES(); if (!m) return; m.classList.remove('rdr-win', 'rdr-cofx', 'fx-skip'); const c = $('rdrConfetti'); if (c) c.remove(); }
 function fxEnd() { fxSkip = true; const m = RES(); if (m) m.classList.add('fx-skip'); fxTimers.forEach(clearTimeout); fxTimers = []; const c = $('rdrConfetti'); if (c) c.remove();
   if (m) m.querySelectorAll('[data-to]').forEach(el => { el.textContent = fmtCnt(el, +el.dataset.to); }); }
 const fmtCnt = (el, v) => (el.dataset.pre || '') + Math.round(v).toLocaleString('en-US');
@@ -36462,6 +36659,9 @@ function grantItem(d, it, rnd) {
     for (let k = 0; k < n; k++) { const id = pickLegend(d, rnd, it.kind === 'legacy' ? it.which : null);
       if (id) got.push(Object.assign({ kind: 'dice', from: it.kind === 'legacy' ? 'legacy_' + it.which : 'chest' }, giveOrStone(d, id))); else { d.bag.stones.L += 1; got.push({ kind: 'stone', rar: 'L', n: 1 }); } }
   }
+  // 0.27.0〜（プレゼント）：期限付きダイスの箱（ショップで箱を買ったときと同じ tempPick で中身を決め、開けていない期限付きダイスとしてカバンへ）・ダイスのスキン
+  else if (it.kind === 'tempBox') { for (let k = 0; k < n; k++) { const tp = tempPick(rnd); d.bag.temp.push(tp); got.push({ kind: 'temp', id: tp.id, cls: tp.cls, box: true }); } }
+  else if (it.kind === 'diceSkin') { if (typeof RDR_DSKIN !== 'undefined' && RDR_DSKIN) got.push(...RDR_DSKIN.grant(d, it.id)); }
   return got;
 }
 
@@ -36889,7 +37089,7 @@ init();
 })();
 </script>
 <script>
-// ===== リリース版：ダイスのスキン（RDR_DSKIN。0.25.0〜。「ダイスのスキン_仕様（案）」0.3・「暗殺_うさぎデザイン」1.0） =====
+// ===== リリース版：ダイスのスキン（RDR_DSKIN。0.25.0〜。「ダイスのスキン_仕様（案）」0.3・「暗殺_うさぎデザイン」1.0・「吹雪_クリスマスデザイン」1.0） =====
 // エンジンには触らない。スキンの一覧は data/dice_skins.js、持ち物はセーブの diceSkins（release_save.js の版16〜）。
 // 前半（芯）は DOM に頼らない（Node でもエンジン＋SAVE＋RDR の後に読めば動く）。後半は絵（うさぎ）と画面（カバンのスキンの欄・窓）。
 //
@@ -36901,7 +37101,7 @@ init();
 // オンライン：ゲストは side の合図に skins、ホストは start に rdrSkins（[ホスト, ゲスト]）を足して送る（R081・R083・R194）。相手の地図は PEER。知らないスキンは標準
 const RDR_DSKIN = (function () {
 'use strict';
-const VERSION = '1.0.1';   // 1.0.1：うさぎをデザイン 1.1 に（集中線なし・内枠はエンジンのまま・飾りの線 1.8 倍・顔は竜の顔と同じ大きさ）
+const VERSION = '1.1.0';   // 1.1.0：吹雪のメリークリスマス（DRAW.xmas。0.27.0）。 1.0.1：うさぎをデザイン 1.1 に（集中線なし・内枠はエンジンのまま・飾りの線 1.8 倍・顔は竜の顔と同じ大きさ）
 const E = () => (typeof RD !== 'undefined' ? RD : null);
 const S = () => SAVE.get();
 const list = () => (((typeof RDR !== 'undefined' && RDR.DATA && RDR.DATA.dice_skins) || {}).list) || [];
@@ -37140,10 +37340,209 @@ const RABBIT = (function () {
   function glyph(p, x, y, r, C) { glyphB(p.ctx, x, y, r, C); }
   return { tile, glyph, glyphB, rabbitCrest, rabbitDeco, stFor };
 })();
-// 描き方の一覧（data/dice_skins.js の draw）。2つ目からはここに足す
-const DRAW = { rabbit: RABBIT };
+// 吹雪のメリークリスマス（0.27.0〜。「吹雪_クリスマスデザイン」1.0）。中身は design/rdr_blizzard_xmas.js のまま（形・色を変えない。前後の包みだけ変えた）
+const XMAS = (function () {
+const P = Math.PI;
+function mixHex(a, b, k) { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b);
+  return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join(''); }
+const SHADE = (c, k) => k > 0 ? mixHex(c, '#ffffff', k) : mixHex(c, '#0d0f14', -k);
+function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+const LWK = 1.8;
+// 吹雪の色と、クリスマスの差し色
+const DEEP = '#3a63c8', RIMD = '#2f55b8', ICE = '#9fd3f0', LINE = mixHex(DEEP, '#0d0f14', 0.45),
+  RED = '#d93a48', GREEN = '#2f8f58', GOLD = '#e8b640', SNOW = '#ffffff';
+const LW = k => 0.009 * LWK * (k || 1);
+const shadow = (ctx, f, dx = 0.005, dy = 0.011) => { ctx.save(); ctx.translate(dx, dy); ctx.fillStyle = 'rgba(10,20,50,.28)'; f(); ctx.fill(); ctx.restore(); };
+const fillLine = (ctx, f, fill, k) => { shadow(ctx, f); f(); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = LINE; ctx.lineWidth = LW(k); ctx.stroke(); };
+function innerFrame(ctx, C, x, y, w, fh, rrr, rw) {
+  ctx.strokeStyle = mixHex(C, '#ffffff', 0.45); ctx.lineWidth = Math.max(1, rw * 0.35); rr(ctx, x + rw * 1.6, y + rw * 1.6, w - rw * 3.2, fh - rw * 3.2, rrr * 0.6); ctx.stroke();
+}
+// ---------- 部品（単位座標） ----------
+// ひいらぎの葉（とげの縁）：根元 (x,y)・向き a・長さ L
+function hollyLeaf(ctx, x, y, a, L, col) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.lineJoin = 'round';
+  const W = L * 0.36, n = 3, path = () => { ctx.beginPath(); ctx.moveTo(0, 0);
+    for (let i = 1; i <= n; i++) { const u = i / (n + 0.4); ctx.quadraticCurveTo(L * (u - 0.12), -W * 0.55, L * u, -W * (i === n ? 0.5 : 1)); }
+    ctx.lineTo(L, 0); for (let i = n; i >= 1; i--) { const u = i / (n + 0.4); ctx.lineTo(L * u, W * (i === n ? 0.5 : 1)); ctx.quadraticCurveTo(L * (u - 0.12), W * 0.55, L * (u - 1 / (n + 0.4)), i === 1 ? 0 : W); }
+    ctx.closePath(); };
+  fillLine(ctx, path, col);
+  ctx.save(); path(); ctx.clip(); ctx.fillStyle = SHADE(col, 0.2); ctx.fillRect(0, -W * 1.2, L, W * 1.2); ctx.restore();
+  ctx.strokeStyle = SHADE(col, -0.35); ctx.lineWidth = LW(0.7); ctx.beginPath(); ctx.moveTo(L * 0.05, 0); ctx.lineTo(L * 0.85, 0); ctx.stroke();
+  ctx.restore();
+}
+function berry(ctx, x, y, r) {
+  const f = () => { ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * P); };
+  fillLine(ctx, f, RED, 0.8); ctx.fillStyle = '#ffd0d4'; ctx.beginPath(); ctx.arc(x - r * 0.35, y - r * 0.35, r * 0.3, 0, 2 * P); ctx.fill();
+}
+function holly(ctx, x, y, a, s) {
+  hollyLeaf(ctx, x, y, a - 0.55, 0.16 * s, GREEN); hollyLeaf(ctx, x, y, a + 0.55, 0.16 * s, mixHex(GREEN, '#0d0f14', 0.12));
+  berry(ctx, x - 0.012 * s, y + 0.006 * s, 0.022 * s); berry(ctx, x + 0.02 * s, y - 0.004 * s, 0.022 * s); berry(ctx, x + 0.004 * s, y + 0.03 * s, 0.022 * s);
+}
+// 鈴（金）：中心 (x,y)・大きさ s
+function bell(ctx, x, y, s, col) {
+  col = col || GOLD; ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.lineJoin = 'round';
+  const path = () => { ctx.beginPath(); ctx.moveTo(-0.02, -0.045); ctx.quadraticCurveTo(-0.04, -0.04, -0.04, -0.005); ctx.quadraticCurveTo(-0.04, 0.025, -0.055, 0.035);
+    ctx.lineTo(0.055, 0.035); ctx.quadraticCurveTo(0.04, 0.025, 0.04, -0.005); ctx.quadraticCurveTo(0.04, -0.04, 0.02, -0.045); ctx.quadraticCurveTo(0, -0.055, -0.02, -0.045); ctx.closePath(); };
+  fillLine(ctx, path, col, 0.85 / s);
+  ctx.fillStyle = SHADE(col, 0.45); ctx.beginPath(); ctx.ellipse(-0.016, -0.018, 0.009, 0.018, 0.2, 0, 2 * P); ctx.fill();
+  ctx.fillStyle = SHADE(col, -0.4); ctx.beginPath(); ctx.ellipse(0, 0.04, 0.014, 0.009, 0, 0, 2 * P); ctx.fill();
+  ctx.strokeStyle = LINE; ctx.lineWidth = LW(0.7) / s; ctx.beginPath(); ctx.arc(0, -0.058, 0.01, 0, 2 * P); ctx.stroke();
+  ctx.restore();
+}
+// リボンの蝶結び：中心 (x,y)・大きさ s・向き a
+function bow(ctx, x, y, s, a, col) {
+  col = col || RED; ctx.save(); ctx.translate(x, y); ctx.rotate(a || 0); ctx.scale(s, s); ctx.lineJoin = 'round';
+  const k = 1 / s;
+  for (const sx of [-1, 1]) { // 垂れ
+    const tail = () => { ctx.beginPath(); ctx.moveTo(sx * 0.01, 0.01); ctx.quadraticCurveTo(sx * 0.05, 0.08, sx * 0.04, 0.15); ctx.lineTo(sx * 0.075, 0.13); ctx.lineTo(sx * 0.085, 0.17); ctx.quadraticCurveTo(sx * 0.1, 0.08, sx * 0.03, 0.0); ctx.closePath(); };
+    fillLine(ctx, tail, SHADE(col, -0.12), 0.85 * k); }
+  for (const sx of [-1, 1]) { // 輪
+    const loop = () => { ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(sx * 0.05, -0.09, sx * 0.13, -0.06, sx * 0.11, 0.0); ctx.bezierCurveTo(sx * 0.1, 0.05, sx * 0.04, 0.03, 0, 0); ctx.closePath(); };
+    fillLine(ctx, loop, col, 0.85 * k);
+    ctx.fillStyle = SHADE(col, 0.3); ctx.beginPath(); ctx.ellipse(sx * 0.07, -0.03, 0.025, 0.012, sx * -0.5, 0, 2 * P); ctx.fill();
+    ctx.fillStyle = SHADE(col, -0.35); ctx.beginPath(); ctx.ellipse(sx * 0.06, 0.005, 0.02, 0.008, sx * 0.2, 0, 2 * P); ctx.fill(); }
+  const knot = () => { ctx.beginPath(); ctx.ellipse(0, 0, 0.026, 0.03, 0, 0, 2 * P); };
+  fillLine(ctx, knot, SHADE(col, 0.05), 0.85 * k);
+  ctx.restore();
+}
+// 帯（太さが変わる道）を塗る：pts の点列・太さ h(s)・色 col・縞 stripe（色・間隔）
+function band(ctx, pts, h, col, stripe) {
+  const N = pts.length, nrm = i => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(N - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; };
+  const L = [], R = [];
+  pts.forEach((p, i) => { const n = nrm(i), w = h(i / (N - 1)); L.push([p[0] + n[0] * w, p[1] + n[1] * w]); R.push([p[0] - n[0] * w, p[1] - n[1] * w]); });
+  const path = () => { ctx.beginPath(); L.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); R.slice().reverse().forEach(q => ctx.lineTo(q[0], q[1])); ctx.closePath(); };
+  shadow(ctx, path); path(); ctx.fillStyle = col; ctx.fill();
+  ctx.save(); path(); ctx.clip();
+  if (stripe) { ctx.fillStyle = stripe.col; for (let i = 0; i < N - 1; i++) if (Math.floor(i / stripe.n) % 2) { ctx.beginPath(); ctx.moveTo(...L[i]); ctx.lineTo(...L[i + 1]); ctx.lineTo(...R[i + 1]); ctx.lineTo(...R[i]); ctx.closePath(); ctx.fill(); } }
+  ctx.strokeStyle = SHADE(col, 0.45); ctx.lineWidth = LW(0.6); ctx.beginPath(); pts.forEach((p, i) => { const n = nrm(i), w = h(i / (N - 1)) * 0.45; i ? ctx.lineTo(p[0] + n[0] * w, p[1] + n[1] * w) : ctx.moveTo(p[0] + n[0] * w, p[1] + n[1] * w); }); ctx.stroke();
+  ctx.restore();
+  path(); ctx.strokeStyle = LINE; ctx.lineWidth = LW(); ctx.lineJoin = 'round'; ctx.stroke();
+}
+// 角に沿う道（左上：上の辺 → 角 → 左の辺）
+function cornerPath(x0, ylen, N, o = -0.006) { const pts = [];
+  const seg = []; seg.push([x0, o]); for (let k = 1; k <= 8; k++) { const a = -P / 2 - (k / 8) * (P / 2); seg.push([0.06 + Math.cos(a) * 0.066, 0.06 + Math.sin(a) * 0.066]); }
+  seg.push([o, ylen]);
+  const raw = []; for (let i = 0; i < seg.length - 1; i++) for (let k = 0; k < 10; k++) raw.push([seg[i][0] + (seg[i + 1][0] - seg[i][0]) * k / 10, seg[i][1] + (seg[i + 1][1] - seg[i][1]) * k / 10]);
+  raw.push(seg[seg.length - 1]);
+  const Ls = [0]; for (let i = 1; i < raw.length; i++) Ls.push(Ls[i - 1] + Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]));
+  const T = Ls[Ls.length - 1]; let j = 1;
+  for (let i = 0; i < N; i++) { const d = T * i / (N - 1); while (j < raw.length - 1 && Ls[j] < d) j++; const k = (d - Ls[j - 1]) / ((Ls[j] - Ls[j - 1]) || 1); pts.push([raw[j - 1][0] + (raw[j][0] - raw[j - 1][0]) * k, raw[j - 1][1] + (raw[j][1] - raw[j - 1][1]) * k]); }
+  return pts; }
+// もみの枝（緑のとげの房）：根元 (x,y)・向き a・長さ L
+function firSprig(ctx, x, y, a, L, col) {
+  col = col || GREEN; ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.lineJoin = 'miter';
+  const path = () => { ctx.beginPath(); ctx.moveTo(0, -0.012); const n = 5;
+    for (let i = 1; i <= n; i++) { const u = i / n; ctx.lineTo(L * (u - 0.1), -0.014 - 0.03 * (1 - u * 0.6)); ctx.lineTo(L * u, -0.008 * (1 - u)); }
+    ctx.lineTo(L * 1.04, 0); for (let i = n; i >= 1; i--) { const u = i / n; ctx.lineTo(L * u, 0.008 * (1 - u)); ctx.lineTo(L * (u - 0.1), 0.014 + 0.03 * (1 - u * 0.6)); }
+    ctx.lineTo(0, 0.012); ctx.closePath(); };
+  fillLine(ctx, path, col, 0.42);
+  ctx.strokeStyle = SHADE(col, 0.35); ctx.lineWidth = LW(0.45); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L, 0); ctx.stroke();
+  ctx.restore();
+}
+// ---------- 竜の顔（エンジンの dragonCrest と同じ形・吹雪の色） ----------
+function dragonCrest(ctx, cx, cy, r, col) {
+  const dk = mixHex(col, '#0d0f14', 0.45), lt = mixHex(col, '#ffffff', 0.35);
+  ctx.save(); ctx.lineJoin = 'round';
+  ctx.fillStyle = dk; ctx.beginPath(); ctx.moveTo(cx - r * 0.95, cy + r * 0.15); ctx.lineTo(cx - r * 0.55, cy - r * 0.25); ctx.lineTo(cx - r * 0.75, cy - r * 0.55); ctx.lineTo(cx - r * 0.3, cy - r * 0.45);
+  ctx.lineTo(cx, cy - r * 0.75); ctx.lineTo(cx + r * 0.3, cy - r * 0.45); ctx.lineTo(cx + r * 0.75, cy - r * 0.55); ctx.lineTo(cx + r * 0.55, cy - r * 0.25); ctx.lineTo(cx + r * 0.95, cy + r * 0.15); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = lt; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.moveTo(cx + sx * r * 0.22, cy - r * 0.3); ctx.quadraticCurveTo(cx + sx * r * 0.35, cy - r * 0.95, cx + sx * r * 0.62, cy - r * 1.05); ctx.quadraticCurveTo(cx + sx * r * 0.42, cy - r * 0.6, cx + sx * r * 0.4, cy - r * 0.22); ctx.closePath(); ctx.fill(); }
+  ctx.fillStyle = col; ctx.strokeStyle = dk; ctx.lineWidth = r * 0.1;
+  ctx.beginPath(); ctx.moveTo(cx - r * 0.5, cy - r * 0.4); ctx.quadraticCurveTo(cx, cy - r * 0.62, cx + r * 0.5, cy - r * 0.4); ctx.lineTo(cx + r * 0.42, cy + r * 0.2); ctx.quadraticCurveTo(cx + r * 0.3, cy + r * 0.62, cx, cy + r * 0.68); ctx.quadraticCurveTo(cx - r * 0.3, cy + r * 0.62, cx - r * 0.42, cy + r * 0.2); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#fff8e0'; ctx.lineWidth = r * 0.13; ctx.lineCap = 'round';
+  for (const sx of [-1, 1]) { ctx.beginPath(); ctx.moveTo(cx + sx * r * 0.12, cy - r * 0.1); ctx.lineTo(cx + sx * r * 0.34, cy - r * 0.2); ctx.stroke(); }
+  ctx.strokeStyle = dk; ctx.lineWidth = r * 0.08; for (const sx of [-1, 1]) { ctx.beginPath(); ctx.moveTo(cx + sx * r * 0.08, cy + r * 0.42); ctx.lineTo(cx + sx * r * 0.16, cy + r * 0.5); ctx.stroke(); }
+  ctx.restore();
+}
+// サンタ帽（竜の頭にかぶせる）：頭の上 (cx, cy)・大きさ r
+function santaHat(ctx, cx, cy, r) {
+  const dk = mixHex(RED, '#0d0f14', 0.45); ctx.save(); ctx.lineJoin = 'round';
+  const cone = () => { ctx.beginPath(); ctx.moveTo(cx - r * 0.5, cy - r * 0.38); ctx.quadraticCurveTo(cx - r * 0.3, cy - r * 1.15, cx + r * 0.25, cy - r * 1.2); ctx.quadraticCurveTo(cx + r * 0.7, cy - r * 1.15, cx + r * 0.85, cy - r * 0.8);
+    ctx.quadraticCurveTo(cx + r * 0.45, cy - r * 0.95, cx + r * 0.3, cy - r * 0.62); ctx.lineTo(cx + r * 0.5, cy - r * 0.38); ctx.closePath(); };
+  ctx.fillStyle = RED; ctx.strokeStyle = dk; ctx.lineWidth = r * 0.09; cone(); ctx.fill(); ctx.stroke();
+  ctx.save(); cone(); ctx.clip(); ctx.fillStyle = SHADE(RED, 0.25); ctx.beginPath(); ctx.ellipse(cx - r * 0.15, cy - r * 0.85, r * 0.18, r * 0.35, -0.5, 0, 2 * P); ctx.fill(); ctx.restore();
+  // 白いふち
+  ctx.fillStyle = SNOW; ctx.strokeStyle = mixHex(DEEP, '#ffffff', 0.2); ctx.lineWidth = r * 0.07;
+  ctx.beginPath(); ctx.moveTo(cx - r * 0.62, cy - r * 0.3); ctx.quadraticCurveTo(cx, cy - r * 0.55, cx + r * 0.62, cy - r * 0.3); ctx.lineTo(cx + r * 0.6, cy - r * 0.48); ctx.quadraticCurveTo(cx, cy - r * 0.74, cx - r * 0.6, cy - r * 0.48); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // ぼんぼり
+  ctx.beginPath(); ctx.arc(cx + r * 0.88, cy - r * 0.78, r * 0.17, 0, 2 * P); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+// 雪の結晶（枝つき）
+function crystal(ctx, x, y, r, col, w) {
+  ctx.save(); ctx.strokeStyle = col; ctx.lineCap = 'round'; ctx.lineWidth = r * (w || 0.12);
+  for (let k = 0; k < 6; k++) { const a = k * P / 3 - P / 2, c = Math.cos(a), s = Math.sin(a);
+    ctx.beginPath(); ctx.moveTo(x + c * r * 0.18, y + s * r * 0.18); ctx.lineTo(x + c * r, y + s * r); ctx.stroke();
+    for (const [u, L] of [[0.45, 0.28], [0.72, 0.2]]) for (const sd of [-1, 1]) { const b = a + sd * 0.75, bx = x + c * r * u, by = y + s * r * u;
+      ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(b) * r * L, by + Math.sin(b) * r * L); ctx.stroke(); } }
+  ctx.restore();
+}
+function star(ctx, x, y, r, n, inner) { ctx.beginPath(); for (let i = 0; i < n * 2; i++) { const a = -P / 2 + i * P / n, rr2 = i % 2 ? r * inner : r; i ? ctx.lineTo(x + Math.cos(a) * rr2, y + Math.sin(a) * rr2) : ctx.moveTo(x + Math.cos(a) * rr2, y + Math.sin(a) * rr2); } ctx.closePath(); }
 
-return { VERSION, list, byId, forDie, owned, useOf, setUse, grant, mineMap, clean, skinFor, check, view, setPeer, withForce, withMap, withNoSkin, DRAW, mixHex,
+// =========================================================
+// 案A：サンタ帽の竜・もみの枝のガーランドと金の鈴・赤いリボン・ひいらぎ。マーク：枝つきの雪の結晶と金の星
+const A = {
+  tile(ctx, C, px, x, y, w, fh, rrr, rw, S) {
+    innerFrame(ctx, C, x, y, w, fh, rrr, rw);
+    ctx.save(); ctx.translate(x, y); ctx.scale(w, fh);
+    // 左上：もみの枝のガーランド（角に沿って、上の辺 → 左の辺）＋小さな金の鈴
+    const pts = cornerPath(0.36, 0.55, 40);
+    band(ctx, pts, s => 0.01 + 0.01 * (1 - s), mixHex(GREEN, '#0d0f14', 0.15));
+    for (let i = 2; i < 40; i += 4) { const p0 = pts[i], p1 = pts[Math.min(39, i + 2)], a = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]);
+      firSprig(ctx, p0[0], p0[1], a - 0.5, 0.075, i % 8 ? '#3aa363' : '#2f8f58'); firSprig(ctx, p0[0], p0[1], a + 0.5, 0.07, '#47b06e'); }
+    bell(ctx, 0.16, -0.008, 0.85); bell(ctx, -0.008, 0.22, 0.85); bell(ctx, -0.006, 0.5, 0.75);
+    // 右下：大きな赤いリボン（プレゼントの結び目）
+    bow(ctx, 0.985, 0.86, 1.35, -0.25);
+    // 右上・左下：ひいらぎ
+    holly(ctx, 0.97, 0.03, -0.3, 1.15);
+    holly(ctx, 0.03, 0.97, P - 0.3, 1.0);
+    ctx.restore();
+    // 上：サンタ帽をかぶった吹雪の竜
+    const r = 0.14 * S, cy = y - 0.01 * S;
+    dragonCrest(ctx, px, cy, r, DEEP); santaHat(ctx, px, cy, r);
+  },
+  // マーク：枝つきの雪の結晶。真ん中は点でなく金の小さな星（出目の点と見間違えない）
+  glyph(p, x, y, r) { const ctx = p.ctx; ctx.save();
+    crystal(ctx, x, y, r * 0.9, '#8fb6f2', 0.12);
+    for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) crystal(ctx, x + u * r * 0.72, y + v * r * 0.72, r * 0.18, '#a9c6f4', 0.16);
+    ctx.fillStyle = GOLD; star(ctx, x, y, r * 0.22, 5, 0.45); ctx.fill(); ctx.restore(); },
+};
+A._parts = { dragonCrest, santaHat };   // 0.27.0：小さな絵でサンタ帽が切れるときの描き方（xmasTile）に使う（ここから下だけ足した）
+return A;
+})();
+// 記号の作り置き（0.27.0〜）：記号は毎コマ描かれる（エンジンは台だけ作り置き）。線の多い記号（吹雪のメリークリスマスの結晶は線 150 本）を
+//   盤面いっぱいに並べても重くならないよう、場所・大きさ・拡大率・濃さが同じなら、前に描いた絵を貼るだけにする。
+//   作り置きの中にも同じ濃さ（globalAlpha）で描き、貼るときは濃さ 1 で貼る（重ねて描くのと同じ画素になる）。回転・ゆがみのある描き方のときは、そのまま描く
+function cachedGlyph(f) {
+  const M = new Map();
+  return function (p, x, y, r, C, C2, bg) {
+    const ctx = p.ctx, m = ctx.getTransform && ctx.getTransform();
+    if (!m || m.b || m.c || typeof document === 'undefined') return f.apply(this, arguments);
+    const k = [x, y, r, m.a, m.d, m.e, m.f, ctx.globalAlpha, C, C2, bg].join('|');
+    let e = M.get(k);
+    if (!e) {
+      if (M.size > 240) M.clear();
+      const h = r * 1.25 + 3, X0 = Math.floor((x - h) * m.a + m.e), Y0 = Math.floor((y - h) * m.d + m.f), X1 = Math.ceil((x + h) * m.a + m.e), Y1 = Math.ceil((y + h) * m.d + m.f);
+      const c = document.createElement('canvas'); c.width = Math.max(1, Math.abs(X1 - X0)); c.height = Math.max(1, Math.abs(Y1 - Y0));
+      const g = c.getContext('2d'); g.setTransform(m.a, 0, 0, m.d, m.e - Math.min(X0, X1), m.f - Math.min(Y0, Y1)); g.globalAlpha = ctx.globalAlpha;
+      f.call(this, Object.assign({}, p, { ctx: g }), x, y, r, C, C2, bg);
+      e = { c, X: Math.min(X0, X1), Y: Math.min(Y0, Y1) }; M.set(k, e);
+    }
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.drawImage(e.c, e.X, e.Y); ctx.restore();
+  };
+}
+// 描き方の一覧（data/dice_skins.js の draw）。2つ目からはここに足す
+// 小さな絵（カバン・編成など。0.27.0〜。ユーザーが案 B に決めた）：サンタ帽が絵の上の端から出て切れるときだけ、帽子を右へ倒して描き足す。
+//   盤面（台の作り置きの上に余白がある）・大きい絵では切れないので、デザインのまま
+function xmasTile(ctx, C, px, x, y, w, fh, rrr, rw, S) {
+  XMAS.tile.apply(this, arguments);
+  const r = 0.14 * S, cy = y - 0.01 * S, m = ctx.getTransform && ctx.getTransform();
+  if (!m || m.b || m.c || (cy - 1.3 * r) * m.d + m.f >= 0) return;
+  const ax = px, ay = cy - 0.45 * r;
+  ctx.save(); ctx.translate(ax, ay); ctx.rotate(1.15); ctx.translate(-ax, -ay); XMAS._parts.santaHat(ctx, px, cy, r); ctx.restore();
+}
+const DRAW = { rabbit: RABBIT, xmas: { tile: xmasTile, glyph: cachedGlyph(XMAS.glyph) } };
+
+return { VERSION, list, byId, forDie, owned, useOf, setUse, grant, mineMap, clean, skinFor, check, view, setPeer, withForce, withMap, withNoSkin, DRAW, RAW: { xmas: XMAS }, cachedGlyph, mixHex,
   get peer() { return PEER; } };
 })();
 if (typeof module !== 'undefined' && module.exports && typeof document === 'undefined') module.exports = RDR_DSKIN;
@@ -38666,6 +39065,274 @@ function watchBack() {
 window.RDR_EVENT_UI = { proFmt, render, play, resultHtml, navSync, view, backLabels };
 function init() { navSync(); setTimeout(navSync, 500); watchBack(); }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+<script>
+// ===== リリース版：プレゼント（RDR_GIFT。0.27.0〜。「クリスマスプレゼント_仕様（案）」0.3・「本体0.27.0_指示」） =====
+// エンジンには触らない。一覧は data/gifts.js（RDR.DATA.gifts）。受け取りの記録はセーブの claimed に 'gift_' + id（セーブの形は変えない）。
+// 前半（芯）は DOM に頼らない（Node でもエンジン＋SAVE＋RDR＋RDR.SHOP＋RDR_DSKIN の後に読めば動く）。後半は画面（ホームのボタン・受け取りの窓・受け取ったあとの窓・テスト画面）。
+//   期間：start の日の 0:00 から end の日の 23:59:59.999 まで（端末の時刻）。時刻は RDR.now（最後に見た時刻より前には戻らない＝時計の巻き戻しの対策）。
+//   品物を渡すのと記録は1回の SAVE.update でまとめる（途中で閉じても、二重・取りこぼしがない）。期間中に始めた人も受け取れる。
+const RDR_GIFT = (function () {
+'use strict';
+const VERSION = '1.0.0';
+const S = () => SAVE.get();
+const list = () => (((typeof RDR !== 'undefined' && RDR.DATA && RDR.DATA.gifts) || {}).list) || [];
+const byId = id => (typeof id === 'string' && list().find(x => x.id === id)) || null;
+const keyOf = g => 'gift_' + (typeof g === 'string' ? g : g.id);
+const now = d => (typeof RDR !== 'undefined' && RDR.now ? RDR.now(d) : Date.now());
+// 'YYYY-MM-DD' → その日の 0:00（端末の時刻）。おかしければ NaN
+function day0(s) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '')); if (!m) return NaN; const D = new Date(+m[1], +m[2] - 1, +m[3]); return D.getFullYear() === +m[1] && D.getMonth() === +m[2] - 1 && D.getDate() === +m[3] ? D.getTime() : NaN; }
+const startOf = g => day0(g.start);
+function endOf(g) { const t = day0(g.end); if (isNaN(t)) return NaN; const D = new Date(t); return new Date(D.getFullYear(), D.getMonth(), D.getDate() + 1).getTime() - 1; }   // その日の 23:59:59.999
+const claimed = (g, d) => !!((d || S()).claimed || {})[keyOf(g)];
+// 状態：got（受け取った）・open（受け取れる）・before（まだ始まっていない）・after（終わった）
+function state(g, d) { g = typeof g === 'string' ? byId(g) : g; if (!g) return 'none'; d = d || S();
+  if (claimed(g, d)) return 'got'; const t = now(d); if (t < startOf(g)) return 'before'; if (t > endOf(g)) return 'after'; return 'open'; }
+// いま受け取れるプレゼント（ホームのボタン）
+const ready = d => list().filter(g => state(g, d) === 'open');
+// 1つの品物を渡す（d を直接書き換える）。トロフィーの道・イベントと同じ RDR.SHOP.grantItem（0.27.0 で tempBox・diceSkin を足した）
+function grantOne(d, it, rnd) { return RDR.SHOP && RDR.SHOP.grantItem ? RDR.SHOP.grantItem(d, it, rnd) : []; }
+// 受け取る：{ ok, why, gift, got:[品物ごとに { it, got:[…] }], flat:[…] }。記録と品物は1回の SAVE.update で
+function claim(id, rnd) {
+  rnd = rnd || Math.random; const g = byId(id); if (!g) return { ok: false, why: 'そのプレゼントはありません' };
+  const st = state(g); if (st !== 'open') return { ok: false, why: st === 'got' ? 'もう受け取りました' : st === 'before' ? 'まだ受け取れません' : '受け取りの期間が終わりました' };
+  let res = null;
+  SAVE.update(d => {
+    if (state(g, d) !== 'open') { res = { ok: false, why: 'もう受け取りました' }; return; }   // 同じ時に2回押されても（中で見直す）
+    d.claimed[keyOf(g)] = now(d);
+    const got = g.items.map(it => ({ it, got: grantOne(d, it, rnd) }));
+    res = { ok: true, gift: g, got, flat: got.flatMap(x => x.got) };
+  });
+  return res;
+}
+// データの検査（tools/check_data.js・テスト画面）
+const KINDS = ['tempBox', 'chest', 'diceSkin', 'gems', 'stone', 'classUp', 'legacy'];
+function check() {
+  const err = [], ids = new Set();
+  for (const g of list()) {
+    const w = `プレゼント ${g.id || '?'}`;
+    if (!g.id || !/^[A-Za-z0-9_]+$/.test(g.id) || ids.has(g.id)) err.push(`${w}：id がない・使えない文字・重なっている`); ids.add(g.id);
+    if (!g.title) err.push(`${w}：題がない`);
+    if (isNaN(startOf(g)) || isNaN(endOf(g))) err.push(`${w}：始まり・終わりの日（YYYY-MM-DD）がおかしい`); else if (startOf(g) > endOf(g)) err.push(`${w}：始まりが終わりより後`);
+    if (!Array.isArray(g.items) || !g.items.length) err.push(`${w}：品物がない`);
+    for (const it of g.items || []) {
+      if (!it || !KINDS.includes(it.kind)) { err.push(`${w}：知らない品物 ${JSON.stringify(it)}`); continue; }
+      if (it.kind === 'diceSkin' && !(typeof RDR_DSKIN !== 'undefined' && RDR_DSKIN && RDR_DSKIN.byId(it.id))) err.push(`${w}：ダイスのスキン ${it.id} がない`);
+      if (it.kind === 'stone' && !(RDR.RARS || []).includes(it.rar)) err.push(`${w}：原石のレア度がおかしい`);
+      if (it.kind === 'legacy' && !['king', 'queen'].includes(it.which)) err.push(`${w}：遺産の which がおかしい`);
+      if (it.n != null && !(Number.isInteger(it.n) && it.n >= 1)) err.push(`${w}：数 n がおかしい`);
+    }
+  }
+  return err;
+}
+return { VERSION, list, byId, keyOf, day0, startOf, endOf, claimed, state, ready, claim, grantOne, check, KINDS };
+})();
+if (typeof window !== 'undefined') window.RDR_GIFT = RDR_GIFT;
+if (typeof RD !== 'undefined') RD.RDR_GIFT = RDR_GIFT;
+
+// ===== 画面：ホームの「🎁 プレゼント」・受け取りの窓・受け取ったあとの窓（開ける演出）・テスト画面 =====
+(function () {
+if (typeof document === 'undefined') return;
+const G = RDR_GIFT, $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const DN = t => ((RD.DICE[t] || {}).name) || t;
+const TEST = /rdrtest/.test(location.hash);
+const IC = (k, o) => (window.RDR_ICON ? window.RDR_ICON.svg(k, o) : '');
+const icon = (c, id) => { try { if (window.RDUI && window.RDUI.iconDie) window.RDUI.iconDie(c, id); } catch (e) {} };   // スキンなし（ガチャ・ショップと同じ絵）
+const toast = m => { const t = $('nToast'); if (!t) return; t.textContent = m; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => { t.style.display = 'none'; }, 2600); };
+const se = n => { try { if (window.RDR_SE) window.RDR_SE.ui(n); } catch (e) {} };
+const WD = '日月火水木金土';
+const fmtEnd = t => { const D = new Date(t); return `${D.getMonth() + 1}月${D.getDate()}日（${WD[D.getDay()]}）${String(D.getHours()).padStart(2, '0')}:${String(D.getMinutes()).padStart(2, '0')}`; };
+function leftTxt(ms) { const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5); return d >= 1 ? `のこり ${d}日${h ? h + '時間' : ''}` : `のこり ${h}時間${Math.floor(ms % 36e5 / 6e4)}分`; }
+const SKIN = id => (window.RDR_DSKIN && RDR_DSKIN.byId(id)) || null;
+function itemName(it) {
+  if (it.kind === 'tempBox') return `期限付きダイスの箱 ×${it.n || 1}`;
+  if (it.kind === 'chest') return `伝説の宝箱${(it.n || 1) > 1 ? ' ×' + it.n : ''}`;
+  if (it.kind === 'diceSkin') { const k = SKIN(it.id); return `ダイスのスキン「${k ? k.name : it.id}」`; }
+  if (it.kind === 'gems') return `ガチャ石 ${(it.n | 0).toLocaleString('en-US')}`;
+  if (it.kind === 'stone') return `${({ N: 'ノーマル', R: 'レア', H: '英雄', L: '伝説' })[it.rar]}の原石 ×${it.n || 1}`;
+  if (it.kind === 'classUp') return `クラスアップ原石 ×${it.n || 1}`;
+  if (it.kind === 'legacy') return it.which === 'king' ? '王の遺産' : '王妃の遺産';
+  return it.kind;
+}
+function itemIcon(it) {
+  if (it.kind === 'diceSkin') { const k = SKIN(it.id); return k ? `<canvas data-dskin="${esc(k.id)}" data-p="5"></canvas>` : '🎨'; }
+  if (it.kind === 'stone') return IC('stone', { rar: it.rar });
+  if (it.kind === 'legacy') return IC(it.which === 'king' ? 'king' : 'queen');
+  return IC(it.kind);
+}
+const CSS = `
+.gf-home{position:relative;display:flex;align-items:center;gap:8px;width:100%;max-width:420px;margin:8px auto 0;border:2px solid #ff7b6b;border-radius:14px;background:linear-gradient(90deg,#b0203a,#e0475b 55%,#2f8f58);color:#fff;padding:6px 10px;text-align:left;box-shadow:0 0 12px #ff7b6b88;animation:gfHome 1.6s ease-in-out infinite alternate}
+@keyframes gfHome{to{box-shadow:0 0 20px #ffd66b}}
+.gf-home .em{font-size:30px;flex:none;animation:gfWob 1.4s ease-in-out infinite}@keyframes gfWob{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+.gf-home .tx{flex:1;min-width:0}.gf-home b{display:block;font-size:16px}.gf-home small{display:block;font-size:11.5px;color:#fff3c8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gf-home .ar{font-size:22px;font-weight:900;color:#ffd66b}
+.gf-home .rdot{position:absolute;right:28px;top:-7px;min-width:20px;height:20px;border-radius:10px;background:#e0283c;color:#fff;font-style:normal;font-weight:900;font-size:12px;line-height:20px;text-align:center;padding:0 5px;border:2px solid #fff;box-shadow:0 1px 3px #0008}
+#gfWin,#gfGot{position:fixed;inset:0;z-index:99978;background:rgba(10,14,40,.72);display:flex;align-items:flex-start;justify-content:center;overflow:auto;-webkit-overflow-scrolling:touch;padding:14px 10px 40px}
+#gfGot{z-index:99985}
+#gfWin .in,#gfGot .in{position:relative;width:min(94vw,460px);background:linear-gradient(#fff8f0,#f3f6ff);color:#22284a;border-radius:18px;border:3px solid #e0475b;box-shadow:0 0 0 4px #2f8f5844,0 10px 30px #0008;padding:0 12px 14px;overflow:hidden}
+.gf-h{margin:0 -12px 8px;padding:12px 12px 10px;background:linear-gradient(90deg,#b0203a,#e0475b 50%,#2f8f58);color:#fff;text-align:center;font-weight:900;font-size:20px;text-shadow:0 2px 0 #0005;position:relative}
+.gf-h small{display:block;font-size:12px;font-weight:700;color:#fff3c8;margin-top:2px}.gf-h .x{position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:50%;border:2px solid #fff;background:#0003;color:#fff;font-weight:900}
+.gf-list{display:flex;flex-direction:column;gap:6px}
+.gf-it{display:flex;align-items:center;gap:10px;background:#fff;border:2px solid #f0c040;border-radius:12px;padding:6px 10px;font-weight:900;font-size:14px}
+.gf-it .ic{width:48px;height:48px;flex:none;display:flex;align-items:center;justify-content:center;font-size:30px}.gf-it .ic .ri,.gf-it .ic canvas{width:48px;height:48px}
+.gf-it small{display:block;font-size:11px;font-weight:700;color:#6a7090}
+.gf-lim{margin:10px 0 4px;text-align:center;font-weight:900;color:#b0203a;font-size:13px}.gf-lim small{display:block;color:#5a6290;font-weight:700}
+.gf-note{font-size:12px;color:#4a5280;background:#eef6ee;border-radius:10px;padding:6px 8px;margin:8px 0 0;line-height:1.5}.gf-note b{color:#1f6f3a}
+.gf-go{display:block;width:100%;margin-top:12px;border:none;border-radius:14px;padding:12px;font-size:19px;font-weight:900;color:#fff;background:linear-gradient(#ff7b6b,#d0283c);border-bottom:5px solid #8a1020;text-shadow:0 1px 0 #6a0010}
+.gf-go:disabled{background:#9aa0bf;border-bottom-color:#6b7194}
+.gf-sec{margin:12px 0 6px;font-weight:900;color:#2a3566;font-size:14px;display:flex;align-items:center;gap:6px}.gf-sec small{font-weight:700;color:#6a7090;font-size:11px}
+.gf-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.gf-c{position:relative;aspect-ratio:3/4;border-radius:10px;background:#fff;border:2px solid #c7cbe6;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:9.5px;font-weight:900;line-height:1.15;text-align:center;color:#2a3566;overflow:hidden;perspective:300px}
+.gf-c .bx{position:absolute;inset:4px;display:flex;align-items:center;justify-content:center}.gf-c .bx .ri{width:90%;height:90%}
+.gf-c .fc{opacity:0;display:flex;flex-direction:column;align-items:center}.gf-c canvas{width:40px;height:40px}
+.gf-c.L{border-color:#f0b020}.gf-c.X{border-color:#e0475b}
+.gf-c.op .bx{animation:gfBoxOut .32s ease-in forwards}.gf-c.op .fc{animation:gfFlip .42s cubic-bezier(.2,1.5,.4,1) .18s forwards}
+.gf-c.sh .bx{animation:gfShake .12s linear infinite}
+@keyframes gfBoxOut{to{transform:scale(1.5);opacity:0;filter:brightness(2.5)}}
+@keyframes gfFlip{from{opacity:0;transform:rotateY(90deg) scale(.6)}to{opacity:1;transform:none}}
+@keyframes gfShake{0%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}100%{transform:rotate(-7deg)}}
+.gf-big{position:relative;display:flex;align-items:center;gap:12px;background:#fff;border:2px solid #f0b020;border-radius:14px;padding:8px 10px;min-height:96px}
+.gf-big .bx{width:84px;height:84px;flex:none;display:flex;align-items:center;justify-content:center}.gf-big .bx .ri{width:84px;height:84px}.gf-big canvas.dc{width:80px;height:80px}
+.gf-big .tx{flex:1;font-weight:900;font-size:14px;line-height:1.4}.gf-big .tx small{display:block;font-weight:700;font-size:11.5px;color:#6a7090}
+.gf-big.sh .bx .ri{animation:gfShake .12s linear infinite}
+.gf-big .rv{display:none;align-items:center;gap:12px;width:100%}.gf-big.op .bx0{display:none}.gf-big.op .rv{display:flex;animation:gfPop .5s cubic-bezier(.2,1.6,.4,1) both}
+.gf-big.op{box-shadow:0 0 0 3px #ffd66b88,0 0 18px #ffcf4d}
+@keyframes gfPop{0%{opacity:0;transform:scale(.3)}100%{opacity:1;transform:none}}
+.gf-skin{background:radial-gradient(circle at 25% 50%,#e8f4ff,#fff 60%);border-color:#6c95e6}.gf-skin.op{box-shadow:0 0 0 3px #9fd3f088,0 0 18px #6c95e6}
+.gf-skin canvas.sk{width:96px;height:96px;flex:none}
+.gf-skin .use{margin-top:6px;border:none;border-radius:10px;padding:7px 12px;font-weight:900;font-size:14px;color:#fff;background:linear-gradient(#5fa8ff,#2f55b8);border-bottom:4px solid #1a3070}
+.gf-skin .use:disabled{background:#3fb36a;border-bottom-color:#1f6f3a}
+.gf-hide{opacity:0}.gf-show{animation:gfPop .45s ease-out both}
+.gf-bb{display:flex;gap:8px;margin-top:12px}.gf-bb button{flex:1;border:none;border-radius:12px;padding:10px 6px;font-weight:900;font-size:14px}
+.gf-bb .bag{background:linear-gradient(#ffc24a,#f08a1c);color:#fff;border-bottom:4px solid #b9600c;text-shadow:0 1px 0 #8a4a00}.gf-bb .ok{background:#e9ecf5;color:#2a3566;border-bottom:4px solid #b9bfd8}
+.gf-skip{text-align:center;font-size:11px;color:#8a90b0;margin-top:6px}
+#gfSnow{position:absolute;inset:0;pointer-events:none;overflow:hidden}#gfSnow i{position:absolute;top:-10px;width:6px;height:6px;border-radius:50%;background:#fff;opacity:.9;animation:gfFall linear infinite}
+@keyframes gfFall{to{transform:translate(var(--dx),110vh)}}
+#gfGot.skip *{animation-duration:0s!important;animation-delay:0s!important}
+`;
+function style() { if (style.on) return; style.on = true; const s = document.createElement('style'); s.textContent = CSS; document.head.appendChild(s); }
+// ---------- ホームのボタン（release_game.js の RDR_HOME.render から） ----------
+function homeHtml() {
+  const L = G.ready(); if (!L.length) return '';
+  style(); const g = L[0];
+  return `<button class="gf-home" id="gfBtn" data-g="${esc(g.id)}"><span class="em">🎁</span><span class="tx"><b>プレゼント</b><small>${esc(g.title)}・${esc(fmtEnd(G.endOf(g)))} まで</small></span><i class="rdot">${L.length}</i><span class="ar">›</span></button>`;
+}
+function bindHome() { const b = $('gfBtn'); if (b) b.onclick = () => openGift(b.dataset.g); }
+let lastSig = '';
+function sig() { return G.list().map(g => G.state(g)).join(','); }
+function tick() { const s = sig(); if (s === lastSig) return; lastSig = s; if (window.RDR_HOME) window.RDR_HOME.render(); const w = $('gfWin'); if (w && G.state(w.dataset.g) !== 'open') w.remove(); }
+// ---------- 受け取りの窓 ----------
+function snow(el, n) { const c = document.createElement('div'); c.id = 'gfSnow'; for (let i = 0; i < n; i++) { const p = document.createElement('i'), s = 3 + Math.random() * 5;
+  p.style.cssText = `left:${Math.random() * 100}%;width:${s}px;height:${s}px;animation-duration:${(5 + Math.random() * 6).toFixed(1)}s;animation-delay:${(-Math.random() * 8).toFixed(1)}s;--dx:${Math.round(Math.random() * 60 - 30)}px`; c.appendChild(p); }
+  el.appendChild(c); }
+function openGift(id) {
+  style(); const g = G.byId(id); if (!g) return;
+  const st = G.state(g); if (st !== 'open') { toast(st === 'got' ? 'もう受け取りました' : st === 'before' ? 'まだ受け取れません' : '受け取りの期間が終わりました'); if (window.RDR_HOME) window.RDR_HOME.render(); return; }
+  let w = $('gfWin'); if (w) w.remove();
+  w = document.createElement('div'); w.id = 'gfWin'; w.dataset.g = g.id;
+  const end = G.endOf(g), t = RDR.now();
+  w.innerHTML = `<div class="in"><div class="gf-h">🎁 ${esc(g.title)}<small>${esc(g.note || '')}</small><button class="x" data-x>✕</button></div>`
+    + `<div class="gf-list">${g.items.map(it => `<div class="gf-it"><span class="ic">${itemIcon(it)}</span><span>${esc(itemName(it))}${it.kind === 'tempBox' ? '<small>開けると、伝説かEXの期限付きダイスが出ます</small>' : it.kind === 'chest' ? '<small>伝説が1つ出ます</small>' : it.kind === 'diceSkin' ? `<small>${esc((SKIN(it.id) || {}).desc || '')}</small>` : ''}</span></div>`).join('')}</div>`
+    + `<div class="gf-lim">受け取れる期限：${esc(fmtEnd(end))} まで<small>${esc(leftTxt(end - t))}・1人1回</small></div>`
+    + (g.caution ? `<div class="gf-note">⏳ ${esc(g.caution)}</div>` : '')
+    + `<button class="gf-go" id="gfGo">🎁 受け取る</button></div>`;
+  document.body.appendChild(w); snow(w.querySelector('.in'), 18);
+  if (window.RDR_DSKIN_UI) window.RDR_DSKIN_UI.paintAll(w);
+  w.addEventListener('click', e => { if (e.target === w) w.remove(); });
+  w.querySelectorAll('[data-x]').forEach(b => b.onclick = () => w.remove());
+  $('gfGo').onclick = () => {
+    const b = $('gfGo'); if (b.disabled) return; b.disabled = true;   // 連打しても1回
+    const r = G.claim(g.id);
+    w.remove();
+    if (window.RDR_HOME) window.RDR_HOME.render();
+    if (window.RDR_UI && window.RDR_UI.refresh) window.RDR_UI.refresh();
+    if (!r.ok) { toast(r.why); return; }
+    showGot(r);
+  };
+}
+// ---------- 受け取ったあとの窓：期限付きダイス10個 → 伝説の宝箱 → スキン。箱と宝箱は開ける演出。タップで飛ばせる ----------
+let timers = [], skipped = false;
+const later = (ms, f) => { timers.push(setTimeout(() => { if (!skipped) f(); }, ms)); };
+function tempCell(x, i) { const ex = !!(RD.DICE[x.id] || {}).ex;
+  return `<div class="gf-c ${ex ? 'X' : 'L'}" data-i="${i}"><span class="bx">${IC('tempBox')}</span><span class="fc"><canvas data-t="${esc(x.id)}"></canvas>⏳${esc(DN(x.id))}<br>クラス${x.cls}${ex ? '・EX' : ''}</span></div>`; }
+function chestHtml(x) {
+  const inner = x.kind === 'stone' ? `<span class="bx">${IC('stone', { rar: 'L' })}</span><span class="tx">伝説の原石 ×${x.n || 1}<small>伝説の宝箱の中身がもらえなかったので、伝説の原石</small></span>`
+    : `<span class="bx"><canvas class="dc" data-t="${esc(x.id)}"></canvas></span><span class="tx">🌟 ${esc(DN(x.id))}<small>${x.stone ? '最大クラスなので → 伝説の原石' : x.isNew ? 'NEW！ 新しく解放' : x.to > x.from ? `クラス ${x.from} → ${x.to}` : `クラス ${x.to}`}</small></span>`;
+  return `<div class="gf-big" id="gfChest"><span class="bx bx0">${IC('chest')}</span><span class="rv">${inner}</span></div>`;
+}
+function skinHtml(x) { const k = SKIN(x.id); if (!k) return '';
+  const on = window.RDR_DSKIN && RDR_DSKIN.useOf(k.die) === k.id;
+  return `<div class="gf-big gf-skin" id="gfSkin"><span class="bx bx0">🎨</span><span class="rv"><canvas class="sk" data-dskin="${esc(k.id)}" data-p="5"></canvas><span class="tx">${esc(k.name)}<small>${x.isNew ? 'NEW！ ' : 'もう持っています。'}${esc(DN(k.die))}のスキン（見た目だけ）。カバンでいつでも付け外しできます${RDR.owned(k.die) ? '' : '（吹雪を手に入れたら使えます）'}</small><button class="use" id="gfUse"${on ? ' disabled' : ''}>${on ? '✔ 付けています' : 'さっそく付ける'}</button></span></span></div>`; }
+function showGot(r) {
+  style(); timers.forEach(clearTimeout); timers = []; skipped = false;
+  const old = $('gfGot'); if (old) old.remove();
+  const g = r.gift, part = k => (r.got.find(x => x.it.kind === k) || { got: [] }).got;
+  const temps = r.got.filter(x => x.it.kind === 'tempBox').flatMap(x => x.got), chests = r.got.filter(x => x.it.kind === 'chest').flatMap(x => x.got), skins = part('diceSkin'),
+    other = r.got.filter(x => !['tempBox', 'chest', 'diceSkin'].includes(x.it.kind)).flatMap(x => x.got);
+  const w = document.createElement('div'); w.id = 'gfGot';
+  const h = [`<div class="in"><div class="gf-h">🎉 ${esc(g.title)}を受け取りました<small>メリークリスマス！</small></div>`];
+  if (temps.length) h.push(`<div class="gf-sec">⏳ 期限付きダイス ×${temps.length}<small>（開けていない形でカバンへ）</small></div><div class="gf-grid">${temps.map(tempCell).join('')}</div>`);
+  chests.forEach((x, i) => h.push(`<div class="gf-sec">🧰 伝説の宝箱</div>` + chestHtml(x).replace('id="gfChest"', `id="gfChest${i}"`)));
+  if (skins.length) h.push(`<div class="gf-sec">🎨 ダイスのスキン</div>` + skinHtml(skins[0]));
+  if (other.length && window.RDR_SHOP) h.push(`<div class="gf-sec">ほかの品物</div><div class="gf-list">${other.map(x => `<div class="gf-it">${esc(x.kind === 'gems' ? 'ガチャ石 ' + x.n : x.kind === 'stone' ? '原石 ×' + x.n : x.kind === 'dice' ? DN(x.id) : x.kind)}</div>`).join('')}</div>`);
+  h.push(`<div class="gf-tail gf-hide">${g.caution ? `<div class="gf-note">⏳ <b>${esc(g.caution)}</b></div>` : ''}${temps.length ? `<div class="gf-note">開けるまでカバンにためておけます。開けると${(RDR.CONFIG.shop || {}).tempHours || 24}時間使えます</div>` : ''}`
+    + `<div class="gf-bb">${temps.length ? '<button class="bag" id="gfBag">🎒 カバン（持っているアイテム）へ</button>' : ''}<button class="ok" id="gfOk">OK</button></div></div><div class="gf-skip" id="gfSkipTx">タップで飛ばせます</div></div>`);
+  w.innerHTML = h.join('');
+  document.body.appendChild(w); snow(w.querySelector('.in'), 14);
+  w.querySelectorAll('canvas[data-t]').forEach(c => icon(c, c.dataset.t));
+  if (window.RDR_DSKIN_UI) window.RDR_DSKIN_UI.paintAll(w);
+  const close = () => { skipped = true; timers.forEach(clearTimeout); w.remove(); if (window.RDR_HOME) window.RDR_HOME.render(); };
+  // 段取り：箱を1つずつ開ける（0.4秒から 0.16秒おき）→ 宝箱を揺らして開ける → スキン → 注意書きとボタン
+  const cells = [...w.querySelectorAll('.gf-c')], step = 160; let t = 400;
+  se('gacha');
+  cells.forEach((c, i) => { later(t + i * step, () => c.classList.add('op')); });
+  t += cells.length * step + 350;
+  [...w.querySelectorAll('[id^="gfChest"]')].forEach(el => { later(t, () => { el.classList.add('sh'); el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }); later(t + 750, () => { el.classList.remove('sh'); el.classList.add('op'); se('gachaL'); }); t += 1100; });
+  const sk = $('gfSkin'); if (sk) { later(t, () => { sk.classList.add('op'); sk.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }); t += 700; }
+  const tail = w.querySelector('.gf-tail'); later(t, () => { tail.classList.remove('gf-hide'); tail.classList.add('gf-show'); const s = $('gfSkipTx'); if (s) s.remove(); });
+  const skipAll = () => { if (skipped) return; skipped = true; timers.forEach(clearTimeout); timers = []; w.classList.add('skip');
+    cells.forEach(c => c.classList.add('op')); w.querySelectorAll('.gf-big').forEach(el => { el.classList.remove('sh'); el.classList.add('op'); });
+    tail.classList.remove('gf-hide'); const s = $('gfSkipTx'); if (s) s.remove(); };
+  w.addEventListener('click', e => { if (e.target.closest && e.target.closest('button')) return; skipAll(); });
+  $('gfOk').onclick = close;
+  if ($('gfBag')) $('gfBag').onclick = () => { close(); if (window.RDR_SHOP && window.RDR_SHOP.items) window.RDR_SHOP.items(); };
+  const u = $('gfUse'); if (u) u.onclick = () => { const k = SKIN(skins[0].id); if (!k || !RDR_DSKIN.setUse(k.die, k.id)) { toast('付けられません'); return; }
+    u.disabled = true; u.textContent = '✔ 付けました'; toast(`「${k.name}」を付けました`); if (window.RDR_UI && window.RDR_UI.refresh) window.RDR_UI.refresh(); };
+  w._skip = skipAll;
+}
+// ---------- テスト画面（#rdrtest。release_game.js の twRender・twBind から） ----------
+let pick = null;
+function testHtml() {
+  const L = G.list(); if (!L.length) return '<h3>13. プレゼント</h3><div class="tw-s">プレゼントのデータがありません</div>';
+  const g = G.byId(pick) || L[0], d = SAVE.get(), t = RDR.now(d), err = G.check(), k = (g.items.find(x => x.kind === 'diceSkin') || {}).id;
+  const h = [`<h3>13. プレゼント（data/gifts.js）</h3>`];
+  h.push(`<div class="tw-r"><select id="twGfSel">${L.map(x => `<option value="${esc(x.id)}"${x === g ? ' selected' : ''}>${esc(x.id)}・${esc(x.title)}</option>`).join('')}</select></div>`);
+  h.push(`<div class="tw-s">期間 ${new Date(G.startOf(g)).toLocaleString('ja-JP')} 〜 ${new Date(G.endOf(g)).toLocaleString('ja-JP')}・ゲームの時刻 ${new Date(t).toLocaleString('ja-JP')}・状態 <b>${G.state(g)}</b>（${G.claimed(g, d) ? '受け取りの記録あり ' + new Date(d.claimed[G.keyOf(g)]).toLocaleString('ja-JP') : '記録なし'}）</div>`);
+  h.push(err.length ? `<div class="tw-warn">プレゼントのデータの検査：${err.map(esc).join('<br>')}</div>` : `<div class="tw-s" style="color:#1a8a3a;font-weight:700">プレゼントのデータの検査：エラーなし</div>`);
+  h.push(`<div class="tw-r"><button id="twGfDel">受け取りの記録を消す</button><button id="twGfOpen">受け取りの窓を出す</button></div>`);
+  h.push(`<div class="tw-r">時刻を <button data-gft="b">始まりの1分前</button><button data-gft="s">始まり</button><button data-gft="m">期間の中</button><button data-gft="e">終わりの1分前</button><button data-gft="a">終わりの1分後</button><button data-gft="0">端末に戻す</button></div>`);
+  h.push(`<div class="tw-s">時刻はショップのテストと同じ（ゲームの時刻をずらす。前に戻すときは「最後に見た時刻」もそこまで下げる）。</div>`);
+  if (k) h.push(`<div class="tw-r">スキン ${esc((SKIN(k) || {}).name || k)}：${window.RDR_DSKIN && RDR_DSKIN.owned(k) ? '持っている' : '持っていない'}<button id="twGfSkG">渡す</button><button id="twGfSkD">なくす</button></div>`);
+  return h.join('');
+}
+function testBind(done) {
+  const on = (id, f) => { if ($(id)) $(id).onclick = f; }, g = () => G.byId(pick) || G.list()[0];
+  if ($('twGfSel')) $('twGfSel').onchange = () => { pick = $('twGfSel').value; done(); };
+  on('twGfDel', () => { SAVE.update(d => { delete d.claimed[G.keyOf(g())]; }); lastSig = ''; tick(); done(); });
+  on('twGfOpen', () => { const w = $('twWin'); if (w) w.style.display = 'none'; openGift(g().id); });
+  document.querySelectorAll('[data-gft]').forEach(b => b.onclick = () => {
+    const x = g(), k = b.dataset.gft, M = 60000, at = k === 'b' ? G.startOf(x) - M : k === 's' ? G.startOf(x) : k === 'm' ? (G.startOf(x) + G.endOf(x)) / 2 : k === 'e' ? G.endOf(x) - M : k === 'a' ? G.endOf(x) + M : null;
+    if (at == null) { if (window.RDR_SHOP) window.RDR_SHOP.setOfs(0); SAVE.update(d => { d.shop.lastSeen = Math.min(d.shop.lastSeen || 0, Date.now()); }); }
+    else { if (window.RDR_SHOP) window.RDR_SHOP.setOfs(at - Date.now()); SAVE.update(d => { d.shop.lastSeen = Math.min(d.shop.lastSeen || 0, at); }); }
+    lastSig = ''; tick(); done(); });
+  const k = (g().items.find(x => x.kind === 'diceSkin') || {}).id;
+  on('twGfSkG', () => { SAVE.update(d => { RDR_DSKIN.grant(d, k); }); done(); });
+  on('twGfSkD', () => { SAVE.update(d => { if (d.diceSkins) { d.diceSkins.owned = d.diceSkins.owned.filter(x => x !== k); for (const t of Object.keys(d.diceSkins.use)) if (d.diceSkins.use[t] === k) delete d.diceSkins.use[t]; } }); done(); });
+}
+function init() { lastSig = ''; setTimeout(tick, 0); setInterval(tick, 20 * 1000); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') tick(); }); }
+init();
+window.RDR_GIFT_UI = { homeHtml, bindHome, openGift, showGot, testHtml, testBind, tick };
 })();
 </script>
 <script>
@@ -42072,7 +42739,8 @@ function newGame(){
   if (m==='rpvai' && window.RDR_OPP) { const s=window.RDR_OPP.hpScale(); if (s!==1) cfg.hpScale=s; } // リリース版 0.8.0〜：HPの補正（2.9.1）
   delete cfg.limitBreak; cfg.season=[]; // リリース版 0.9.0〜：ルールはリリース版が決める（2.13）
   if (m==='rpvai' && window.RDR_OPP) window.RDR_OPP.boss(cfg); // リリース版 0.9.0〜：ボスの種類はトロフィークラスの帯から
-  if (m==='rpvai' && window.RDR_OPP && window.RDR_OPP.dw) window.RDR_OPP.dw(cfg);
+  if (m==='rpvai' && window.RDR_CASUAL && window.RDR_CASUAL.on) window.RDR_CASUAL.begin(cfg); /* リリース版 0.26.0〜：カジュアルマッチ */
+  else if (m==='rpvai' && window.RDR_OPP && window.RDR_OPP.dw) window.RDR_OPP.dw(cfg);
   if (window.RDR_SHOP) window.RDR_SHOP.matchStart(cfg, m); // リリース版 0.13.0〜：期限付きダイスを使った試合は報酬なし // リリース版 0.12.0〜：ランダムなデスウェーブ（トロフィークラス16〜）
   if(ai) lastAiMemory=ai.memory;
   ai = null; oppAi = null;
@@ -44506,7 +45174,8 @@ function nInit(){
   $('nVs').onclick=()=>{ renderPool(); nOpen('mBattle'); nRenderVs(); };
   $('nRuleBtn').onclick=()=>{ const on=$('nRuleBox').classList.toggle('act'); $('nRuleArrow').textContent=on?'▴':'▾'; };
   $('nRuleHost').addEventListener('change',()=>{ syncSummaries(); nRender(); });
-  $('nQuick').onclick=()=>nStart('rpvai');
+  $('nQuick').onclick=()=>{ if(window.RDR_CASUAL) window.RDR_CASUAL.set(false); nStart('rpvai'); }; /* リリース版 0.26.0〜 */
+  if($('nCasual')) $('nCasual').onclick=()=>{ if(window.RDR_CASUAL) window.RDR_CASUAL.set(true); nStart('rpvai'); }; /* リリース版 0.26.0〜：カジュアルマッチ */
   $('nPractice').onclick=()=>nStart('practice');
   const openOpp=m=>{ nOppMode=m; nBorrow($('oppSet'), $('nOppHost')); nBorrow($('nOppCtl'), $('nOppHost')); $('oppSet').open=true;
     $('nOppTitle').textContent = m==='caivai' ? '相方を指定して観戦（協力）' : m==='cpvai' ? '相方を指定（協力）' : m==='aivai' ? '相手を指定して観戦' : '相手を指定';
